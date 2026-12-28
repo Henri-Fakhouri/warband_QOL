@@ -1,0 +1,125 @@
+from party_test import *
+from features.buttons import STATE,buttons
+# Native short and image button factories, string creation, click state and
+# original frame actions run. Stub GPU, allocator, parent container and sound.
+state=base+STATE
+popup=0x1b0000
+put(popup,popup+0x100,8)
+put(popup+0x340,base+0x850100,8)
+created=[]
+def add_child():
+ assert reg(UC_X86_REG_RCX)==popup
+ created.append(reg(UC_X86_REG_RDX))
+def alloc():
+ assert reg(UC_X86_REG_ECX)==0x298
+ return 0x1c0000+len(created)*0x400
+def widget_init():
+ return reg(UC_X86_REG_RCX)
+def copy():
+ dest=reg(UC_X86_REG_RCX)
+ u.mem_write(dest,bytes(u.mem_read(reg(UC_X86_REG_RDX),reg(UC_X86_REG_R8D))))
+ return dest
+def rva_at(a):return get(base+a,8)-base
+def call_at(a):
+ assert get(base+a,1)==232
+ return a+5+struct.unpack('<i',u.mem_read(base+a+1,4))[0]
+def vec():
+ return struct.unpack('<ff',u.mem_read(reg(UC_X86_REG_RDX),8))
+rects={}
+labels={}
+def pos():rects[reg(UC_X86_REG_RCX)]=vec()
+def size():rects[reg(UC_X86_REG_RCX)]+=vec()
+def label():
+ s=reg(UC_X86_REG_RDX)
+ labels[reg(UC_X86_REG_RCX)]=bytes(u.mem_read(get(s+8,8),get(s+20))).decode()
+for a,f in [(0x850100,add_child),(0x4f3174,alloc),(0x381ec0,widget_init),(call_at(0x371f70+0x54),copy),(0x38eb40,label),(0x353660,lambda:0x1d0000),(0x314330,lambda:0x1d0000),(0x31ad00,lambda:None),(0x393c70,lambda:None),(0x384180,lambda:0),(0x38fc80,lambda:None)]:
+ stub(a,f)
+for offset,f in [(0x1f8,pos),(0xf0,size),(0x130,lambda:None),(0x190,lambda:None)]:
+ stub(rva_at(0x5d4280+offset),f)
+def invoke(addr,ptr=0,event=0):
+ u.reg_write(UC_X86_REG_RSP,stack-8)
+ put(stack-8,base+grid,8)
+ u.reg_write(UC_X86_REG_RCX,ptr)
+ u.reg_write(UC_X86_REG_EDX,event)
+ u.emu_start(base+addr,base+grid,count=10000)
+ assert reg(UC_X86_REG_RIP)==base+grid
+def reset(site):
+ invoke(call_at(site))
+ assert not any(u.mem_read(state,40))
+def button(i):
+ w=get(state+i*8,8)
+ assert w in created and labels[w]==buttons[i][0]
+ assert all(abs(a-b)<1e-5 for a,b in zip(rects[w],(*buttons[i][1:],.12,.04)))
+ print(labels[w],[round(x,4) for x in rects[w]])
+ return w
+def click(i):
+ w=button(i)
+ invoke(0x369f00,w,16)
+ assert not get(w+0xd8)&65536
+ invoke(0x369f00,w,8)
+ assert get(w+0xd8)&65536
+def go(mode):return run(0,mode,L,S,parent=popup)
+reset(0x1a1c5a)
+for m in (1,2,3,5,6,7):assert go(m)==(L,S,1000)
+assert not created
+assert go(0)==go(0)==(L,S,1000)
+assert len(created)==2
+
+# Execute both native experience functions. Supply deterministic responses to
+# game_get_upgrade_xp instead of loading campaign scripts in the emulator.
+thresholds={1:210,2:417,8:10001}
+def xp_script():
+ assert reg(UC_X86_REG_EDX)==43
+ put(base+0x6dcc00,thresholds[reg(UC_X86_REG_R8D)])
+ return 1
+stub(0x10d480,xp_script)
+put(troops+9*0xa28+0x128,16)
+put(troops+9*0xa28+0x138,3)
+put(troops+9*0xa28+0x184,800)
+roster=[row(0),row(1,93,x=8,w=5),row(2,3,x=1),row(8,2000),row(1,4,x=4),row(5,9),row(9),row(2,7,p=1)]
+roster[2]=roster[2][:6]+(struct.unpack('<i',struct.pack('<f',22.5))[0],)
+expected=roster.copy()
+expected[1:4]=[row(1,93,x=93,w=5),row(2,3,x=3),row(8,2000,x=2000)]
+click(4)
+got=run(0,0,roster,S,parent=popup,money=0)
+assert got==(expected,S,0),got
+assert get(troops+9*0xa28+0x184)==800
+assert run(0,0,roster,S,parent=popup)==(roster,S,1000)
+click(4)
+assert run(0,0,expected,S,parent=popup)==(expected,S,1000)
+print('XP tests passed, including large and partially ready stacks, wounded, heroes, prisoners, top tier and repeat click')
+
+click(1)
+a,b,g=go(0)
+assert count(a,3)==5 and g==950
+assert go(0)==(L,S,1000)
+reset(0x1a1c5a)
+assert go(4)==go(4)==(L,S,1000)
+assert len(created)==4
+click(2)
+a,b,g=go(4)
+assert count(a,2)==5 and count(a,5)==2 and b==S[2:]
+click(3)
+a,b,g=go(4)
+assert count(a,6)==5 and b==S[:2]
+reset(0x1363ad)
+put(game+0x430,1)
+put(loot+0x128,16)
+def inv(**kw):test(key=0,parent=popup,live=True,**kw)
+for m in (0,2,3,4):inv(mode=m,block=True)
+inv(name='menu_camp',block=True)
+assert len(created)==4
+inv(block=True)
+inv(block=True)
+assert len(created)==5
+click(0)
+inv(mouse=1)
+inv(block=True)
+click(0)
+inv(drag=1,block=True)
+inv(block=True)
+reset(0x1363ad)
+inv(block=True)
+assert len(created)==6
+print('All native button tests passed')
+

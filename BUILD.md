@@ -1,0 +1,44 @@
+# Rebuild and recovery
+
+Keep the installer, its checksum and this source tree. No original game executables, debug symbols, saves, assets, local shortcuts or settings belong in Git.
+
+## Required files
+
+- Windows x64, .NET Framework 4.8 with the Framework64 v4 compiler and Windows PowerShell.
+- Python x64 with the dependencies in requirements.txt.
+- A local stock WSE2 x64 1.1.5.9 executable for Warband 1.174.
+
+| File | SHA-256 |
+| --- | --- |
+| Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
+| Personal2 and portable game executable | `9a085f8965c876a050924caef2ad9c6906a4babc1770b239c403a0ca6258bf21` |
+
+## From a checkout in PowerShell
+
+```powershell
+$game = 'C:\Games\Mount and Blade - Warband'
+$root = (Get-Location).Path
+py -3 -m venv .venv
+$python = Join-Path $root '.venv\Scripts\python.exe'
+& $python -m pip install -r requirements.txt
+& $python installer\package.py $game
+& $python installer\smoke_test.py $game
+& .\installer\test_form.ps1 -Game $game
+Push-Location $game
+try { & $python "$root\engine\personal2\button_test.py" } finally { Pop-Location }
+```
+
+The build produces a local, ignored game executable under engine/personal2. The package step embeds only changed runs and the new extension sections into the installer. Installer builds can differ in compiler metadata. Check the game output against the hash above. Use the original release checksum when verifying the downloaded installer.
+
+For unattended use, pass `--verify`, `--install` or `--uninstall` followed by the quoted game folder. CLI operations do not create shortcuts. Exit codes are 0 for success, 1 for failure and 2 for invalid usage.
+
+## Source history
+
+- engine/build.initial.py and engine/build.py preserve the original Loot All and corrected v2.
+- engine/v3 adds the party actions. engine/v4 adds the native buttons.
+- engine/personal adds the XP action. engine/personal2 expands loot recognition and is the release source.
+- Earlier snapshot builders and migration scripts are kept for reference. Do not run migration scripts on a modified source tree, as they regenerate files.
+- engine/inspect_engine.py and engine/dump.py are development helpers for the locally installed PDB and PE. The inspector evaluates local Python expressions. Only use trusted input. Neither helper is required to install or rebuild the portable package.
+
+Engine addresses and layouts are build-specific. A different engine requires a fresh review of its symbols, hooks, UI lifetimes and tests. Do not override the input hash to force installation.
+

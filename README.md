@@ -1,0 +1,39 @@
+# Warband QoL Portable
+
+[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/main/dist/WarbandQoL-Setup.exe) ? [SHA-256 checksum](dist/SHA256SUMS) ? [Build and test](BUILD.md)
+
+**Personal edition 1.0** preserves the Personal2 build for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows. Single-player only. This edition includes a visible **Cheat XP** button.
+
+## Restore on another PC
+
+1. Install Warband, your module and the matching WSE2 build. Keep the original `mb_warband_wse2_x64.exe` in the game folder.
+2. Run `WarbandQoL-Setup.exe` from any folder on Windows x64 with .NET Framework 4.8. The installer is unsigned. It runs offline and needs no SDK or Python.
+3. Choose the game folder and module. Click **Install + shortcut**. The game folder must be writable.
+4. Launch **Warband QoL Portable - Pendor Enhanced** from the desktop, or the equivalent shortcut for the module you selected. Use **Add shortcut** for another installed module.
+
+The installer builds `mb_warband_wse2_x64_QoL_Portable.exe` from your own stock engine and checks the result before installing it alongside the original. It refuses incompatible inputs and leaves existing files and shortcuts in place. If the shortcut name is taken, keep or rename the old shortcut before adding another.
+
+Keep a copy of the exact supported WSE2 installation separately. The installer contains only the extension and patch data. It cannot restore the base game, modules, saves or WSE2 itself. Other modules are selectable but unverified. Menu IDs and interface layouts can vary.
+
+## Controls
+
+| Screen | Button | Key | Effect |
+| --- | --- | --- | --- |
+| Party | Upgrade All | F7 | Spends available gold immediately. Randomly chooses between enabled promotion paths for each soldier. |
+| Loot | Loot All | F8 | Moves loot into free backpack slots, including off-screen items. |
+| Battle results | Recruit All | F9 | Recruits rescued regular soldiers up to party capacity. |
+| Battle results | Capture All | F10 | Takes regular prisoners up to prisoner capacity. |
+| Party | Cheat XP | Click only | Makes eligible regular soldiers ready for one promotion. Upgrading still costs gold. |
+
+Release Ctrl, Shift and the mouse buttons before using hotkeys. Leave heroes and companions to manual management. Loot All checks loot mode, menu and source. It supports the Pendor battle pool, slaughtered cattle, village raids, supplies and rewards, bandit lairs and the Noldor castle reward. Trade, chest and equipment screens are excluded.
+
+## Removal and saves
+
+Run the installer again, select the same game folder and choose **Uninstall**. Only the matching portable executable is removed. Delete the portable desktop shortcuts manually. Alternatively, keep using your original launcher.
+
+The installer never edits saves. In-game actions, including XP gains and money spent, persist when you save. Keep a separate save before trying the personal edition.
+
+## Project
+
+The [current engine source](engine/personal2) and [installer](installer) are included alongside the earlier versions and offline tests. The installer has been tested on a disposable game copy. The output matches Personal2 byte for byte. Offline simulations cover the native handlers with stand-ins for some campaign and rendering services. They do not verify every screen or module in live play.
+

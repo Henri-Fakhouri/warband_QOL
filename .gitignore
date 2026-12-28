@@ -1,0 +1,17 @@
+*.exe
+!dist/WarbandQoL-Setup.exe
+*.dll
+*.pdb
+*.lnk
+*.sav
+*.ini
+*.delta
+*.log
+*.zip
+*.pyc
+__pycache__/
+.venv/
+tools/
+engine/**/*.txt
+engine/*.txt
+

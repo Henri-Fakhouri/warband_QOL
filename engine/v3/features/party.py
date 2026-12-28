@@ -1,0 +1,245 @@
+"""WSE2 x64 1159 mbPartyWindow::frameMove. Use native single-button paths.
+The 8-byte scratch slot rsp+48 is unused between +2e1 and +cff. No persistent
+state survives the frame. The function's own stack alignment is unchanged.
+"""
+import struct,keystone
+frame=0x1a3b20
+def party(reg,fail='finish'):
+ return f"""
+ mov rcx,r12
+ mov edx,{reg}
+ call 0x10dcb0
+ test al,al
+ jz {fail}
+ lea rcx,[r12+0x4f8]
+ mov edx,{reg}
+ call 0x86160
+ test eax,eax
+ js {fail}
+ mov edx,eax
+ shr edx,4
+ and eax,15
+ imul rdi,rax,0x5810
+ mov rcx,[r12+0x13dd0]
+ add rdi,[rcx+rdx*8]
+ """
+def source(entry):
+ # Keys use rglInputManager::keyClicked; avoid native Ctrl/Shift batch overrides.
+ return f"""
+ mov qword ptr [rsp+0x48],0
+ lea rbx,[rip + table]
+ sub rbx,{entry}
+ lea rcx,[rbx+0x6dbd10]
+ cmp qword ptr [rcx+0x398],0
+ jne normal
+ cmp qword ptr [rcx+0x798],0
+ jne normal
+ mov eax,[rcx+0x8c]
+ or eax,[rcx+0x28c]
+ or eax,[rcx+0xc0]
+ or eax,[rcx+0xf0]
+ jnz normal
+ cmp dword ptr [rsi+8],0
+ jne battle
+ cmp dword ptr [rsi+0x61c8],1
+ jne normal
+ mov edx,65
+ call 0x306f70
+ test al,al
+ jz normal
+ mov byte ptr [rsp+0x48],1
+ jmp begin
+ battle:
+ cmp dword ptr [rsi+8],4
+ jne normal
+ cmp dword ptr [rsi+0x61c8],2
+ jne normal
+ mov edx,67
+ call 0x306f70
+ test al,al
+ jz prisoners
+ mov byte ptr [rsp+0x48],2
+ jmp begin
+ prisoners:
+ lea rcx,[rbx+0x6dbd10]
+ mov edx,68
+ call 0x306f70
+ test al,al
+ jz normal
+ mov byte ptr [rsp+0x48],3
+ begin:
+ mov dword ptr [rsp+0x4c],8192
+ restart:
+ dec dword ptr [rsp+0x4c]
+ js finish
+ mov r12,[rbx+0x697e40]
+ test r12,r12
+ jz finish
+ {party('dword ptr [r12+0x418]')}
+ cmp byte ptr [rsp+0x48],1
+ jne incoming
+ cmp dword ptr [rsi+8],0
+ jne finish
+ xor r13d,r13d
+ jmp scan
+ incoming:
+ cmp dword ptr [rsi+8],4
+ jne finish
+ mov eax,[rsi+0x10]
+ cmp eax,[r12+0x418]
+ je finish
+ mov rcx,rdi
+ cmp byte ptr [rsp+0x48],3
+ je prisoner_cap
+ call 0x1f8d70
+ mov r15d,eax
+ mov rcx,rdi
+ call 0x1f8d10
+ jmp capacity
+ prisoner_cap:
+ call 0x1f8df0
+ mov r15d,eax
+ mov rcx,rdi
+ call 0x1f8d40
+ capacity:
+ cmp eax,r15d
+ jge finish
+ {party('dword ptr [rsi+0x10]')}
+ movzx r13d,byte ptr [rsp+0x48]
+ scan:
+ movzx r15d,word ptr [rsp+0x4a]
+ cmp r15d,512
+ jae finish
+ mov eax,r13d
+ shl eax,9
+ add eax,r15d
+ mov edx,[rsi+rax*4+0x41c8]
+ cmp edx,-1
+ je finish
+ cmp edx,[rdi+0x178]
+ jae finish
+ cmp qword ptr [rsi+rax*8+0x1b8],0
+ je finish
+ imul rdx,rdx,28
+ add rdx,[rdi+0x160]
+ cmp dword ptr [rdx],0
+ jle advance
+ mov eax,[rdx+8]
+ xor eax,r13d
+ test al,1
+ jnz advance
+ mov eax,[rdx+4]
+ cmp eax,[r12+0x13e78]
+ jae advance
+ imul rax,rax,0xa28
+ add rax,[r12+0x13e70]
+ test byte ptr [rax+0x128],16
+ jnz advance
+ test r13d,r13d
+ jnz select_row
+ cmp dword ptr [rdx+0x14],0
+ jle advance
+ cmp dword ptr [rax+0x138],0
+ jle advance
+ select_row:
+ mov rcx,rsi
+ mov edx,r13d
+ shr edx,1
+ mov r8d,r13d
+ and r8d,1
+ mov r9d,r15d
+ call 0x1abdc0
+ mov rcx,rsi
+ call 0x1a9270
+ cmp [rsi+0x61d8],r15d
+ jne finish
+ test r13d,r13d
+ jz upgrade
+ mov rax,[rsi+0xd0]
+ test byte ptr [rax+0x174],3
+ jnz advance
+ cmp byte ptr [rsi+0xe1f4],0
+ jne advance
+ mov r14d,1
+ jmp {frame+0x2fe}
+ upgrade:
+ mov rax,[rsi+0xb8]
+ mov rcx,[rsi+0xc0]
+ test byte ptr [rax+0x174],3
+ setz r15b
+ test byte ptr [rcx+0x174],3
+ setz r11b
+ test r15b,r15b
+ jnz first_ok
+ test r11b,r11b
+ jz advance
+ jmp choose
+ first_ok:
+ test r11b,r11b
+ jz choose
+ rdtsc
+ xor eax,edx
+ imul eax,eax,0x343fd
+ shr eax,16
+ and eax,1
+ mov r15d,eax
+ choose:
+ movzx r15d,r15b
+ mov eax,r15d
+ xor eax,1
+ mov byte ptr [rbp+0x120],al
+ inc word ptr [rsp+0x4a]
+ jmp {frame+0x72e}
+ advance:
+ inc word ptr [rsp+0x4a]
+ jmp scan
+ normal:
+ mov rcx,[rsi+0xd0]
+ jmp {frame+0x2e8}
+ after_transfer:
+ cmp byte ptr [rsp+0x48],0
+ je vanilla_upgrade
+ mov word ptr [rsp+0x4a],0
+ jmp reload
+ vanilla_upgrade:
+ mov rcx,[rsi+0xb8]
+ jmp {frame+0x6f3}
+ promoted:
+ call 0x1a9270
+ mov word ptr [rsp+0x4a],0
+ jmp {frame+0xbc5}
+ after_upgrade:
+ cmp byte ptr [rsp+0x48],0
+ je resume
+ reload:
+ lea rbx,[rip+table]
+ sub rbx,{entry}
+ jmp restart
+ finish:
+ mov rcx,rsi
+ mov edx,-1
+ mov r8d,edx
+ mov r9d,edx
+ call 0x1abdc0
+ mov rcx,rsi
+ call 0x1a9270
+ mov r14d,1
+ resume:
+ mov rcx,[rsi+0xd8]
+ jmp {frame+0xd06}
+ """
+def assemble(pe,data,entry):
+ # Fixed-size entry table. Derive RIP anchor from assembler labels.
+ ks=keystone.Ks(keystone.KS_ARCH_X86,keystone.KS_MODE_64)
+ src='table:\njmp start\njmp after_transfer\njmp promoted\njmp after_upgrade\nstart:\n'+source(entry)
+ import capstone
+ code=bytes(ks.asm(src,entry)[0])
+ jumps=list(capstone.Cs(3,8).disasm(code,entry,count=4))
+ anchors=[i for i in capstone.Cs(3,8).disasm(code,entry) if i.mnemonic=='lea' and 'rbx, [rip' in i.op_str]
+ assert len(anchors)==2 and all(i.address+7+struct.unpack('<i',i.bytes[-4:])[0]==entry for i in anchors)
+ for off,orig,j in zip([0x2e1,0x6ec,0xbc0,0xcff],['488b8ed0000000','488b8eb8000000','e88b4b0000','488b8ed8000000'],jumps):
+  at=pe.get_offset_from_rva(frame+off)
+  old=bytes.fromhex(orig)
+  assert data[at:at+len(old)]==old and j.mnemonic=='jmp'
+  data[at:at+len(old)]=b'\xe9'+struct.pack('<i',j.address-frame-off-5)+b'\x90'*(len(old)-5)
+ return code
