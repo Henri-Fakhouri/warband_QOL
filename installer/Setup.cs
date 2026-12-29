@@ -97,10 +97,61 @@ static class Package {
             made=false;
         } finally { if (made) File.Delete(tmp); }
     }
+    // Keep this module edit separate from the engine mask and its undo history.
+    const string Normal="ddf1df0c8c31b37bcfd9dd13cf27aeeb5b956177ba2b129dabbf8df1a20be79e";
+    const string Fast="eb6c89935ad952efa994bb226202e908f1cec14b2b0284c47957fb93569b2632";
+    static readonly System.Text.Encoding Bytes=System.Text.Encoding.GetEncoding(28591);
+    static string Menu(string folder) {
+        return Path.Combine(folder,"Modules","Pendor Enhanced","menus.txt");
+    }
+    static int Construction(byte[] data,out string[] lines,out int index) {
+        lines=Bytes.GetString(data).Split('\n');
+        index=Array.FindIndex(lines,l=>l.StartsWith("menu_center_improve ",StringComparison.Ordinal));
+        if(index<0 || index+1>=lines.Length || lines.Count(l=>l.StartsWith("menu_center_improve ",StringComparison.Ordinal))!=1)return -1;
+        string digest=Hash(Bytes.GetBytes(lines[index].TrimEnd('\r')+"\n"+lines[index+1].TrimEnd('\r')));
+        return digest==Normal?0:digest==Fast?1:-1;
+    }
+    public static int Construction(string folder) {
+        string file=Menu(folder);
+        if(!File.Exists(file) || !File.Exists(Path.Combine(Path.GetDirectoryName(file),"module.ini")))return -1;
+        string[] lines; int index;
+        return Construction(File.ReadAllBytes(file),out lines,out index);
+    }
+    static void SetConstruction(string folder,int from,int to) {
+        string file=Menu(folder);
+        byte[] before=File.ReadAllBytes(file);
+        string[] lines; int i;
+        if(from<0 || Construction(before,out lines,out i)!=from)
+            throw new IOException("Pendor menus changed. Reopen setup.");
+        const string assignment="2133 2 72057594037927942 ";
+        string normal=assignment+"1224979098644774917 3", fast=assignment+"1 3";
+        lines[i]=to==1 ? lines[i].Replace(normal,fast).Replace("{reg6}_days.","{reg6}_day.")
+                       : lines[i].Replace(fast,normal).Replace("{reg6}_day.","{reg6}_days.");
+        byte[] after=Bytes.GetBytes(String.Join("\n",lines));
+        if(Construction(after,out lines,out i)!=to)throw new IOException("Construction verification failed.");
+        string tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+        string backup=file+".qol-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff")+".bak";
+        try {
+            File.WriteAllBytes(tmp,after);
+            if(!File.ReadAllBytes(tmp).SequenceEqual(after) || !File.ReadAllBytes(file).SequenceEqual(before))
+                throw new IOException("Pendor menus changed. Reopen setup.");
+            File.Replace(tmp,file,backup);
+        } finally { if(File.Exists(tmp))File.Delete(tmp); }
+    }
+    public static void Change(string folder,int mask,int from,int to) {
+        if(from==to){Apply(folder,mask);return;}
+        Verify(folder);
+        SetConstruction(folder,from,to);
+        try { Apply(folder,mask); }
+        catch { SetConstruction(folder,to,from); throw; }
+    }
     public static void Remove(string folder) {
         string dest=Path.Combine(folder,Output);
         if (!Ours(dest)) throw new IOException("No matching portable installation here. Nothing removed.");
-        File.Delete(dest);
+        int state=Construction(folder);
+        if(state==1)SetConstruction(folder,1,0);
+        try { File.Delete(dest); }
+        catch { if(state==1)SetConstruction(folder,0,1); throw; }
     }
     public static System.Diagnostics.ProcessStartInfo LaunchInfo(string folder,string module) {
         string game=Path.Combine(folder,Output);
@@ -149,6 +200,8 @@ class Setup : Form {
         status.ForeColor=ok?Color.FromArgb(32,92,70):Color.FromArgb(148,52,32);
     }
     CheckBox[] options=new CheckBox[10];
+    CheckBox build=new CheckBox();
+    int building=-1;
     bool ready, loading;
     int current=-1,previous;
     Button play=new Button(), undo=new Button();
@@ -160,15 +213,17 @@ class Setup : Form {
     }
     void UpdateChoices() {
         int mask=Mask();
-        count.Text=(options.Take(6).Count(c=>c.Checked)+(options[8].Checked?1:0)+(options[9].Checked?1:0))+" of 8 selected";
-        install.Enabled=ready && Package.Valid(mask) && mask!=current;
-        play.Enabled=shortcut.Enabled=ready && mask==current;
+        bool changed=building>=0 && build.Checked!=(building==1);
+        count.Text=(options.Take(6).Count(c=>c.Checked)+(options[8].Checked?1:0)+(options[9].Checked?1:0))+" of 8 tracker tools";
+        install.Enabled=ready && Package.Valid(mask) && (mask!=current || changed);
+        play.Enabled=shortcut.Enabled=ready && mask==current && !changed;
         undo.Enabled=ready && previous>0;
         if(!ready)return;
         if((mask&831)==0) Report("Select at least one feature to install.",false);
         else if(!Package.Valid(mask)) Report("Enable buttons or hotkeys for the selected actions.",false);
+        else if(changed) Report("Setup will back up Pendor Enhanced menus.txt and "+(build.Checked?"enable one-day projects.":"restore normal times."),true);
         else if(current==mask) Report("Installed. Choose Play or add an optional desktop shortcut.",true);
-        else Report("One game file. Settings apply to all modules launched with this copy.",true);
+        else Report("Tracker options apply to all modules launched with this copy.",true);
     }
     void SelectMask(int mask) {
         loading=true;
@@ -193,6 +248,8 @@ class Setup : Form {
     }
     void RefreshFolder() {
         ready=play.Enabled=undo.Enabled=install.Enabled=shortcut.Enabled=remove.Enabled=false;
+        building=-1;
+        build.Enabled=build.Checked=false;
         modules.Items.Clear();
         install.Text="Install";
         try {
@@ -207,6 +264,9 @@ class Setup : Form {
             Package.Verify(path);
             ready=modules.SelectedIndex>=0;
             shortcut.Enabled=ready && remove.Enabled;
+            building=Package.Construction(path);
+            build.Enabled=ready && building>=0;
+            build.Checked=building==1;
             SelectMask(prior<0?Package.Defaults:prior);
             if(!ready)Report("No modules found. Check the Modules folder.",false);
         } catch(Exception e) {Report(e.Message,false);}
@@ -223,7 +283,7 @@ class Setup : Form {
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
         BackColor=Color.FromArgb(249,247,241);
-        ClientSize=new Size(694,630);
+        ClientSize=new Size(694,655);
         AutoScroll=true;
         Place(new Label(),"Warband QoL",24,14,340,42).Font=new Font("Georgia",21,FontStyle.Bold);
         Place(new Label(),"Warband 1.174   /   WSE2 x64 1.1.5.9",392,25,280,25).TextAlign=ContentAlignment.TopRight;
@@ -254,13 +314,16 @@ class Setup : Form {
         Choice(4,"Cheat XP   /   button only",362,372);
         Choice(9,"Max Stats   /   companions only",362,402);
         Place(new Label(),"Both cheats need buttons and persist in saves.",363,432,315,23).Font=new Font("Segoe UI",9);
-        Place(status,"",26,457,642,52);
-        Place(install,"Install",26,516,168,42);
-        Place(play,"Play",204,516,131,42);
+        Place(build,"One-day construction and repairs   /   Pendor Enhanced only, all launchers",26,457,642,28);
+        build.Name="oneDay";
+        build.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
+        Place(status,"",26,490,642,49);
+        Place(install,"Install",26,543,168,42);
+        Place(play,"Play",204,543,131,42);
         install.BackColor=Color.FromArgb(33,74,63); install.ForeColor=Color.White; install.FlatStyle=FlatStyle.Flat;
-        Place(shortcut,"Add shortcut",345,516,168,42);
-        Place(remove,"Uninstall",523,516,145,42);
-        Place(new Label(),"Setup keeps your original game, modules and saves intact. Close the tracker copy before updating.",26,573,642,46).Font=new Font("Segoe UI",9);
+        Place(shortcut,"Add shortcut",345,543,168,42);
+        Place(remove,"Uninstall",523,543,145,42);
+        Place(new Label(),"Close Warband before applying changes. One-day construction edits Pendor Enhanced menus.txt. A disabled checkbox means no compatible menu was found.",26,597,642,46).Font=new Font("Segoe UI",9);
         SelectMask(Package.Defaults);
         browse.Click+=delegate {using(var dialog=new FolderBrowserDialog()){
             dialog.ShowNewFolderButton=false;
@@ -271,7 +334,9 @@ class Setup : Form {
         install.Click+=delegate {
             try {
                 int mask=Mask();
-                Package.Apply(path,mask);
+                int next=building<0?-1:build.Checked?1:0;
+                Package.Change(path,mask,building,next);
+                building=next;
                 previous=Package.Previous(Path.Combine(path,Package.Output));
                 current=mask;
                 remove.Enabled=true;
@@ -288,7 +353,7 @@ class Setup : Form {
         };
         shortcut.Click+=delegate {try{AddLink();}catch(Exception e){Report(e.Message,false);} };
         remove.Click+=delegate {
-            if(MessageBox.Show("Remove only "+Package.Output+"?\nDelete its desktop shortcuts manually.","Uninstall tracker copy",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            if(MessageBox.Show("Remove "+Package.Output+" and restore recognized one-day construction to normal?\nDelete its desktop shortcuts manually.","Uninstall tracker copy",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
             try{Package.Remove(path);RefreshFolder();Report("Tracker executable removed. You can delete its desktop shortcuts.",true);}catch(Exception e){Report(e.Message,false);}
         };
         string[] candidates={Application.StartupPath,Environment.CurrentDirectory,@"C:\Games\Mount and Blade - Warband",

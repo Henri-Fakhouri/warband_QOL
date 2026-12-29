@@ -55,6 +55,41 @@ $click.Invoke($apply,@([EventArgs]::Empty))
 if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 495){throw 'Undo failed'}
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
+$build=$form.Controls['oneDay']
+if($build.Enabled){throw 'Missing menu accepted'}
+$source=Join-Path $Game 'Modules\Pendor Enhanced\menus.txt'
+$menu=Join-Path $module 'menus.txt'
+if(Test-Path -LiteralPath $source){
+    Copy-Item -LiteralPath $source -Destination $menu
+    $detect=$pack.GetMethod('Construction',[type[]]@([string]))
+    $initial=$detect.Invoke($null,[string[]]@($dir))
+    if($initial -ge 0){
+        $box.Text=''
+        $box.Text=$dir
+        if(!$build.Enabled -or $build.Checked -ne ($initial -eq 1)){throw 'Construction detection failed'}
+        $original=(Get-FileHash $menu).Hash
+        foreach($expected in @((1-$initial),$initial)){
+            $build.Checked=($expected -eq 1)
+            if(!$apply.Enabled -or $play.Enabled){throw 'Cannot apply standalone module change'}
+            $click.Invoke($apply,@([EventArgs]::Empty))
+            if($detect.Invoke($null,[string[]]@($dir)) -ne $expected){throw 'Wrong duration'}
+        }
+        if((Get-FileHash $menu).Hash -ne $original){throw 'Menu round trip differed'}
+        if($initial -eq 0){$build.Checked=$true; $click.Invoke($apply,@([EventArgs]::Empty))}
+        $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
+        if($detect.Invoke($null,[string[]]@($dir)) -ne 0){throw 'Uninstall failed to restore timing'}
+        $pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
+        $backups=Get-ChildItem -LiteralPath $module -Filter 'menus.txt.qol-*.bak'
+        if(@($backups).Count -lt 3){throw 'Missing menu backups'}
+        foreach($backup in $backups){Remove-Item -LiteralPath $backup.FullName}
+        'PASS: construction detection, independent toggle, byte-identical restore, backups and uninstall'
+    }
+    Set-Content -LiteralPath $menu -Value 'menu_center_improve unsupported'
+    $box.Text=''
+    $box.Text=$dir
+    if($build.Enabled){throw 'Unknown menu accepted'}
+    Remove-Item -LiteralPath $menu
+}
 $form.Dispose()
 $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
 Remove-Item -LiteralPath $path,$stock,(Join-Path $module 'module.ini')
