@@ -6,11 +6,13 @@
 
 ## Ctrl + drag
 
-Hold **either Ctrl key**, press and hold **left mouse** on an item, then sweep across the same panel. Release either input to stop. Start on the other side to reverse direction. This works in the two inventory grids for loot, trade, chests and companion exchanges. Equipment slots are excluded.
+Hold **either Ctrl key**, press and hold **left mouse** on an item, then sweep across the same panel. Release either input to stop. Start on the other side to reverse direction. Sweeping requires two inventory grids. It works in regular Inventory, loot, trade and chest screens. Equipment slots and single-grid screens are excluded.
 
-The first click follows normal Warband rules. Further transfers use the native item actions, skip empty slots and visit each slot once per stroke. Scrolling, leaving the panel, running out of space or exceeding either trading balance ends the stroke. Start a fresh stroke to resume. Check the pending total before accepting a trade.
+**Regular Inventory uses a nine-slot discard panel.** Items moved there may be lost when you close the screen. Sweep from the left panel to take them back before closing.
 
-Between frames the handler traces a straight line. At low frame rates a sharp turn can cross an unintended slot. Try straight passes first. Live gameplay testing is still pending.
+The first click follows normal Warband rules. Further transfers use the native item actions, skip empty slots and visit each slot once per stroke. During trade, the sweep skips items that would exceed either trading balance and continues to the next slot. Scrolling, leaving the panel or running out of space ends the stroke. Start a fresh stroke to resume. Check the pending total before accepting a trade.
+
+Between frames the handler traces a straight line. At low frame rates a sharp turn can cross an unintended slot. Try straight passes first. Buying and selling have been observed in play. Coverage of the other screens is based on offline tests.
 
 ## Restore on another PC
 

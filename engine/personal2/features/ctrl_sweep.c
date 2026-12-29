@@ -35,7 +35,7 @@ static int held(Ptr input) {
     return I(input,0x398) && (I(input,0x8c)||I(input,0x28c)) && !I(input,0x39c);
 }
 static int valid(Ptr w) {
-    return I(w,8)>=1 && I(w,8)<=4 && I(w,0xcd8)==2 && !I(w,0xea0)
+    return (unsigned)I(w,8)<=4 && I(w,0xcd8)==2 && !I(w,0xea0)
         && I(w,0xeb8)==-1 && I(w,0xebc)==-1;
 }
 
@@ -61,8 +61,9 @@ static int transfer(Ptr base,Ptr w,Ptr *troops,int side,int n,int capacity) {
         int cost=borrowed ? I(w,0x9d8+offset) : FN(0x13d560,Price)(w,src,side);
         if(cost<0) return 0;
         long long balance=(long long)I(w,0xe90)+(side ? -cost : cost);
-        if(balance < -(long long)I(troops[0],0x4a0) || balance>I(troops[1],0x4a0)) return 0;
         if(!valid(w) || Q(src,0)!=original || I(dst,0)!=-1) return 0;
+        /* An expensive slot must not cancel the rest of the gesture. */
+        if(balance < -(long long)I(troops[0],0x4a0) || balance>I(troops[1],0x4a0)) return 1;
         if(!borrowed) {
             quote->amount=cost;
             quote->side=side;
@@ -96,7 +97,9 @@ void sweep(Ptr w,Ptr base) {
     for(int k=0;k<2;k++) {
         if((unsigned)ids[k]>=(unsigned)I(g,0x13e78)) return;
         troops[k]=P(g,0x13e70)+(U64)ids[k]*0xa28;
-        count[k]=FN(0x28c620,Count)(troops[k]);
+        /* updateGridActions and open use nine slots for the temporary
+           discard inventory, even if its backing troop has more storage. */
+        count[k]=(!I(w,8) && ids[k]==I(g,0x430)) ? 9 : FN(0x28c620,Count)(troops[k]);
         if(count[k]<=0 || count[k]>96) return;
     }
     Point now=AT(Point,wm,0x20);

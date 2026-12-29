@@ -103,9 +103,10 @@ for side in (0,1):
  assert get(window+0xea0)==0
 print('PASS: merchant layout, visible confined cursor and scrolled backpack')
 put(base+0x6c4f4c,0)
-for mode in (1,2,3,4):
+for mode in (0,1,2,3,4):
  for side in (0,1):
   setup(side,mode)
+  put(game+0x430,3 if mode==0 else 1)
   frame(0,side,True)
   assert value(side,0)==empty and value(1-side,0)==1,(mode,side,value(side,0))
   frame(2,side)
@@ -117,7 +118,33 @@ for mode in (1,2,3,4):
   frame(2,side)
   frame(0,side)
   assert value(1-side,3)==empty
-print('PASS: native Ctrl-click and sweep in both directions across four modes')
+print('PASS: native Ctrl-click and sweep in both directions across five modes')
+put(game+0x430,3)
+setup(0,0)
+for i in range(7):put(address(1,i),item(70+i),8)
+frame(0,0,True)
+frame(2,0)
+assert [value(1,i) for i in range(7,10)]==[1,2,empty]
+assert value(0,2)==3 and not get(window+0xea0)
+frame(2,0,down=False)
+frame(8,1,True)
+frame(6,1)
+assert [value(0,i) for i in range(2)]==[2,1]
+assert value(1,6)==76 and value(1,9)==empty and not get(window+0xea0)
+put(game+0x430,1)
+print('PASS: discard panel stops at nine and supports retrieval')
+for side in (0,1):
+ setup(side,2)
+ put((loot,player)[side]+0x4a0,25)
+ # The middle item has a stored reversal price above the available funds.
+ put(window+0x6d8+4*(96*side+1),1)
+ put(window+0x9d8+4*(96*side+1),30)
+ frame(0,side,True)
+ frame(2,side)
+ assert [value(1-side,i) for i in range(3)]==[1,3,empty]
+ assert value(side,1)==2 and not get(window+0xea0)
+ assert events.count(0x10d480)==2
+print('PASS: skip unaffordable items and continue in both directions')
 for side in (0,1):
  setup(side,2)
  put((loot,player)[side]+0x4a0,25)
