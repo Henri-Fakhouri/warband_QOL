@@ -1,6 +1,6 @@
-# Warband QoL
+# Warband QoL Compact
 
-[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/main/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
+[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/portable-plugin/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
 Choose any of six single-player features for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
@@ -8,14 +8,14 @@ Choose any of six single-player features for Mount & Blade: Warband 1.174 with W
 
 1. Keep the original `mb_warband_wse2_x64.exe` in the game folder. Setup requires that exact build and write access to the folder.
 2. Run `WarbandQoL-Setup.exe` on Windows x64 with .NET Framework 4.8. The installer is unsigned and runs offline. No SDK or Python is required.
-3. Choose the game folder and launch module. Check the features you want and click **Install + shortcut**.
-4. Launch **Warband QoL Custom - Pendor Enhanced**, or the equivalent desktop shortcut for your module.
+3. Choose the game folder and launch module. Check the features you want and click **Install**.
+4. Choose **Play** to start the selected module and close setup. **Add shortcut** is optional. It creates a desktop shortcut for the selected module.
 
 **Defaults** enables all five convenience features, buttons and hotkeys. **Cheat XP** is off by default. **Select all** includes the cheat. Cheat XP needs buttons, so selecting it enables buttons and hiding buttons clears the cheat. Ctrl + drag works independently of both control options.
 
-To change features, close the custom game and reopen setup. It remembers your selections for that game folder. Choose **Apply changes** to update all modules using the custom copy. **Add shortcut** launches another module with the installed settings.
+Setup adds one file to the game folder, `mb_warband_wse2_x64_QoL_Compact.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
-Setup builds `mb_warband_wse2_x64_QoL_Custom.exe` alongside the original, Portable and Sweep copies. Changes create a `.bak` backup of the previous custom executable. Existing launchers for other builds keep their original features. Setup refuses to overwrite an unrecognized file.
+To change features, close the compact game and reopen setup. **Apply changes** updates all modules using the compact copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. This only changes features, never save data. Settings and one previous selection live inside the executable. No extra configuration or backup files are needed.
 
 Keep a copy of the exact supported WSE2 installation separately. The installer contains only the extension and patch data. It cannot restore the base game, modules, saves or WSE2 itself. Other modules are selectable but unverified. Menu IDs and interface layouts can vary.
 
@@ -43,7 +43,7 @@ Release Ctrl, Shift and the mouse buttons before using hotkeys. Leave heroes and
 
 ## Removal and saves
 
-Run the installer again, select the same game folder and choose **Uninstall**. Only the verified custom executable is removed. You can delete its desktop shortcuts and any unneeded backups manually. Alternatively, keep using your original launcher.
+Run the installer again, select the same game folder and choose **Uninstall**. Only the verified compact executable is removed. You can delete any optional desktop shortcuts manually. Alternatively, keep using your original launcher.
 
 The installer never edits saves. In-game actions, including XP gains and money spent, persist when you save. Keep a separate save before trying new features.
 

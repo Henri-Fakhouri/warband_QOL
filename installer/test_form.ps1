@@ -14,7 +14,7 @@ $box=$form.Controls | Where-Object {$_ -is [Windows.Forms.TextBox]}
 $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
-if(!($form.Controls | Where-Object {$_.Text -eq 'Install + shortcut'}).Enabled){throw 'Install not enabled'}
+if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
 $choices=0..7 | ForEach-Object {$form.Controls["option$_"]}
 if($choices.Count -ne 8 -or $choices[4].Checked){throw 'Wrong defaults'}
 $choices[4].Checked=$true
@@ -23,11 +23,14 @@ if($choices[4].Checked){throw 'XP still on with hidden buttons'}
 $choices[4].Checked=$true
 if(!$choices[6].Checked){throw 'XP needs buttons'}
 $pack=$asm.GetType('Package')
-$pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
+$choices[4].Checked=$false
+$start=$form.Controls | Where-Object {$_.Text -eq 'Install'}
+[Windows.Forms.Button].GetMethod('OnClick',[Reflection.BindingFlags]'Instance,NonPublic').Invoke($start,@([EventArgs]::Empty))
+if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 2){throw 'Unexpected files after install'}
 $linkName=$pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir))
 $path=Join-Path $dir $linkName
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut($path)
-if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Custom.exe')){throw 'Wrong shortcut'}
+if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Compact.exe')){throw 'Wrong shortcut'}
 $output=$link.TargetPath
 if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 239){throw 'Wrong installed defaults'}
 $pack.GetMethod('Apply').Invoke($null,@([string]$dir,[int]32))
@@ -36,13 +39,24 @@ $box.Text=$dir
 if(!$choices[5].Checked -or @($choices | Where-Object {$_.Checked}).Count -ne 1){throw 'Did not remember sweep only'}
 if(!$form.Controls['option5'].Enabled){throw 'Sweep should be selectable'}
 if($pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir)) -ne $linkName){throw 'Shortcut reuse failed'}
-$backup=Get-ChildItem -LiteralPath $dir -Filter '*.bak'
-if($pack.GetMethod('Installed').Invoke($null,[string[]]@($backup.FullName)) -ne 239){throw 'Invalid backup'}
-Remove-Item -LiteralPath $backup.FullName
+$info=$pack.GetMethod('LaunchInfo').Invoke($null,[string[]]@($dir,'Pendor Enhanced'))
+if($info.UseShellExecute -or $info.FileName -ne $output -or $info.WorkingDirectory -ne $dir -or $info.Arguments -ne $link.Arguments){throw 'Wrong Play command'}
+if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 239){throw 'Lost previous settings'}
+$undo=$form.Controls | Where-Object {$_.Text -eq 'Previous settings'}
+$apply=$form.Controls | Where-Object {$_.Text -eq 'Apply changes'}
+$play=$form.Controls | Where-Object {$_.Text -eq 'Play'}
+if(!$undo.Enabled -or !$play.Enabled -or $apply.Enabled){throw 'Wrong installed state'}
+$click=[Windows.Forms.Button].GetMethod('OnClick',[Reflection.BindingFlags]'Instance,NonPublic')
+$click.Invoke($undo,@([EventArgs]::Empty))
+if($play.Enabled -or !$apply.Enabled -or $choices[4].Checked){throw 'Undo should preview defaults'}
+$click.Invoke($apply,@([EventArgs]::Empty))
+if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 239){throw 'Undo failed'}
+if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
+if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
 $form.Dispose()
 $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
 Remove-Item -LiteralPath $path,$stock,(Join-Path $module 'module.ini')
 Remove-Item -LiteralPath $module
 Remove-Item -LiteralPath (Join-Path $dir 'Modules')
 Remove-Item -LiteralPath $dir
-'PASS: selection, reconfiguration, backup, shortcut reuse, module discovery, form state, launch target, module arguments, working directory'
+'PASS: selection, reconfiguration, undo, Play command, single-file footprint, shortcut reuse, module discovery, form state, launch target, module arguments, working directory'

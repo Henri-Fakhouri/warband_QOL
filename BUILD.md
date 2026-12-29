@@ -13,7 +13,7 @@ Keep the installer, its checksum and this source tree. No original game executab
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
 | Custom template with all options on | `35ff5a9e26f3ea8d4d87f2cd070bb7d32456e3a20cd600125d83b55495713ae3` |
 
-The default installation (Cheat XP off) has SHA-256 ca61545914015e5ab07795326d60cb6474d0e5957bec35b67dbc1fb9a4b6a7fa. Other selections produce different hashes. Setup changes one byte at RVA 0x859f00, updates the PE checksum, verifies both, then normalizes a memory copy to the all-on template for SHA-256 verification. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
+A fresh default installation (Cheat XP off) has SHA-256 ca61545914015e5ab07795326d60cb6474d0e5957bec35b67dbc1fb9a4b6a7fa. Selections and history affect the hash. Setup writes the active feature mask at RVA 0x859f00 and the previous selection at 0x859f01 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Compact output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 
@@ -36,6 +36,10 @@ try {
 The build produces a local, ignored game executable under engine/personal2. The package step embeds only changed runs and the new extension sections into the installer. Installer builds can differ in compiler metadata. Check the game output against the hash above. Use the original release checksum when verifying the downloaded installer.
 
 For unattended use, pass `--verify`, `--install` or `--uninstall` followed by the quoted game folder. CLI operations do not create shortcuts. Install uses the defaults on a fresh copy and preserves existing choices. Use the graphical installer to change selections. Exit codes are 0 for success, 1 for failure and 2 for invalid usage.
+
+## Plugin investigation
+
+For the supported x64 build, the installed SDK directory was empty. Inspection of the stock executable's strings and PDB symbols found no supported native plugin entry point for a standalone WarbandQoL.dll. The WSELuaManager::doMainScript routine references main.lua. That does not establish a native DLL interface for inventory and party frame callbacks. Compact therefore uses the existing verified engine copy. No DLL loader, module scripts or runtime helper process are installed.
 
 ## Source history
 

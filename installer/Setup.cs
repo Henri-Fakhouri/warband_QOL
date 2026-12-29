@@ -8,7 +8,7 @@ using System.Linq;
 
 static class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
-    public const string Output = "mb_warband_wse2_x64_QoL_Custom.exe";
+    public const string Output = "mb_warband_wse2_x64_QoL_Compact.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
     public const string OutputHash = "35ff5a9e26f3ea8d4d87f2cd070bb7d32456e3a20cd600125d83b55495713ae3";
     static string Hash(byte[] bytes) {
@@ -21,7 +21,9 @@ static class Package {
         return mask>=0 && mask<=255 && (mask&63)!=0 &&
             ((mask&16)==0 || (mask&64)!=0) && ((mask&15)==0 || (mask&192)!=0);
     }
-    static void Configure(byte[] image,int mask) {
+    static void Configure(byte[] image,int mask,int previous=0) {
+        // The second byte stores the last feature selection. It is ignored by the game.
+        image[MaskOffset+1]=(byte)previous;
         image[MaskOffset]=(byte)mask;
         // PE checksum is a folded 16-bit sum excluding its own field.
         ulong sum=0;
@@ -30,19 +32,21 @@ static class Package {
         while(sum>65535) sum=(sum&65535)+(sum>>16);
         BitConverter.GetBytes((uint)sum+(uint)image.Length).CopyTo(image,Checksum);
     }
-    public static int Installed(string path) {
+    public static int Installed(string path) {return ReadSelection(path,false);}
+    public static int Previous(string path) {return ReadSelection(path,true);}
+    static int ReadSelection(string path,bool history) {
         if(!File.Exists(path))return -1;
         if(new FileInfo(path).Length==7579648 && (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0){
             byte[] image=File.ReadAllBytes(path);
-            int mask=image[MaskOffset];
+            int mask=image[MaskOffset], previous=image[MaskOffset+1];
             uint saved=BitConverter.ToUInt32(image,Checksum);
-            Configure(image,mask);
-            if(Valid(mask) && saved==BitConverter.ToUInt32(image,Checksum)){
+            Configure(image,mask,previous);
+            if((previous==0 || Valid(previous)) && Valid(mask) && saved==BitConverter.ToUInt32(image,Checksum)){
                 Configure(image,255);
-                if(Hash(image)==OutputHash)return mask;
+                if(Hash(image)==OutputHash)return history ? previous : mask;
             }
         }
-        throw new IOException("Unrecognized custom executable. Nothing overwritten or removed.");
+        throw new IOException("Unrecognized compact executable. Nothing overwritten or removed.");
     }
     static bool Ours(string path){return Installed(path)>=0;}
     public static byte[] Verify(string folder) {
@@ -71,21 +75,22 @@ static class Package {
     public static void Apply(string folder,int mask) {
         if(!Valid(mask))throw new IOException("Choose at least one feature and an available control.");
         byte[] image=Verify(folder);
-        Configure(image,mask);
         string dest=Path.Combine(folder,Output);
         int prior=Installed(dest);
         if(prior==mask)return;
+        // A verified template and the previous selection reproduce the prior game settings.
+        Configure(image,mask,Math.Max(0,prior));
         string tmp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
         bool made=false;
         try {
             using (var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
                 made=true; f.Write(image,0,image.Length); f.Flush(true);
             }
-            if (Installed(tmp)!=mask) throw new IOException("Written file verification failed.");
+            if (Installed(tmp)!=mask || Previous(tmp)!=Math.Max(0,prior)) throw new IOException("Written file verification failed.");
             if(prior<0) File.Move(tmp,dest);
             else {
                 if(Installed(dest)!=prior) throw new IOException("Installation changed. Reopen setup.");
-                File.Replace(tmp,dest,dest+"."+Guid.NewGuid().ToString("N")+".bak");
+                File.Replace(tmp,dest,null);
             }
             made=false;
         } finally { if (made) File.Delete(tmp); }
@@ -95,23 +100,30 @@ static class Package {
         if (!Ours(dest)) throw new IOException("No matching portable installation here. Nothing removed.");
         File.Delete(dest);
     }
+    public static System.Diagnostics.ProcessStartInfo LaunchInfo(string folder,string module) {
+        string game=Path.Combine(folder,Output);
+        if(!Ours(game)) throw new IOException("Install the compact copy first.");
+        if(!Modules(folder).Contains(module)) throw new IOException("Choose an installed module.");
+        return new System.Diagnostics.ProcessStartInfo(game,"--module \""+module+"\" --no-intro") {
+            WorkingDirectory=folder, UseShellExecute=false
+        };
+    }
     public static string Shortcut(string folder,string module,string desktop) {
-        string name="Warband QoL Custom - "+module+".lnk";
+        string name="Warband QoL Compact - "+module+".lnk";
         string path=Path.Combine(desktop,name);
-        if (!Ours(Path.Combine(folder,Output))) throw new IOException("Install the portable copy first.");
-        if (!Modules(folder).Contains(module)) throw new IOException("Choose an installed module.");
+        var launch=LaunchInfo(folder,module);
 
         dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic link=shell.CreateShortcut(path);
         if(File.Exists(path)) {
             if(String.Equals((string)link.TargetPath,Path.Combine(folder,Output),StringComparison.OrdinalIgnoreCase)
-                && link.Arguments=="--module \""+module+"\" --no-intro" && link.WorkingDirectory==folder) return name;
+                && link.Arguments==launch.Arguments && link.WorkingDirectory==folder) return name;
             throw new IOException("Installed. An unrelated shortcut has this name and was left untouched.");
         }
         link.TargetPath=Path.Combine(folder,Output);
         link.WorkingDirectory=folder;
-        link.Arguments="--module \""+module+"\" --no-intro";
-        link.Description="Warband QoL Custom";
+        link.Arguments=launch.Arguments;
+        link.Description="Warband QoL Compact";
         link.Save();
         return name;
     }
@@ -136,6 +148,8 @@ class Setup : Form {
     }
     CheckBox[] options=new CheckBox[8];
     bool ready, loading;
+    int current=-1,previous;
+    Button play=new Button(), undo=new Button();
     Label count=new Label();
     int Mask() {
         int mask=0;
@@ -145,11 +159,14 @@ class Setup : Form {
     void UpdateChoices() {
         int mask=Mask();
         count.Text=options.Take(6).Count(c=>c.Checked)+" of 6 selected";
-        install.Enabled=ready && Package.Valid(mask);
+        install.Enabled=ready && Package.Valid(mask) && mask!=current;
+        play.Enabled=shortcut.Enabled=ready && mask==current;
+        undo.Enabled=ready && previous>0;
         if(!ready)return;
         if((mask&63)==0) Report("Select at least one feature to install.",false);
         else if(!Package.Valid(mask)) Report("Enable buttons or hotkeys for the selected actions.",false);
-        else Report("Ready. Settings apply to every module launched with this custom copy.",true);
+        else if(current==mask) Report("Installed. Choose Play or add an optional desktop shortcut.",true);
+        else Report("One game file. Settings apply to all modules launched with this copy.",true);
     }
     void SelectMask(int mask) {
         loading=true;
@@ -173,12 +190,14 @@ class Setup : Form {
         l.Font=new Font(Font,FontStyle.Bold);
     }
     void RefreshFolder() {
-        ready=install.Enabled=shortcut.Enabled=remove.Enabled=false;
+        ready=play.Enabled=undo.Enabled=install.Enabled=shortcut.Enabled=remove.Enabled=false;
         modules.Items.Clear();
-        install.Text="Install + shortcut";
+        install.Text="Install";
         try {
             path=Path.GetFullPath(folder.Text.Trim().Trim('"'));
             int prior=Package.Installed(Path.Combine(path,Package.Output));
+            current=prior;
+            previous=prior>=0?Package.Previous(Path.Combine(path,Package.Output)):0;
             remove.Enabled=prior>=0;
             if(remove.Enabled)install.Text="Apply changes";
             modules.Items.AddRange(Package.Modules(path));
@@ -195,7 +214,7 @@ class Setup : Form {
         Report("Installed and verified. Launch "+Path.GetFileNameWithoutExtension(name)+" from your desktop.",true);
     }
     public Setup() {
-        Text="Warband QoL Custom";
+        Text="Warband QoL Compact";
         Font=new Font("Segoe UI",10);
         AutoScaleDimensions=new SizeF(96,96);
         AutoScaleMode=AutoScaleMode.Dpi;
@@ -211,7 +230,8 @@ class Setup : Form {
         var browse=Place(new Button(),"Browse...",574,66,94,32);
         Place(new Label(),"Launch module",26,111,125,26);
         Place(modules,"",154,108,514,30).DropDownStyle=ComboBoxStyle.DropDownList;
-        Place(count,"",26,161,190,26).Font=new Font(Font,FontStyle.Bold);
+        Place(undo,"Previous settings",173,154,163,32);
+        Place(count,"",26,161,145,26).Font=new Font(Font,FontStyle.Bold);
         Place(new Button(),"Select all",344,154,100,32).Click+=delegate {SelectMask(255);};
         Place(new Button(),"Clear all",452,154,100,32).Click+=delegate {SelectMask(192);};
         Place(new Button(),"Defaults",560,154,108,32).Click+=delegate {SelectMask(Package.Defaults);};
@@ -231,22 +251,41 @@ class Setup : Form {
         Choice(4,"Cheat XP   /   button only",362,372);
         Place(new Label(),"Requires buttons. XP gains persist in saves.",363,405,304,42).Font=new Font("Segoe UI",9);
         Place(status,"",26,457,642,52);
-        Place(install,"Install + shortcut",26,516,238,42);
+        Place(install,"Install",26,516,168,42);
+        Place(play,"Play",204,516,131,42);
         install.BackColor=Color.FromArgb(33,74,63); install.ForeColor=Color.White; install.FlatStyle=FlatStyle.Flat;
-        Place(shortcut,"Add shortcut",278,516,191,42);
-        Place(remove,"Uninstall",483,516,185,42);
-        Place(new Label(),"Setup keeps your original game, modules and saves intact. Close the custom copy before updating.",26,573,642,46).Font=new Font("Segoe UI",9);
+        Place(shortcut,"Add shortcut",345,516,168,42);
+        Place(remove,"Uninstall",523,516,145,42);
+        Place(new Label(),"Setup keeps your original game, modules and saves intact. Close the compact copy before updating.",26,573,642,46).Font=new Font("Segoe UI",9);
         SelectMask(Package.Defaults);
         browse.Click+=delegate {using(var dialog=new FolderBrowserDialog()){
             dialog.ShowNewFolderButton=false;
             if(dialog.ShowDialog()==DialogResult.OK)folder.Text=dialog.SelectedPath;
         }};
         folder.TextChanged+=delegate {RefreshFolder();};
-        install.Click+=delegate { try {Package.Apply(path,Mask()); remove.Enabled=shortcut.Enabled=true; install.Text="Apply changes"; AddLink();} catch(Exception e){Report(e.Message,false);} };
+        undo.Click+=delegate {SelectMask(previous);};
+        install.Click+=delegate {
+            try {
+                int mask=Mask();
+                Package.Apply(path,mask);
+                previous=Package.Previous(Path.Combine(path,Package.Output));
+                current=mask;
+                remove.Enabled=true;
+                install.Text="Apply changes";
+                UpdateChoices();
+            } catch(Exception e){Report(e.Message,false);}
+        };
+        play.Click+=delegate {
+            try {
+                var info=Package.LaunchInfo(path,(string)modules.SelectedItem);
+                if(Package.Installed(info.FileName)!=Mask())throw new IOException("Settings changed. Reopen setup.");
+                using(var game=System.Diagnostics.Process.Start(info)) { Close(); }
+            } catch(Exception e){Report(e.Message,false);}
+        };
         shortcut.Click+=delegate {try{AddLink();}catch(Exception e){Report(e.Message,false);} };
         remove.Click+=delegate {
-            if(MessageBox.Show("Remove only "+Package.Output+"?\nDelete its desktop shortcuts manually.","Uninstall custom copy",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-            try{Package.Remove(path);RefreshFolder();Report("Custom executable removed. You can delete its desktop shortcuts.",true);}catch(Exception e){Report(e.Message,false);}
+            if(MessageBox.Show("Remove only "+Package.Output+"?\nDelete its desktop shortcuts manually.","Uninstall compact copy",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            try{Package.Remove(path);RefreshFolder();Report("Compact executable removed. You can delete its desktop shortcuts.",true);}catch(Exception e){Report(e.Message,false);}
         };
         string[] candidates={Application.StartupPath,Environment.CurrentDirectory,@"C:\Games\Mount and Blade - Warband",
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Steam\steamapps\common\MountBlade Warband")};
