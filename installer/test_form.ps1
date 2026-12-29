@@ -55,6 +55,8 @@ $click.Invoke($apply,@([EventArgs]::Empty))
 if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 495){throw 'Undo failed'}
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
+$love=$form.Controls['love']
+if($love.Enabled){throw 'Missing town menu accepted'}
 $build=$form.Controls['oneDay']
 if($build.Enabled){throw 'Missing menu accepted'}
 $source=Join-Path $Game 'Modules\Pendor Enhanced\menus.txt'
@@ -68,16 +70,39 @@ if(Test-Path -LiteralPath $source){
         $box.Text=$dir
         if(!$build.Enabled -or $build.Checked -ne ($initial -eq 1)){throw 'Construction detection failed'}
         $original=(Get-FileHash $menu).Hash
+        if(!$love.Enabled){throw 'Expected supported Pendor settlement menus'}
+        $initialLove=$love.Checked
+        foreach($enabled in @($true,$false,$initialLove)){
+            $love.Checked=$enabled
+            if($apply.Enabled){$click.Invoke($apply,@([EventArgs]::Empty))}
+            $lines=[IO.File]::ReadAllLines($menu)
+            foreach($id in @(122,157)){
+                $kind=if($id -eq 122){4}else{3}
+                $row=2+2*$id
+                $choices=$lines[$row+1]
+                if([int]($lines[$row].Split(' ')[-1]) -ne [regex]::Matches($choices,'mno_').Count){throw 'Menu count mismatch'}
+                $target=[long]864691128455135232+$id
+                $action="541 3 144115188075856143 0 $kind  CHEAT_:_Make_them_love_you  2 501 3 144115188075856143 26 99 2060 1 $target  ."
+                if($choices.Contains($action) -ne $enabled){throw 'Wrong relation action'}
+            }
+            if($detect.Invoke($null,[string[]]@($dir)) -ne $initial){throw 'Construction changed'}
+        }
+        if((Get-FileHash $menu).Hash -ne $original){throw 'Relation toggle round trip differed'}
+        $love.Checked=$true
+        if($apply.Enabled){$click.Invoke($apply,@([EventArgs]::Empty))}
+        $both=(Get-FileHash $menu).Hash
         foreach($expected in @((1-$initial),$initial)){
             $build.Checked=($expected -eq 1)
             if(!$apply.Enabled -or $play.Enabled){throw 'Cannot apply standalone module change'}
             $click.Invoke($apply,@([EventArgs]::Empty))
             if($detect.Invoke($null,[string[]]@($dir)) -ne $expected){throw 'Wrong duration'}
         }
-        if((Get-FileHash $menu).Hash -ne $original){throw 'Menu round trip differed'}
+        if((Get-FileHash $menu).Hash -ne $both){throw 'Menu round trip differed'}
         if($initial -eq 0){$build.Checked=$true; $click.Invoke($apply,@([EventArgs]::Empty))}
         $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
         if($detect.Invoke($null,[string[]]@($dir)) -ne 0){throw 'Uninstall failed to restore timing'}
+        if(Select-String -LiteralPath $menu -SimpleMatch 'mno_qol_love_'){throw 'Uninstall left the cheat active'}
+        'PASS: village and town relation actions, independent toggle, restoration and removal'
         $pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
         $backups=Get-ChildItem -LiteralPath $module -Filter 'menus.txt.qol-*.bak'
         if(@($backups).Count -lt 3){throw 'Missing menu backups'}
@@ -87,7 +112,7 @@ if(Test-Path -LiteralPath $source){
     Set-Content -LiteralPath $menu -Value 'menu_center_improve unsupported'
     $box.Text=''
     $box.Text=$dir
-    if($build.Enabled){throw 'Unknown menu accepted'}
+    if($love.Enabled -or $build.Enabled){throw 'Unknown menu accepted'}
     Remove-Item -LiteralPath $menu
 }
 $form.Dispose()
