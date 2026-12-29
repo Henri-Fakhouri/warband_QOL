@@ -208,7 +208,7 @@ void track(Ptr w,float dt,Ptr base){
     State *s=(State*)(base+0x85a200);
     Ptr g=P(base,0x697e40),wm=base+0x6c1aa0,pop=P(w,0x68);
     Update update=FN(0x14c5d0,Update);
-    if(!base[0x859f02] || !g || !pop || P(wm,8)==P(wm,0) ||
+    if(!(base[0x859f02]&1) || !g || !pop || P(wm,8)==P(wm,0) ||
        P(P(wm,8),-8)!=pop || P(pop,0)!=base+0x5d09f0){
         update(w,dt);return;
     }

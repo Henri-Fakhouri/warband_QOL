@@ -29,6 +29,8 @@ def build():
  payload=install(pe,data,entry,payload)
  from features.ctrl_sweep import install as sweep
  extra=sweep(pe,data)
+ from features.companion import install as companion
+ extra=companion(pe,data,extra)
  require(len(extra)<=4096)
  from features.ctrl_sweep import compile_native,assemble as native
  offset,body=compile_native('track')

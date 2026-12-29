@@ -10,7 +10,7 @@ static class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "8fa04f2dd972b1b73ef54d0b1805f80297ab01338bd41df8d20a6a4b386804b0";
+    public const string OutputHash = "c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
@@ -18,8 +18,8 @@ static class Package {
     public const int Defaults=495;
     const int MaskOffset=7571968+0xf00, Checksum=416;
     public static bool Valid(int mask) {
-        return mask>=0 && mask<=511 && (mask&319)!=0 &&
-            ((mask&16)==0 || (mask&64)!=0) && ((mask&15)==0 || (mask&192)!=0);
+        return mask>=0 && mask<=1023 && (mask&831)!=0 &&
+            ((mask&528)==0 || (mask&64)!=0) && ((mask&15)==0 || (mask&192)!=0);
     }
     static void Configure(byte[] image,int mask,int previous=0) {
         // Bytes 0 and 2 hold active settings, 1 and 3 hold the previous selection.
@@ -44,7 +44,7 @@ static class Package {
             uint saved=BitConverter.ToUInt32(image,Checksum);
             Configure(image,mask,previous);
             if((previous==0 || Valid(previous)) && Valid(mask) && saved==BitConverter.ToUInt32(image,Checksum)){
-                Configure(image,511);
+                Configure(image,1023);
                 if(Hash(image)==OutputHash)return history ? previous : mask;
             }
         }
@@ -148,31 +148,31 @@ class Setup : Form {
         status.Text=message;
         status.ForeColor=ok?Color.FromArgb(32,92,70):Color.FromArgb(148,52,32);
     }
-    CheckBox[] options=new CheckBox[9];
+    CheckBox[] options=new CheckBox[10];
     bool ready, loading;
     int current=-1,previous;
     Button play=new Button(), undo=new Button();
     Label count=new Label();
     int Mask() {
         int mask=0;
-        for(int i=0;i<9;i++)if(options[i].Checked) mask|=1<<i;
+        for(int i=0;i<10;i++)if(options[i].Checked) mask|=1<<i;
         return mask;
     }
     void UpdateChoices() {
         int mask=Mask();
-        count.Text=(options.Take(6).Count(c=>c.Checked)+(options[8].Checked?1:0))+" of 7 selected";
+        count.Text=(options.Take(6).Count(c=>c.Checked)+(options[8].Checked?1:0)+(options[9].Checked?1:0))+" of 8 selected";
         install.Enabled=ready && Package.Valid(mask) && mask!=current;
         play.Enabled=shortcut.Enabled=ready && mask==current;
         undo.Enabled=ready && previous>0;
         if(!ready)return;
-        if((mask&319)==0) Report("Select at least one feature to install.",false);
+        if((mask&831)==0) Report("Select at least one feature to install.",false);
         else if(!Package.Valid(mask)) Report("Enable buttons or hotkeys for the selected actions.",false);
         else if(current==mask) Report("Installed. Choose Play or add an optional desktop shortcut.",true);
         else Report("One game file. Settings apply to all modules launched with this copy.",true);
     }
     void SelectMask(int mask) {
         loading=true;
-        for(int i=0;i<9;i++)options[i].Checked=(mask&(1<<i))!=0;
+        for(int i=0;i<10;i++)options[i].Checked=(mask&(1<<i))!=0;
         loading=false;
         UpdateChoices();
     }
@@ -181,8 +181,8 @@ class Setup : Form {
         c.Name="option"+i;
         c.CheckedChanged+=delegate {
             if(loading)return;
-            if(i==4 && c.Checked)options[6].Checked=true;
-            if(i==6 && !c.Checked)options[4].Checked=false;
+            if((i==4 || i==9) && c.Checked)options[6].Checked=true;
+            if(i==6 && !c.Checked){options[4].Checked=false;options[9].Checked=false;}
             UpdateChoices();
         };
     }
@@ -234,7 +234,7 @@ class Setup : Form {
         Place(modules,"",154,108,514,30).DropDownStyle=ComboBoxStyle.DropDownList;
         Place(undo,"Previous settings",173,154,163,32);
         Place(count,"",26,161,145,26).Font=new Font(Font,FontStyle.Bold);
-        Place(new Button(),"Select all",344,154,100,32).Click+=delegate {SelectMask(511);};
+        Place(new Button(),"Select all",344,154,100,32).Click+=delegate {SelectMask(1023);};
         Place(new Button(),"Clear all",452,154,100,32).Click+=delegate {SelectMask(192);};
         Place(new Button(),"Defaults",560,154,108,32).Click+=delegate {SelectMask(Package.Defaults);};
         Heading("Inventory and map",26,203);
@@ -250,9 +250,10 @@ class Setup : Form {
         Heading("Controls",26,347);
         Choice(6,"Show in-game buttons",26,372);
         Choice(7,"Enable F5 to F10 hotkeys",26,402);
-        Heading("Cheat",362,347);
+        Heading("Cheats",362,347);
         Choice(4,"Cheat XP   /   button only",362,372);
-        Place(new Label(),"Requires buttons. XP gains persist in saves.",363,405,304,42).Font=new Font("Segoe UI",9);
+        Choice(9,"Max Stats   /   companions only",362,402);
+        Place(new Label(),"Both cheats need buttons and persist in saves.",363,432,315,23).Font=new Font("Segoe UI",9);
         Place(status,"",26,457,642,52);
         Place(install,"Install",26,516,168,42);
         Place(play,"Play",204,516,131,42);

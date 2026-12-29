@@ -21,7 +21,7 @@ def compile_setup(game):
     subprocess.run([sys.executable,str(ENGINE/'build.py')],cwd=game,check=True)
     src=(game/'mb_warband_wse2_x64.exe').read_bytes()
     out=(ENGINE/'mb_warband_wse2_x64_QoL_Tracker.exe').read_bytes()
-    if hashlib.sha256(out).hexdigest()!='8fa04f2dd972b1b73ef54d0b1805f80297ab01338bd41df8d20a6a4b386804b0':
+    if hashlib.sha256(out).hexdigest()!='c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee':
         raise ValueError('Sweep did not reproduce the tested build')
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET'/'Framework64'/'v4.0.30319'/'csc.exe'
     DIST.mkdir(exist_ok=True)

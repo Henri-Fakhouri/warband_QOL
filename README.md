@@ -1,8 +1,8 @@
 # Warband QoL Tracker
 
-[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/quest-givers/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
+[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/max-companion/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose any of seven single-player features for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+Choose any of eight single-player features for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
 
@@ -13,13 +13,19 @@ If you have the earlier Tracker build, close the game and use its original insta
 3. Choose the game folder and launch module. Check the features you want and click **Install**.
 4. Choose **Play** to start the selected module and close setup. **Add shortcut** is optional. It creates a desktop shortcut for the selected module.
 
-**Defaults** enables all six convenience features, buttons and hotkeys. **Cheat XP** is off by default. **Select all** includes the cheat. Cheat XP needs buttons, so selecting it enables buttons and hiding buttons clears the cheat. Ctrl + drag works independently of both control options.
+**Defaults** enables all six convenience features, buttons and hotkeys. **Cheat XP** and **Max Stats** are off by default. Both require buttons. Selecting either enables buttons and hiding buttons clears both cheats. Ctrl + drag works independently of both control options.
 
 Setup adds one file to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
 To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. This only changes features, never save data. Settings and one previous selection live inside the executable. No extra configuration or backup files are needed.
 
 Keep a copy of the exact supported WSE2 installation separately. The installer contains only the extension and patch data. It cannot restore the base game, modules, saves or WSE2 itself. Other modules are selectable but unverified. Menu IDs and interface layouts can vary.
+
+## Max Stats
+
+Enable **Max Stats** in setup. Ask a recruited companion to show their skills. Click **Max Stats** at the bottom center of their character sheet, then **Done**. **Reset Changes** restores the sheet as it was when opened, undoing manual allocations made since opening it.
+
+The button raises attributes to 63, visible skills to their module caps and all seven weapon proficiencies to 699. Higher values stay intact. Level, XP, unspent points, current health, equipment and other troops are untouched. Changes persist when you save. The guard requires a hero in the player party with a trp_npc ID prefix, as used by Pendor Enhanced. Other modules may use different IDs.
 
 ## Quest markers
 

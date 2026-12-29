@@ -7,7 +7,8 @@ RESET=0x859d80
 LABELS=0x859e00
 STATE=0x85a000
 buttons=[('Loot All',.363,.030),('Upgrade All',.0345,.026),
-         ('Recruit All',.0345,.026),('Capture All',.181,.026),('Cheat XP',.181,.026)]
+         ('Recruit All',.0345,.026),('Capture All',.181,.026),('Cheat XP',.181,.026),
+         ('Max Stats',.43,.011)]
 def asm(src,rva):
  return bytes(keystone.Ks(keystone.KS_ARCH_X86,keystone.KS_MODE_64).asm(src,rva)[0])
 def install(pe,data,entry,payload):
@@ -34,8 +35,15 @@ def install(pe,data,entry,payload):
  poll=asm(f"""
  test byte ptr [rbx+0x859f00],64
  jz idle
+ cmp edx,5
+ jne regular
+ test byte ptr [rbx+0x859f02],2
+ jz idle
+ jmp enabled
+ regular:
  bt dword ptr [rbx+0x859f00],edx
  jnc idle
+ enabled:
  test rcx,rcx
  jz idle
  lea r10,[rbx+rdx*8+{STATE}]
@@ -79,5 +87,5 @@ def install(pe,data,entry,payload):
   blob+=struct.pack('<16sfff4x',name.encode(),x,y,.04)
  # Bits 0..4 follow buttons, 5 sweep, 6 buttons, 7 keyboard.
  assert len(blob)<=0xf00
- return blob.ljust(0xf00,b'\0')+b'\xff\0\1\0'
+ return blob.ljust(0xf00,b'\0')+b'\xff\0\3\0'
 

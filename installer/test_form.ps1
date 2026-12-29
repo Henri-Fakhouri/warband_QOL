@@ -15,10 +15,12 @@ $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
-$choices=0..8 | ForEach-Object {$form.Controls["option$_"]}
-if($choices.Count -ne 9 -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices=0..9 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 10 -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
 $choices[4].Checked=$true
+$choices[9].Checked=$true
 $choices[6].Checked=$false
+if($choices[9].Checked){throw "Max Stats needs buttons"}
 if($choices[4].Checked){throw 'XP still on with hidden buttons'}
 $choices[4].Checked=$true
 if(!$choices[6].Checked){throw 'XP needs buttons'}

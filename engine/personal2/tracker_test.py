@@ -113,7 +113,7 @@ put(0x360004,3)
 assert 'v Lord' not in tick()
 call(0x148ea0+0xcc)
 assert get(base+0x85a200,8)==0
-put(base+0x859f02,0,1)
+put(base+0x859f02,2,1)
 tick()
 assert get(base+0x85a200,8)==0
 put(base+0x859f02,1,1)

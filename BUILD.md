@@ -11,9 +11,9 @@ Keep the installer, its checksum and this source tree. No original game executab
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Tracker template with all options on | `8fa04f2dd972b1b73ef54d0b1805f80297ab01338bd41df8d20a6a4b386804b0` |
+| Tracker template with all options on | `c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee` |
 
-A fresh default installation (Cheat XP off) has SHA-256 1b7f5891a0078ab2ea673b20126c44a038146abbce2e058535133c934f79775d. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
+A fresh default installation (Cheat XP off) has SHA-256 d092722b95610a62a5d56ac90fc955c664648634e495d5f16bb731f1bf268905. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on companion sheets. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 
@@ -31,6 +31,7 @@ try {
     & $python "$root\engine\personal2\button_test.py"
     & $python "$root\engine\personal2\sweep_test.py"
     & $python "$root\engine\personal2\tracker_test.py"
+    & $python "$root\engine\personal2\companion_test.py"
 } finally { Pop-Location }
 ```
 
