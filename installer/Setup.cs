@@ -10,7 +10,7 @@ static class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "a2df22ffed616045a825034a80d0db7829106721247f1e57c0dbcd7ce7957767";
+    public const string OutputHash = "8fa04f2dd972b1b73ef54d0b1805f80297ab01338bd41df8d20a6a4b386804b0";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
@@ -240,7 +240,7 @@ class Setup : Form {
         Heading("Inventory and map",26,203);
         Choice(0,"Loot All   /   F8",26,229);
         Choice(5,"Ctrl + drag to transfer items",26,259);
-        Choice(8,"Quest markers   /   F6 cycles targets",26,289);
+        Choice(8,"Quest markers   /   F5 givers, F6 targets",26,289);
         var note=Place(new Label(),"Inventory left panel discards items on exit.",27,318,315,24);
         note.Font=new Font("Segoe UI",9);
         Heading("Party management",362,203);
@@ -249,7 +249,7 @@ class Setup : Form {
         Choice(3,"Capture All prisoners   /   F10",362,289);
         Heading("Controls",26,347);
         Choice(6,"Show in-game buttons",26,372);
-        Choice(7,"Enable F6 to F10 hotkeys",26,402);
+        Choice(7,"Enable F5 to F10 hotkeys",26,402);
         Heading("Cheat",362,347);
         Choice(4,"Cheat XP   /   button only",362,372);
         Place(new Label(),"Requires buttons. XP gains persist in saves.",363,405,304,42).Font=new Font("Segoe UI",9);

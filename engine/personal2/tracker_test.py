@@ -71,7 +71,8 @@ def call(site):
  u.reg_write(UC_X86_REG_RCX,window)
  u.emu_start(base+site,base+site+5,count=500000)
  assert reg(UC_X86_REG_RIP)==base+site+5 and reg(UC_X86_REG_RSP)==stack
-def tick(f6=0):
+def tick(f6=0,f5=0):
+ put(base+0x6dbd10+24+63*4,f5)
  put(base+0x6dbd10+24+64*4,f6)
  n=len(frames)
  call(0x149dd0+0x16de)
@@ -145,5 +146,30 @@ for name in ['deliver_message','deliver_message_to_enemy_lord','collect_debt','c
  case(name,'Lord',2)
 for name in ['rescue_prisoner','rescue_lord_by_replace','deliver_message_to_prisoner_lord']:
  case(name,'Prisoner',2)
+# Unknown quest IDs use the native giver, even after success before turn-in.
+a=quest(0,'custom_task',0)
+put(a+0x694,2)
+t=troops+2*0xa28
+string(t+8,'Lord Fabius')
+put(0x360008,0)
+assert tick(f5=1)==['v Lord Fabius']
+assert xy(window+0x2a8)==(40,-69)
+put(a+0x1b8,0x1500)
+floats(p+0xa8,41,-70,2)
+assert tick(f5=1)==['v Lord Fabius']
+assert xy(window+0x2a8)==(41,-70)
+ptr(0x361050,-1)
+ptr(0x361040,888)
+put(0x360008,1)
+assert tick()==['v Held: Lord Fabius']
+put(0x360004,3)
+assert tick()==[]
+ptr(p+0x52d0,0x370000);ptr(p+0x52d8,0x370100)
+ptr(0x370000,3);ptr(0x370000+25*8,2)
+string(t+8,'Guildmaster')
+assert tick()==['v Guildmaster']
+put(a+0x1b8,0)
+assert tick()==[]
+print('PASS: unknown quest, F5, moving giver, turn-in, captive, stale roster, guildmaster')
 print('PASS: all 27 quest ID mappings and removal on conclusion')
 print('PASS: hidden lair, stale parties, five live looters, F6, projection, quest end, popup reset and feature gate')

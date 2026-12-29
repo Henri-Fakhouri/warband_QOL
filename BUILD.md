@@ -11,9 +11,9 @@ Keep the installer, its checksum and this source tree. No original game executab
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Tracker template with all options on | `a2df22ffed616045a825034a80d0db7829106721247f1e57c0dbcd7ce7957767` |
+| Tracker template with all options on | `8fa04f2dd972b1b73ef54d0b1805f80297ab01338bd41df8d20a6a4b386804b0` |
 
-A fresh default installation (Cheat XP off) has SHA-256 b4d80edb7e3e44437307560fa6eec8e52f02bd500bd14c58f2d5583a4f174cd8. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
+A fresh default installation (Cheat XP off) has SHA-256 1b7f5891a0078ab2ea673b20126c44a038146abbce2e058535133c934f79775d. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 
@@ -40,7 +40,7 @@ For unattended use, pass `--verify`, `--install` or `--uninstall` followed by th
 
 ## Map hook
 
-The map frame wrapper replaces the call to updateCamera at RVA 0x14b4ae and preserves its arguments. The wrapper invokes the original once per frame. The map open hook clears popup references before WSE2 deletes old widgets. RGL owns all marker labels. The tracker reads the party hash vector and quest list, and only F6 writes the map camera focus. It does not write quest or party records. The offline tracker test uses a sampled camera transform, synthetic quest records and stubs for rendering and the native camera update.
+The map frame wrapper replaces the call to updateCamera at RVA 0x14b4ae and preserves its arguments. The wrapper invokes the original once per frame. The map open hook clears popup references before WSE2 deletes old widgets. RGL owns all marker labels. The tracker reads the party hash vector and quest list, and only F5 and F6 write the map camera focus. It does not write quest or party records. The offline tracker test uses a sampled camera transform, synthetic quest records and stubs for rendering and the native camera update.
 
 ## Plugin investigation
 

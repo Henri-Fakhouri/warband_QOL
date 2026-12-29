@@ -12,7 +12,7 @@ typedef struct {float x,y,z,w;} Pos;
 #define LIMIT 24
 typedef struct {Ptr party; const char *label;} Target;
 typedef struct {Ptr widget; const char *label; int arrow;} Pin;
-typedef struct {Ptr popup; int cursor; Pin pins[LIMIT];} State;
+typedef struct {Ptr popup; int cursor, giverCursor; Pin pins[LIMIT]; char names[LIMIT][24];} State;
 typedef struct {int n; Target t[LIMIT];} List;
 typedef void (*Update)(Ptr,float);
 typedef unsigned char (*Key)(Ptr,int);
@@ -81,6 +81,61 @@ static Ptr captive(Ptr g,int id){
     }
     return 0;
 }
+/* The native quest giver survives the objective stage. Resolve the
+   current roster, never a noble's home fief or last sighting. */
+static Ptr giver(Ptr base,Ptr g,int id,int *held){
+    Ptr t=P(g,0x13e70)+id*0xa28;
+    Ptr p=lord(base,g,id);
+    if(p)return p;
+    Ptr prison=party(base,g,slot(t+0xa08,8));
+    if(prison && P(prison,0x160) && (unsigned)I(prison,0x178)<4096){
+        for(int j=0;j<I(prison,0x178);j++){
+            Ptr r=P(prison,0x160)+28*j;
+            if(I(r,4)==id && I(r,0)>0 && (r[8]&1)){
+                *held=1;
+                return prison[0x1ac]?party(base,g,I(prison,0x1a8)):prison;
+            }
+        }
+    }
+    /* Pendor center slots 24 and 25 contain the local merchant and
+       guildmaster/elder. Restrict lookups to towns and villages. */
+    for(int i=0;i<I(g,0x13db4);i++){
+        p=raw(g,i);
+        if(!p)continue;
+        int type=slot(p+0x52d0,0);
+        if((type==3 || type==4) && (slot(p+0x52d0,25)==id ||
+            (type==3 && slot(p+0x52d0,24)==id)))return p;
+    }
+    return 0;
+}
+static void givers(Ptr base,Ptr g,List *l,State *s){
+    if(!P(g,0x13ed0)||!P(g,0x13dd0)||!P(g,0x13e70)||
+       (unsigned)I(g,0x13db4)>100000 || (unsigned)I(g,0x13ed8)>4096)return;
+    for(int i=0;i<I(g,0x13ed8) && l->n<LIMIT;i++){
+        Ptr q=P(g,0x13ed0)+i*0x6b8;
+        if((I(q,0x1b8)&0x300)!=0x100)continue;
+        int id=I(q,0x694);
+        if(id<=0 || id>=I(g,0x13e78))id=slot(q+0x6a0,6);
+        if(id<=0 || id>=I(g,0x13e78))continue;
+        int held=0;
+        Ptr p=giver(base,g,id,&held);
+        if(!p || (I(p,0x158)&0x100))continue;
+        Ptr name=P(g,0x13e70)+id*0xa28+8;
+        Ptr str=P(name,8);
+        int n=I(name,20);
+        char *buf=s->names[l->n];
+        const char *prefix=held?"Held: ":"";
+        int j=0;
+        while(prefix[j]){buf[j]=prefix[j];j++;}
+        if(str && (unsigned)n<256){
+            int len=n<20-j?n:20-j;
+            while(len && len<n && (str[len]&192)==128)len--;
+            for(int k=0;k<len;k++)buf[j++]=str[k];
+        }
+        buf[j]=0;
+        pin(l,p,j?buf:"Giver");
+    }
+}
 static void find(Ptr base,Ptr g,List *l){
     int groups=0;
     if(!P(g,0x13ed0)||!P(g,0x13dd0)||!P(g,0x13e70)||!P(base,0x697eb0)
@@ -134,12 +189,13 @@ static void draw(Ptr base,Ptr popup,Pin *pin,const char *text,int arrow,Vec pos)
         if(!pin->widget)return;
         FN(0x384b30,One)(pin->widget); /* skip hit testing */
         FN(0x383730,Color)(pin->widget,0x10000); /* native font outline */
-        FN(0x384780,Color)(pin->widget,0xffffd253);
     }
-    if(pin->label!=text || pin->arrow!=arrow){
-        char msg[24];msg[0]=(char)arrow;msg[1]=' ';
-        int j=0;while(text[j]&&j<20){msg[j+2]=text[j];j++;}
-        msg[j+2]=0;
+    int named=(U)text>=(U)(base+0x85a200) && (U)text<(U)(base+0x85b000);
+    char msg[24];msg[0]=(char)arrow;msg[1]=' ';
+    int j=0;while(text[j]&&j<20){msg[j+2]=text[j];j++;}
+    msg[j+2]=0;
+    if(pin->label!=text || pin->arrow!=arrow || (named && !eq(pin->widget+0x1e8,msg))){
+        FN(0x384780,Color)(pin->widget,named?0xff7cfff1:0xffffd253);
         init((Ptr)b,msg);
         FN(0x3847c0,Text)(pin->widget,&size,(Ptr)b);
         pin->label=text;pin->arrow=arrow;
@@ -157,18 +213,31 @@ void track(Ptr w,float dt,Ptr base){
         update(w,dt);return;
     }
     if(s->popup!=pop){
-        s->popup=pop;s->cursor=0;
+        s->popup=pop;s->cursor=s->giverCursor=0;
         for(int i=0;i<LIMIT;i++){s->pins[i].widget=0;s->pins[i].label=0;}
     }
     List list;list.n=0;
     find(base,g,&list);
+    List people;people.n=0;
+    givers(base,g,&people,s);
     Ptr in=base+0x6dbd10;
-    if(list.n && (base[0x859f00]&128) && !P(wm,24) && !I(in,0x398) && !I(in,0x39c)
-       && !I(in,0x8c) && !I(in,0x28c) && !I(in,0xc0) && !I(in,0xf0)
-       && FN(0x306f70,Key)(in,64)){
+    int keys=(base[0x859f00]&128) && !P(wm,24) && !I(in,0x398) && !I(in,0x39c)
+       && !I(in,0x8c) && !I(in,0x28c) && !I(in,0xc0) && !I(in,0xf0);
+    if(keys && people.n && FN(0x306f70,Key)(in,63)){
+        if(s->giverCursor>=people.n)s->giverCursor=0;
+        Ptr p=people.t[s->giverCursor++].party;
+        A(Vec,w,0x2a8)=A(Vec,p,0xa8);
+    }else if(keys && list.n && FN(0x306f70,Key)(in,64)){
         if(s->cursor>=list.n)s->cursor=0;
         Ptr p=list.t[s->cursor++].party;
         A(Vec,w,0x2a8)=A(Vec,p,0xa8);
+    }
+    for(int i=0;i<people.n;i++){
+        Target t=people.t[i];
+        int j=0;
+        while(j<list.n && list.t[j].party!=t.party)j++;
+        if(j<list.n)list.t[j].label=t.label;
+        else pin(&list,t.party,t.label);
     }
     update(w,dt);
     /* Camera basis and perspective frustum from mbMapWindow::updateCamera. */
@@ -195,9 +264,11 @@ void track(Ptr w,float dt,Ptr base){
         }
         Vec pos={width*.5f*(1+x)-.006f,h*.5f*(1+y)+.008f};
         if(!(pos.x>=0 && pos.x<width && pos.y>=0 && pos.y<h))continue;
-        /* Stack nearby edge labels. Keep on-map markers anchored to the target. */
-        if(ab(y)>.769f || ab(x)>.789f){
-            for(int j=0;j<used;j++)if(ab(positions[j].x-pos.x)<.106f && ab(positions[j].y-pos.y)<.022f){
+        /* Leave space for names at the right edge. */
+        int named=(U)list.t[i].label>=(U)s && (U)list.t[i].label<(U)(s+1);
+        if(named && pos.x>width-.205f)pos.x=width-.205f;
+        if(named || ab(y)>.769f || ab(x)>.789f){
+            for(int j=0;j<used;j++)if(ab(positions[j].x-pos.x)<(named?.20f:.106f) && ab(positions[j].y-pos.y)<.022f){
                 pos.y+=y>0?-.024f:.024f;
             }
         }

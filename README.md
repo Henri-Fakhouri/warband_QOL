@@ -1,10 +1,12 @@
 # Warband QoL Tracker
 
-[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/quest-trackers/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
+[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/quest-givers/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
 Choose any of seven single-player features for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
+
+If you have the earlier Tracker build, close the game and use its original installer to uninstall that copy first. Keep your existing shortcut. Both versions use the same executable name.
 
 1. Keep the original `mb_warband_wse2_x64.exe` in the game folder. Setup requires that exact build and write access to the folder.
 2. Run `WarbandQoL-Setup.exe` on Windows x64 with .NET Framework 4.8. The installer is unsigned and runs offline. No SDK or Python is required.
@@ -21,9 +23,11 @@ Keep a copy of the exact supported WSE2 installation separately. The installer c
 
 ## Quest markers
 
-Enable **Quest markers** in setup and load a single-player campaign. On the world map, gold labels mark active objectives. Arrows at the edges point toward off-screen targets. Press **F6** to cycle the camera through targets without issuing movement orders. The hotkeys option controls F6. Up to 24 labels are shown, with one label per party.
+Enable **Quest markers** in setup and load a single-player campaign. On the world map, gold labels mark active objectives. Arrows at the edges point toward off-screen targets. Press **F6** to cycle the camera through targets without issuing movement orders. Press **F5** to cycle through quest givers. The hotkeys option controls both keys. Up to 24 labels are shown, with one label per party.
 
-The tracker recognizes 27 Pendor Enhanced quest IDs. It looks for the following targets when available.
+The tracker checks every active quest for its giver, including successful quests awaiting turn-in. Aqua labels show the giver's name. A Held prefix indicates the confirmed captor. The tracker checks the noble's current party, attached settlement, or captor roster and can match local officials to a town or village. When no live location can be verified, it skips the giver. A giver sharing an objective's location takes label priority. Both keys still work.
+
+For objective markers the tracker recognizes 27 Pendor Enhanced quest IDs. It looks for the following targets when available.
 
 - The assigned bandit lair, quest looter groups, troublesome bandits, tracked bandits, the ransom party, marauding Jatu, the merchant caravan, runaway serfs, the spy and the opening hostage quest's looters.
 - The quest village for a fugitive, villages and towns for bandit problems, tax collection, deliveries and training. It cannot mark people inside a scene.
