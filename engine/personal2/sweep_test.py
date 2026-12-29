@@ -5,6 +5,11 @@ from test import *
 
 inp=base+0x6dbd10
 wm=base+0x6c1aa0
+# Derive the visibility byte from mbGameScreen::openWindow's MOV [rip+disp],al.
+store=base+0x1223cd
+assert u.mem_read(store,2)==bytes.fromhex('8805')
+cursor=store+6+get(store+2)
+assert cursor==wm+0xd00
 state=base+0x85a040
 vt=0x200000
 kinds=0x280000
@@ -36,7 +41,10 @@ def setup(side=1,mode=1):
  u.mem_write(window,bytes(4096))
  u.mem_write(state,bytes(224))
  u.mem_write(inp+24,bytes(2048))
- put(wm+0xd30,1,1)
+ # Live trading screen has a confined cursor and a populated context menu mesh.
+ put(cursor,1,1)
+ put(cursor+1,1,1)
+ put(wm+0xd30,0x1e0,8)
  put(window+8,mode)
  put(window+0x14,3)
  put(window+0xcd8,2)
@@ -56,12 +64,12 @@ def setup(side=1,mode=1):
    rect(cell(k,i),x+(i%3)/16,(i//3)/16,.0625,.0625)
    put(address(k,i),item(1+i) if k==side else empty,8)
 
-def frame(i,side=1,press=False,ctrl=29,down=True):
+def frame(i,side=1,press=False,ctrl=29,down=True,half=.03125):
  put(inp+0x798,get(inp+0x398))
  put(inp+0x398,128 if down else 0)
  for k in (29,157):put(inp+24+4*k,128 if ctrl==k else 0)
  x,y=struct.unpack('<ff',u.mem_read(cell(side,i)+0x154,8))
- u.mem_write(wm+32,struct.pack('<ff',x+.03125,y+.03125))
+ u.mem_write(wm+32,struct.pack('<ff',x+half,y+half))
  for k in (0,1):put(panel(k)+0x1db,int(k==side),1)
  if press:
   put(panel(side)+0xd8,65536)
@@ -74,6 +82,27 @@ def frame(i,side=1,press=False,ctrl=29,down=True):
  assert u.reg_read(UC_X86_REG_RIP)==base+hook+5
  assert u.reg_read(UC_X86_REG_RSP)==stack
 
+# Replay a 2560x1440 merchant layout, including a scrolled player backpack.
+put(base+0x6c4f4c,1)
+put(base+0x6cf168,0x3f400000)
+put(base+0x6c2758,0x3f400000)
+put(wm+0xcf0,2560)
+put(wm+0xcf4,1440)
+for side in (0,1):
+ setup(side,2)
+ x=(.691,.023)[side]
+ top=(1.2281,.6095)[side]
+ rect(panel(side),x,top-2.728,.264,2.816)
+ rect(panel(side)+0x400,x,.0995,.2875,.598)
+ for i in range(30):
+  rect(cell(side,i),x+.088*(i%3),top-.088*(i//3),.088,.088)
+ first=21 if side==0 else 0
+ frame(first,side,True,half=.044)
+ frame(first+2,side,half=.044)
+ assert [value(1-side,i) for i in range(3)]==list(range(first+1,first+4))
+ assert get(window+0xea0)==0
+print('PASS: merchant layout, visible confined cursor and scrolled backpack')
+put(base+0x6c4f4c,0)
 for mode in (1,2,3,4):
  for side in (0,1):
   setup(side,mode)
@@ -159,10 +188,10 @@ frame(2,0)
 assert value(0,1)==2 and value(1,1)==3 and not get(window+0xea0)
 setup()
 frame(0,press=True)
-put(wm+0xd31,1,1)
+put(cursor,0,1)
 frame(1)
-put(wm+0xd31,0,1)
+put(cursor,1,1)
 frame(2)
 assert value(1,1)==2 and value(1,2)==3
-print('PASS: empty slots, chest restrictions and blocked cursor')
+print('PASS: empty slots, chest restrictions and hidden cursor')
 print('PASS: release, normal drag, direction lock, revisit, capacity, scroll and fast movement')

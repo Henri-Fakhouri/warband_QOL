@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix='Warband QoL ') as tmp:
     initial=sha(src)
     check('--verify')
     check('--install')
-    assert sha(dst)=='9333dc3d98934c2ae0fa880d64d000e1e6f25f3197b1b195b09f25ba04aa49d2'
+    assert sha(dst)=='f108487d10f3f8f6e268bc55772a9373fa0b15c183b3f906af2c7c04a3a7bff9'
     check('--install')
     check('--uninstall')
     assert not dst.exists() and sha(src)==initial

@@ -84,7 +84,9 @@ void sweep(Ptr w,Ptr base) {
     Ptr in=base+0x6dbd10, wm=base+0x6c1aa0;
     Ptr active=s->window;
     s->window=0;
-    if(!held(in) || !valid(w) || wm[0xd31] || !wm[0xd30]) return;
+    /* mbGameScreen::openWindow writes m_showCursor here. m_blockCursor
+       can be set during normal trades. +0xd30 is the context menu mesh. */
+    if(!held(in) || !valid(w) || !wm[0xd00]) return;
     Ptr g=P(base,0x697e40);
     if(!g || !P(g,0x13e70)) return;
     int ids[2]={I(g,0x42c),I(w,0x14)};
@@ -98,7 +100,7 @@ void sweep(Ptr w,Ptr base) {
         if(count[k]<=0 || count[k]>96) return;
     }
     Point now=AT(Point,wm,0x20);
-    if(!I(in,0x798)) {
+    if(pressed(P(w,0x68)) || pressed(P(w,0x70))) {
         /* Only arm from an actual native inventory press. Leave that click,
            including the engine's normal full-bag behaviour, to Warband. */
         for(int k=0;k<2;k++) {
