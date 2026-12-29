@@ -11,9 +11,9 @@ Keep the installer, its checksum and this source tree. No original game executab
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Custom template with all options on | `35ff5a9e26f3ea8d4d87f2cd070bb7d32456e3a20cd600125d83b55495713ae3` |
+| Tracker template with all options on | `a2df22ffed616045a825034a80d0db7829106721247f1e57c0dbcd7ce7957767` |
 
-A fresh default installation (Cheat XP off) has SHA-256 ca61545914015e5ab07795326d60cb6474d0e5957bec35b67dbc1fb9a4b6a7fa. Selections and history affect the hash. Setup writes the active feature mask at RVA 0x859f00 and the previous selection at 0x859f01 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Compact output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
+A fresh default installation (Cheat XP off) has SHA-256 b4d80edb7e3e44437307560fa6eec8e52f02bd500bd14c58f2d5583a4f174cd8. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 
@@ -30,6 +30,7 @@ Push-Location $game
 try {
     & $python "$root\engine\personal2\button_test.py"
     & $python "$root\engine\personal2\sweep_test.py"
+    & $python "$root\engine\personal2\tracker_test.py"
 } finally { Pop-Location }
 ```
 
@@ -37,9 +38,13 @@ The build produces a local, ignored game executable under engine/personal2. The 
 
 For unattended use, pass `--verify`, `--install` or `--uninstall` followed by the quoted game folder. CLI operations do not create shortcuts. Install uses the defaults on a fresh copy and preserves existing choices. Use the graphical installer to change selections. Exit codes are 0 for success, 1 for failure and 2 for invalid usage.
 
+## Map hook
+
+The map frame wrapper replaces the call to updateCamera at RVA 0x14b4ae and preserves its arguments. The wrapper invokes the original once per frame. The map open hook clears popup references before WSE2 deletes old widgets. RGL owns all marker labels. The tracker reads the party hash vector and quest list, and only F6 writes the map camera focus. It does not write quest or party records. The offline tracker test uses a sampled camera transform, synthetic quest records and stubs for rendering and the native camera update.
+
 ## Plugin investigation
 
-For the supported x64 build, the installed SDK directory was empty. Inspection of the stock executable's strings and PDB symbols found no supported native plugin entry point for a standalone WarbandQoL.dll. The WSELuaManager::doMainScript routine references main.lua. That does not establish a native DLL interface for inventory and party frame callbacks. Compact therefore uses the existing verified engine copy. No DLL loader, module scripts or runtime helper process are installed.
+For the supported x64 build, the installed SDK directory was empty. Inspection of the stock executable's strings and PDB symbols found no supported native plugin entry point for a standalone WarbandQoL.dll. The WSELuaManager::doMainScript routine references main.lua. That does not establish a native DLL interface for inventory and party frame callbacks. Tracker therefore uses the existing verified engine copy. No DLL loader, module scripts or runtime helper process are installed.
 
 ## Source history
 

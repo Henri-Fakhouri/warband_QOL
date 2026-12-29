@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent
 sys.path.insert(0,str(root.parent/'tools'))
 import pefile,keystone
 stock=Path('mb_warband_wse2_x64.exe')
-target=Path('mb_warband_wse2_x64_QoL_Custom.exe')
+target=Path('mb_warband_wse2_x64_QoL_Tracker.exe')
 digest='4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49'
 def require(ok):
  if not ok: raise RuntimeError('Unexpected build or layout, aborting')
@@ -30,16 +30,29 @@ def build():
  from features.ctrl_sweep import install as sweep
  extra=sweep(pe,data)
  require(len(extra)<=4096)
- extra=extra.ljust((len(extra)+511)&~511,b'\0')
+ from features.ctrl_sweep import compile_native,assemble as native
+ offset,body=compile_native('track')
+ track=entry+12288
+ # Win64 RCX and XMM1 are the original camera arguments. R8 receives image base.
+ wrapper=native(f'lea r8,[rip-{track+7}]; jmp {track+64+offset}',track)
+ reset=native(f'lea rax,[rip-{track+32+7}]; mov qword ptr [rax+0x85a200],0; jmp 0x38fc80',track+32)
+ require(len(wrapper)<=32 and len(reset)<=32)
+ for site,orig,dest in [(0x149dd0+0x16de,0x14c5d0,track),(0x148ea0+0xcc,0x38fc80,track+32)]:
+  pos=pe.get_offset_from_rva(site)
+  require(data[pos:pos+5]==native(f'call {orig}',site))
+  data[pos:pos+5]=native(f'call {dest}',site)
+ extra=extra.ljust(4096,b'\0')+wrapper.ljust(32,b'\x90')+reset.ljust(32,b'\x90')+body
+ require(len(extra)<=12288)
+ extra=extra.ljust(12288,b'\0')
  h=pe.sections[-1].get_file_offset()+40
  require(h+120<=pe.OPTIONAL_HEADER.SizeOfHeaders and not any(data[h:h+120]))
  require(len(data)%512==0 and len(payload)<4096)
  size=(len(payload)+511)&~511
  struct.pack_into('<8sIIIIIIHHI',data,h,b'.qol',len(payload),entry,size,len(data),0,0,0,0,0x60000020)
  struct.pack_into('<H',data,pe.FILE_HEADER.get_field_absolute_offset('NumberOfSections'),len(pe.sections)+3)
- struct.pack_into('<8sIIIIIIHHI',data,h+40,b'.qstate',512,entry+4096,0,0,0,0,0,0,0xc0000080)
- struct.pack_into('<8sIIIIIIHHI',data,h+80,b'.sweep',len(extra),entry+8192,len(extra),len(data)+size,0,0,0,0,0x60000020)
- for field,amount in [('SizeOfUninitializedData',512),('SizeOfImage',12288),('SizeOfCode',size+len(extra))]:
+ struct.pack_into('<8sIIIIIIHHI',data,h+40,b'.qstate',4096,entry+4096,0,0,0,0,0,0,0xc0000080)
+ struct.pack_into('<8sIIIIIIHHI',data,h+80,b'.qcode',len(extra),entry+8192,len(extra),len(data)+size,0,0,0,0,0x60000020)
+ for field,amount in [('SizeOfUninitializedData',4096),('SizeOfImage',20480),('SizeOfCode',size+len(extra))]:
   struct.pack_into('<I',data,pe.OPTIONAL_HEADER.get_field_absolute_offset(field),getattr(pe.OPTIONAL_HEADER,field)+amount)
  off=pe.get_offset_from_rva(hook)
  data[off:off+5]=call(entry)

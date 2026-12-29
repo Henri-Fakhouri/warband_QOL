@@ -15,8 +15,8 @@ $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
-$choices=0..7 | ForEach-Object {$form.Controls["option$_"]}
-if($choices.Count -ne 8 -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices=0..8 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 9 -or $choices[4].Checked){throw 'Wrong defaults'}
 $choices[4].Checked=$true
 $choices[6].Checked=$false
 if($choices[4].Checked){throw 'XP still on with hidden buttons'}
@@ -30,9 +30,9 @@ if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 2){throw 'Unexpecte
 $linkName=$pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir))
 $path=Join-Path $dir $linkName
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut($path)
-if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Compact.exe')){throw 'Wrong shortcut'}
+if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Tracker.exe')){throw 'Wrong shortcut'}
 $output=$link.TargetPath
-if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 239){throw 'Wrong installed defaults'}
+if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 495){throw 'Wrong installed defaults'}
 $pack.GetMethod('Apply').Invoke($null,@([string]$dir,[int]32))
 $box.Text=''
 $box.Text=$dir
@@ -41,7 +41,7 @@ if(!$form.Controls['option5'].Enabled){throw 'Sweep should be selectable'}
 if($pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir)) -ne $linkName){throw 'Shortcut reuse failed'}
 $info=$pack.GetMethod('LaunchInfo').Invoke($null,[string[]]@($dir,'Pendor Enhanced'))
 if($info.UseShellExecute -or $info.FileName -ne $output -or $info.WorkingDirectory -ne $dir -or $info.Arguments -ne $link.Arguments){throw 'Wrong Play command'}
-if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 239){throw 'Lost previous settings'}
+if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 495){throw 'Lost previous settings'}
 $undo=$form.Controls | Where-Object {$_.Text -eq 'Previous settings'}
 $apply=$form.Controls | Where-Object {$_.Text -eq 'Apply changes'}
 $play=$form.Controls | Where-Object {$_.Text -eq 'Play'}
@@ -50,7 +50,7 @@ $click=[Windows.Forms.Button].GetMethod('OnClick',[Reflection.BindingFlags]'Inst
 $click.Invoke($undo,@([EventArgs]::Empty))
 if($play.Enabled -or !$apply.Enabled -or $choices[4].Checked){throw 'Undo should preview defaults'}
 $click.Invoke($apply,@([EventArgs]::Empty))
-if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 239){throw 'Undo failed'}
+if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 495){throw 'Undo failed'}
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
 $form.Dispose()

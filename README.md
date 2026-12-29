@@ -1,8 +1,8 @@
-# Warband QoL Compact
+# Warband QoL Tracker
 
-[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/portable-plugin/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
+[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/quest-trackers/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose any of six single-player features for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+Choose any of seven single-player features for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
 
@@ -11,13 +11,25 @@ Choose any of six single-player features for Mount & Blade: Warband 1.174 with W
 3. Choose the game folder and launch module. Check the features you want and click **Install**.
 4. Choose **Play** to start the selected module and close setup. **Add shortcut** is optional. It creates a desktop shortcut for the selected module.
 
-**Defaults** enables all five convenience features, buttons and hotkeys. **Cheat XP** is off by default. **Select all** includes the cheat. Cheat XP needs buttons, so selecting it enables buttons and hiding buttons clears the cheat. Ctrl + drag works independently of both control options.
+**Defaults** enables all six convenience features, buttons and hotkeys. **Cheat XP** is off by default. **Select all** includes the cheat. Cheat XP needs buttons, so selecting it enables buttons and hiding buttons clears the cheat. Ctrl + drag works independently of both control options.
 
-Setup adds one file to the game folder, `mb_warband_wse2_x64_QoL_Compact.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
+Setup adds one file to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
-To change features, close the compact game and reopen setup. **Apply changes** updates all modules using the compact copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. This only changes features, never save data. Settings and one previous selection live inside the executable. No extra configuration or backup files are needed.
+To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. This only changes features, never save data. Settings and one previous selection live inside the executable. No extra configuration or backup files are needed.
 
 Keep a copy of the exact supported WSE2 installation separately. The installer contains only the extension and patch data. It cannot restore the base game, modules, saves or WSE2 itself. Other modules are selectable but unverified. Menu IDs and interface layouts can vary.
+
+## Quest markers
+
+Enable **Quest markers** in setup and load a single-player campaign. On the world map, gold labels mark active objectives. Arrows at the edges point toward off-screen targets. Press **F6** to cycle the camera through targets without issuing movement orders. The hotkeys option controls F6. Up to 24 labels are shown, with one label per party.
+
+The tracker recognizes 27 Pendor Enhanced quest IDs. It looks for the following targets when available.
+
+- The assigned bandit lair, quest looter groups, troublesome bandits, tracked bandits, the ransom party, marauding Jatu, the merchant caravan, runaway serfs, the spy and the opening hostage quest's looters.
+- The quest village for a fugitive, villages and towns for bandit problems, tax collection, deliveries and training. It cannot mark people inside a scene.
+- The party led by the requested lord for message delivery, collecting debt, capturing a hero and reporting to the army. Rescue and prisoner-message quests use the current captor's roster.
+
+Hidden objectives can be marked beyond spotting distance. Markers do not reveal parties to the campaign simulation, enable hidden lairs or change quest progress. Approach a hidden lair normally to discover it. A quest can still be in the journal when its parties have vanished. There is no marker for an absent objective or an unsupported stage. Other campaigns may use different slots and IDs.
 
 ## Ctrl + drag
 
@@ -43,7 +55,7 @@ Release Ctrl, Shift and the mouse buttons before using hotkeys. Leave heroes and
 
 ## Removal and saves
 
-Run the installer again, select the same game folder and choose **Uninstall**. Only the verified compact executable is removed. You can delete any optional desktop shortcuts manually. Alternatively, keep using your original launcher.
+Run the installer again, select the same game folder and choose **Uninstall**. Only the verified tracker executable is removed. You can delete any optional desktop shortcuts manually. Alternatively, keep using your original launcher.
 
 The installer never edits saves. In-game actions, including XP gains and money spent, persist when you save. Keep a separate save before trying new features.
 
