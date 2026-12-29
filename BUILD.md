@@ -11,7 +11,9 @@ Keep the installer, its checksum and this source tree. No original game executab
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Sweep game executable | `8a03612428d06d0c8c09b32f90c271020e2a0ff670d0e130acf3088f417a95d5` |
+| Custom template with all options on | `35ff5a9e26f3ea8d4d87f2cd070bb7d32456e3a20cd600125d83b55495713ae3` |
+
+The default installation (Cheat XP off) has SHA-256 ca61545914015e5ab07795326d60cb6474d0e5957bec35b67dbc1fb9a4b6a7fa. Other selections produce different hashes. Setup changes one byte at RVA 0x859f00, updates the PE checksum, verifies both, then normalizes a memory copy to the all-on template for SHA-256 verification. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 
@@ -33,13 +35,13 @@ try {
 
 The build produces a local, ignored game executable under engine/personal2. The package step embeds only changed runs and the new extension sections into the installer. Installer builds can differ in compiler metadata. Check the game output against the hash above. Use the original release checksum when verifying the downloaded installer.
 
-For unattended use, pass `--verify`, `--install` or `--uninstall` followed by the quoted game folder. CLI operations do not create shortcuts. Exit codes are 0 for success, 1 for failure and 2 for invalid usage.
+For unattended use, pass `--verify`, `--install` or `--uninstall` followed by the quoted game folder. CLI operations do not create shortcuts. Install uses the defaults on a fresh copy and preserves existing choices. Use the graphical installer to change selections. Exit codes are 0 for success, 1 for failure and 2 for invalid usage.
 
 ## Source history
 
 - engine/build.initial.py and engine/build.py preserve the original Loot All and corrected v2.
 - engine/v3 adds the party actions. engine/v4 adds the native buttons.
-- engine/personal adds the XP action. engine/personal2 expands loot recognition and adds Ctrl + drag on this branch. The frame hook calls the freestanding handler in features/ctrl_sweep.c before updateGridActions. The pricing bridge reuses the native quote for a matching sweep transfer so the pricing script runs once.
+- engine/personal adds the XP action. engine/personal2 expands loot recognition and adds Ctrl + drag in the custom build. The frame hook calls the freestanding handler in features/ctrl_sweep.c before updateGridActions. The pricing bridge reuses the native quote for a matching sweep transfer so the pricing script runs once.
 - Earlier snapshot builders and migration scripts are kept for reference. Do not run migration scripts on a modified source tree, as they regenerate files.
 - engine/inspect_engine.py and engine/dump.py are development helpers for the locally installed PDB and PE. The inspector evaluates local Python expressions. Only use trusted input. Neither helper is required to install or rebuild the portable package.
 

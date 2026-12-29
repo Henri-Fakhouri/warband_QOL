@@ -3,7 +3,7 @@ from pathlib import Path
 from package import ROOT,DIST
 import sys,hashlib,subprocess,tempfile,shutil
 stock='mb_warband_wse2_x64.exe'
-output='mb_warband_wse2_x64_QoL_Sweep.exe'
+output='mb_warband_wse2_x64_QoL_Custom.exe'
 def check(cmd,ok=True):
     r=subprocess.run([str(DIST/'WarbandQoL-Setup.exe'),cmd,str(game)],timeout=30)
     assert r.returncode==(0 if ok else 1),(cmd,r.returncode)
@@ -17,8 +17,16 @@ with tempfile.TemporaryDirectory(prefix='Warband QoL ') as tmp:
     initial=sha(src)
     check('--verify')
     check('--install')
-    assert sha(dst)=='8a03612428d06d0c8c09b32f90c271020e2a0ff670d0e130acf3088f417a95d5'
+    assert sha(dst)=='ca61545914015e5ab07795326d60cb6474d0e5957bec35b67dbc1fb9a4b6a7fa'
     check('--install')
+    good=dst.read_bytes()
+    with dst.open('r+b') as f:
+        f.seek(7571968+0xf00)
+        f.write(bytes([255]))
+    check('--install',False)
+    check('--uninstall',False)
+    assert dst.read_bytes()!=good
+    dst.write_bytes(good)
     check('--uninstall')
     assert not dst.exists() and sha(src)==initial
     dst.write_bytes(b'unrelated file')

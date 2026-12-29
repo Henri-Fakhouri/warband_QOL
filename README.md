@@ -1,8 +1,23 @@
-# Warband QoL Sweep
+# Warband QoL
 
-[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/ctrl-sweep/dist/WarbandQoL-Setup.exe) ? [SHA-256 checksum](dist/SHA256SUMS) ? [Build and test](BUILD.md)
+[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/main/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-**Ctrl sweep preview** extends the Personal2 build for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows. Single-player only. This edition includes a visible **Cheat XP** button.
+Choose any of six single-player features for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+
+## Install or change features
+
+1. Keep the original `mb_warband_wse2_x64.exe` in the game folder. Setup requires that exact build and write access to the folder.
+2. Run `WarbandQoL-Setup.exe` on Windows x64 with .NET Framework 4.8. The installer is unsigned and runs offline. No SDK or Python is required.
+3. Choose the game folder and launch module. Check the features you want and click **Install + shortcut**.
+4. Launch **Warband QoL Custom - Pendor Enhanced**, or the equivalent desktop shortcut for your module.
+
+**Defaults** enables all five convenience features, buttons and hotkeys. **Cheat XP** is off by default. **Select all** includes the cheat. Cheat XP needs buttons, so selecting it enables buttons and hiding buttons clears the cheat. Ctrl + drag works independently of both control options.
+
+To change features, close the custom game and reopen setup. It remembers your selections for that game folder. Choose **Apply changes** to update all modules using the custom copy. **Add shortcut** launches another module with the installed settings.
+
+Setup builds `mb_warband_wse2_x64_QoL_Custom.exe` alongside the original, Portable and Sweep copies. Changes create a `.bak` backup of the previous custom executable. Existing launchers for other builds keep their original features. Setup refuses to overwrite an unrecognized file.
+
+Keep a copy of the exact supported WSE2 installation separately. The installer contains only the extension and patch data. It cannot restore the base game, modules, saves or WSE2 itself. Other modules are selectable but unverified. Menu IDs and interface layouts can vary.
 
 ## Ctrl + drag
 
@@ -13,17 +28,6 @@ Hold **either Ctrl key**, press and hold **left mouse** on an item, then sweep a
 The first click follows normal Warband rules. Further transfers use the native item actions, skip empty slots and visit each slot once per stroke. During trade, the sweep skips items that would exceed either trading balance and continues to the next slot. Scrolling, leaving the panel or running out of space ends the stroke. Start a fresh stroke to resume. Check the pending total before accepting a trade.
 
 Between frames the handler traces a straight line. At low frame rates a sharp turn can cross an unintended slot. Try straight passes first. Buying and selling have been observed in play. Coverage of the other screens is based on offline tests.
-
-## Restore on another PC
-
-1. Install Warband, your module and the matching WSE2 build. Keep the original `mb_warband_wse2_x64.exe` in the game folder.
-2. Run `WarbandQoL-Setup.exe` from any folder on Windows x64 with .NET Framework 4.8. The installer is unsigned. It runs offline and needs no SDK or Python.
-3. Choose the game folder and module. Click **Install + shortcut**. The game folder must be writable.
-4. Launch **Warband QoL Sweep - Pendor Enhanced** from the desktop, or the equivalent shortcut for the module you selected. Use **Add shortcut** for another installed module.
-
-The installer builds `mb_warband_wse2_x64_QoL_Sweep.exe` from your own stock engine and checks the result before installing it alongside the original. It refuses incompatible inputs and leaves existing files and shortcuts in place. If the shortcut name is taken, keep or rename the old shortcut before adding another.
-
-Keep a copy of the exact supported WSE2 installation separately. The installer contains only the extension and patch data. It cannot restore the base game, modules, saves or WSE2 itself. Other modules are selectable but unverified. Menu IDs and interface layouts can vary.
 
 ## Controls
 
@@ -39,11 +43,11 @@ Release Ctrl, Shift and the mouse buttons before using hotkeys. Leave heroes and
 
 ## Removal and saves
 
-Run the installer again, select the same game folder and choose **Uninstall**. Only the matching portable executable is removed. Delete the portable desktop shortcuts manually. Alternatively, keep using your original launcher.
+Run the installer again, select the same game folder and choose **Uninstall**. Only the verified custom executable is removed. You can delete its desktop shortcuts and any unneeded backups manually. Alternatively, keep using your original launcher.
 
-The installer never edits saves. In-game actions, including XP gains and money spent, persist when you save. Keep a separate save before trying the personal edition.
+The installer never edits saves. In-game actions, including XP gains and money spent, persist when you save. Keep a separate save before trying new features.
 
 ## Project
 
-The [current engine source](engine/personal2) and [installer](installer) are included alongside the earlier versions and offline tests. The installer has been tested on a disposable game copy. The installer checks the resulting executable against the tested Sweep build. Offline simulations cover the native handlers with stand-ins for some campaign and rendering services. They do not verify every screen or module in live play.
+The [current engine source](engine/personal2) and [installer](installer) are included alongside the earlier versions and offline tests. The installer has been tested on a disposable game copy. Setup verifies the selected settings, PE checksum and underlying build hash. Offline simulations cover the native handlers with stand-ins for some campaign and rendering services. They do not verify every screen or module in live play.
 

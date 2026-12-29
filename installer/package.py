@@ -20,8 +20,8 @@ def delta(original,result):
 def compile_setup(game):
     subprocess.run([sys.executable,str(ENGINE/'build.py')],cwd=game,check=True)
     src=(game/'mb_warband_wse2_x64.exe').read_bytes()
-    out=(ENGINE/'mb_warband_wse2_x64_QoL_Sweep.exe').read_bytes()
-    if hashlib.sha256(out).hexdigest()!='8a03612428d06d0c8c09b32f90c271020e2a0ff670d0e130acf3088f417a95d5':
+    out=(ENGINE/'mb_warband_wse2_x64_QoL_Custom.exe').read_bytes()
+    if hashlib.sha256(out).hexdigest()!='35ff5a9e26f3ea8d4d87f2cd070bb7d32456e3a20cd600125d83b55495713ae3':
         raise ValueError('Sweep did not reproduce the tested build')
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET'/'Framework64'/'v4.0.30319'/'csc.exe'
     DIST.mkdir(exist_ok=True)

@@ -221,4 +221,11 @@ put(cursor,1,1)
 frame(2)
 assert value(1,1)==2 and value(1,2)==3
 print('PASS: empty slots, chest restrictions and hidden cursor')
+for mask in (223,32):
+ put(base+0x859f00,mask,1)
+ setup()
+ frame(0,press=True)
+ frame(2)
+ assert value(0,0)==1 and value(0,1)==(2 if mask==32 else empty)
+print('PASS: independent sweep option preserves single Ctrl-click')
 print('PASS: release, normal drag, direction lock, revisit, capacity, scroll and fast movement')

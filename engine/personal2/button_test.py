@@ -149,3 +149,19 @@ for menu_id,source in cases:
 for bad in (b'trp_village_0_elder',b'trp_village_91_elder',b'trp_village_3_elder_extra',b'trp_village__elder',b'trp_temp_troop'):
  test(name='menu_village',source_id=bad,block=True)
 print('All 11 additional loot and redirect routes passed via both mouse and keyboard')
+
+mask=base+0x859f00
+for disabled in (1,2,4,8,16,64,128):
+ put(mask,255-disabled,1)
+ reset(0x1363ad)
+ test(block=disabled in (1,128),parent=popup,live=True)
+ assert bool(get(state,8))==(disabled not in (1,64))
+ for mode in (0,4):
+  reset(0x1a1c5a)
+  assert go(mode)==(L,S,1000)
+  for i in ((1,4) if mode==0 else (2,3)):
+   assert bool(get(state+8*i,8))==(disabled not in (1<<i,64))
+   if i!=4:
+    result=run({1:65,2:67,3:68}[i],mode,L,S)
+    assert (result==(L,S,1000))==(disabled in (1<<i,128)),(disabled,i)
+print('PASS: independent button, feature and keyboard gates')

@@ -73,6 +73,8 @@ def source(entry):
  mov byte ptr [rsp+0x48],r15b
  jmp begin
  keys:
+ test byte ptr [rbx+0x859f00],128
+ jz normal
  lea rcx,[rbx+0x6dbd10]
  cmp qword ptr [rcx+0x398],0
  jne normal
@@ -82,6 +84,8 @@ def source(entry):
  jne battle
  cmp dword ptr [rsi+0x61c8],1
  jne normal
+ test byte ptr [rbx+0x859f00],2
+ jz normal
  mov edx,65
  call 0x306f70
  test al,al
@@ -93,6 +97,8 @@ def source(entry):
  jne normal
  cmp dword ptr [rsi+0x61c8],2
  jne normal
+ test byte ptr [rbx+0x859f00],4
+ jz prisoners
  mov edx,67
  call 0x306f70
  test al,al
@@ -101,6 +107,8 @@ def source(entry):
  jmp begin
  prisoners:
  lea rcx,[rbx+0x6dbd10]
+ test byte ptr [rbx+0x859f00],8
+ jz normal
  mov edx,68
  call 0x306f70
  test al,al

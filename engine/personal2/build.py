@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent
 sys.path.insert(0,str(root.parent/'tools'))
 import pefile,keystone
 stock=Path('mb_warband_wse2_x64.exe')
-target=Path('mb_warband_wse2_x64_QoL_Sweep.exe')
+target=Path('mb_warband_wse2_x64_QoL_Custom.exe')
 digest='4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49'
 def require(ok):
  if not ok: raise RuntimeError('Unexpected build or layout, aborting')

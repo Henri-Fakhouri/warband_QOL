@@ -32,6 +32,8 @@ def assemble_source(entry,grid):
     sub rsp,40
     mov rbx,rax
     mov rbp,rcx
+    test byte ptr [rbx+0x859f00],1
+    jz done
     cmp dword ptr [rbp+8],1
     jne done
     cmp dword ptr [rbp+0xcd8],2
@@ -150,6 +152,8 @@ def assemble_source(entry,grid):
     jne done
     test al,al
     jnz activate
+    test byte ptr [rbx+0x859f00],128
+    jz done
     lea rcx,[rbx+0x6dbd10]
     cmp qword ptr [rcx+0x398],0
     jne done
@@ -208,8 +212,11 @@ def assemble_source(entry,grid):
     jmp scan
     done:
     mov rcx,rbp
+    test byte ptr [rbx+0x859f00],32
+    jz vanilla_grid
     mov rdx,rbx
     call 0x85b000
+    vanilla_grid:
     mov rcx,rbp
     add rsp,40
     pop r15

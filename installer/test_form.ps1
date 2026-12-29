@@ -15,16 +15,34 @@ $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install + shortcut'}).Enabled){throw 'Install not enabled'}
+$choices=0..7 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 8 -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices[4].Checked=$true
+$choices[6].Checked=$false
+if($choices[4].Checked){throw 'XP still on with hidden buttons'}
+$choices[4].Checked=$true
+if(!$choices[6].Checked){throw 'XP needs buttons'}
 $pack=$asm.GetType('Package')
 $pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
 $linkName=$pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir))
 $path=Join-Path $dir $linkName
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut($path)
-if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Sweep.exe')){throw 'Wrong shortcut'}
+if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Custom.exe')){throw 'Wrong shortcut'}
+$output=$link.TargetPath
+if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 239){throw 'Wrong installed defaults'}
+$pack.GetMethod('Apply').Invoke($null,@([string]$dir,[int]32))
+$box.Text=''
+$box.Text=$dir
+if(!$choices[5].Checked -or @($choices | Where-Object {$_.Checked}).Count -ne 1){throw 'Did not remember sweep only'}
+if(!$form.Controls['option5'].Enabled){throw 'Sweep should be selectable'}
+if($pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir)) -ne $linkName){throw 'Shortcut reuse failed'}
+$backup=Get-ChildItem -LiteralPath $dir -Filter '*.bak'
+if($pack.GetMethod('Installed').Invoke($null,[string[]]@($backup.FullName)) -ne 239){throw 'Invalid backup'}
+Remove-Item -LiteralPath $backup.FullName
 $form.Dispose()
 $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
 Remove-Item -LiteralPath $path,$stock,(Join-Path $module 'module.ini')
 Remove-Item -LiteralPath $module
 Remove-Item -LiteralPath (Join-Path $dir 'Modules')
 Remove-Item -LiteralPath $dir
-'PASS: module discovery, form state, launch target, module arguments, working directory'
+'PASS: selection, reconfiguration, backup, shortcut reuse, module discovery, form state, launch target, module arguments, working directory'

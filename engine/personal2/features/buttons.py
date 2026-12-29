@@ -32,6 +32,10 @@ def install(pe,data,entry,payload):
  # RCX=popup, EDX=button index, RBX=module base. Build one short inline
  # rglString. Native short-button constructor registers the child in its popup.
  poll=asm(f"""
+ test byte ptr [rbx+0x859f00],64
+ jz idle
+ bt dword ptr [rbx+0x859f00],edx
+ jnc idle
  test rcx,rcx
  jz idle
  lea r10,[rbx+rdx*8+{STATE}]
@@ -73,5 +77,7 @@ def install(pe,data,entry,payload):
  for name,x,y in buttons:
   assert len(name)<16
   blob+=struct.pack('<16sfff4x',name.encode(),x,y,.04)
- return blob
+ # Bits 0..4 follow buttons, 5 sweep, 6 buttons, 7 keyboard.
+ assert len(blob)<=0xf00
+ return blob.ljust(0xf00,b'\0')+b'\xff\0\0\0'
 
