@@ -15,13 +15,14 @@ def delta(original,result):
         while i<len(original) and original[i]!=result[i]:
             i+=1
         yield start,result[start:i]
-    yield len(original),result[len(original):]
+    for start in range(len(original),len(result),4096):
+        yield start,result[start:start+4096]
 def compile_setup(game):
     subprocess.run([sys.executable,str(ENGINE/'build.py')],cwd=game,check=True)
     src=(game/'mb_warband_wse2_x64.exe').read_bytes()
-    out=(ENGINE/'mb_warband_wse2_x64_QoL_Personal2.exe').read_bytes()
-    if hashlib.sha256(out).hexdigest()!='9a085f8965c876a050924caef2ad9c6906a4babc1770b239c403a0ca6258bf21':
-        raise ValueError('Personal2 did not reproduce the tested build')
+    out=(ENGINE/'mb_warband_wse2_x64_QoL_Sweep.exe').read_bytes()
+    if hashlib.sha256(out).hexdigest()!='9333dc3d98934c2ae0fa880d64d000e1e6f25f3197b1b195b09f25ba04aa49d2':
+        raise ValueError('Sweep did not reproduce the tested build')
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET'/'Framework64'/'v4.0.30319'/'csc.exe'
     DIST.mkdir(exist_ok=True)
     exe=DIST/'WarbandQoL-Setup.exe'

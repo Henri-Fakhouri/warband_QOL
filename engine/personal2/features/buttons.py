@@ -25,6 +25,8 @@ def install(pe,data,entry,payload):
  mov [rax+{STATE-RESET+16}],rdx
  mov [rax+{STATE-RESET+24}],rdx
  mov [rax+{STATE-RESET+32}],rdx
+ mov [rax+{STATE-RESET+64}],rdx
+ mov [rax+{STATE-RESET+256}],rdx
  jmp 0x38fc80
  """,RESET)
  # RCX=popup, EDX=button index, RBX=module base. Build one short inline

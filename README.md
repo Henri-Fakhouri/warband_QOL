@@ -1,17 +1,25 @@
-# Warband QoL Portable
+# Warband QoL Sweep
 
-[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/main/dist/WarbandQoL-Setup.exe) ? [SHA-256 checksum](dist/SHA256SUMS) ? [Build and test](BUILD.md)
+[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/ctrl-sweep/dist/WarbandQoL-Setup.exe) ? [SHA-256 checksum](dist/SHA256SUMS) ? [Build and test](BUILD.md)
 
-**Personal edition 1.0** preserves the Personal2 build for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows. Single-player only. This edition includes a visible **Cheat XP** button.
+**Ctrl sweep preview** extends the Personal2 build for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows. Single-player only. This edition includes a visible **Cheat XP** button.
+
+## Ctrl + drag
+
+Hold **either Ctrl key**, press and hold **left mouse** on an item, then sweep across the same panel. Release either input to stop. Start on the other side to reverse direction. This works in the two inventory grids for loot, trade, chests and companion exchanges. Equipment slots are excluded.
+
+The first click follows normal Warband rules. Further transfers use the native item actions, skip empty slots and visit each slot once per stroke. Scrolling, leaving the panel, running out of space or exceeding either trading balance ends the stroke. Start a fresh stroke to resume. Check the pending total before accepting a trade.
+
+Between frames the handler traces a straight line. At low frame rates a sharp turn can cross an unintended slot. Try straight passes first. Live gameplay testing is still pending.
 
 ## Restore on another PC
 
 1. Install Warband, your module and the matching WSE2 build. Keep the original `mb_warband_wse2_x64.exe` in the game folder.
 2. Run `WarbandQoL-Setup.exe` from any folder on Windows x64 with .NET Framework 4.8. The installer is unsigned. It runs offline and needs no SDK or Python.
 3. Choose the game folder and module. Click **Install + shortcut**. The game folder must be writable.
-4. Launch **Warband QoL Portable - Pendor Enhanced** from the desktop, or the equivalent shortcut for the module you selected. Use **Add shortcut** for another installed module.
+4. Launch **Warband QoL Sweep - Pendor Enhanced** from the desktop, or the equivalent shortcut for the module you selected. Use **Add shortcut** for another installed module.
 
-The installer builds `mb_warband_wse2_x64_QoL_Portable.exe` from your own stock engine and checks the result before installing it alongside the original. It refuses incompatible inputs and leaves existing files and shortcuts in place. If the shortcut name is taken, keep or rename the old shortcut before adding another.
+The installer builds `mb_warband_wse2_x64_QoL_Sweep.exe` from your own stock engine and checks the result before installing it alongside the original. It refuses incompatible inputs and leaves existing files and shortcuts in place. If the shortcut name is taken, keep or rename the old shortcut before adding another.
 
 Keep a copy of the exact supported WSE2 installation separately. The installer contains only the extension and patch data. It cannot restore the base game, modules, saves or WSE2 itself. Other modules are selectable but unverified. Menu IDs and interface layouts can vary.
 
@@ -35,5 +43,5 @@ The installer never edits saves. In-game actions, including XP gains and money s
 
 ## Project
 
-The [current engine source](engine/personal2) and [installer](installer) are included alongside the earlier versions and offline tests. The installer has been tested on a disposable game copy. The output matches Personal2 byte for byte. Offline simulations cover the native handlers with stand-ins for some campaign and rendering services. They do not verify every screen or module in live play.
+The [current engine source](engine/personal2) and [installer](installer) are included alongside the earlier versions and offline tests. The installer has been tested on a disposable game copy. The installer checks the resulting executable against the tested Sweep build. Offline simulations cover the native handlers with stand-ins for some campaign and rendering services. They do not verify every screen or module in live play.
 

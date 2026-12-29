@@ -20,7 +20,7 @@ $pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
 $linkName=$pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir))
 $path=Join-Path $dir $linkName
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut($path)
-if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Portable.exe')){throw 'Wrong shortcut'}
+if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Sweep.exe')){throw 'Wrong shortcut'}
 $form.Dispose()
 $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
 Remove-Item -LiteralPath $path,$stock,(Join-Path $module 'module.ini')

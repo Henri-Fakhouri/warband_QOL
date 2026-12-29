@@ -5,13 +5,13 @@ Keep the installer, its checksum and this source tree. No original game executab
 ## Required files
 
 - Windows x64, .NET Framework 4.8 with the Framework64 v4 compiler and Windows PowerShell.
-- Python x64 with the dependencies in requirements.txt.
+- Python x64 with the dependencies in requirements.txt, including Zig 0.13.0 for the native sweep handler.
 - A local stock WSE2 x64 1.1.5.9 executable for Warband 1.174.
 
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Personal2 and portable game executable | `9a085f8965c876a050924caef2ad9c6906a4babc1770b239c403a0ca6258bf21` |
+| Sweep game executable | `9333dc3d98934c2ae0fa880d64d000e1e6f25f3197b1b195b09f25ba04aa49d2` |
 
 ## From a checkout in PowerShell
 
@@ -25,7 +25,10 @@ $python = Join-Path $root '.venv\Scripts\python.exe'
 & $python installer\smoke_test.py $game
 & .\installer\test_form.ps1 -Game $game
 Push-Location $game
-try { & $python "$root\engine\personal2\button_test.py" } finally { Pop-Location }
+try {
+    & $python "$root\engine\personal2\button_test.py"
+    & $python "$root\engine\personal2\sweep_test.py"
+} finally { Pop-Location }
 ```
 
 The build produces a local, ignored game executable under engine/personal2. The package step embeds only changed runs and the new extension sections into the installer. Installer builds can differ in compiler metadata. Check the game output against the hash above. Use the original release checksum when verifying the downloaded installer.
@@ -36,7 +39,7 @@ For unattended use, pass `--verify`, `--install` or `--uninstall` followed by th
 
 - engine/build.initial.py and engine/build.py preserve the original Loot All and corrected v2.
 - engine/v3 adds the party actions. engine/v4 adds the native buttons.
-- engine/personal adds the XP action. engine/personal2 expands loot recognition and is the release source.
+- engine/personal adds the XP action. engine/personal2 expands loot recognition and adds Ctrl + drag on this branch. The frame hook calls the freestanding handler in features/ctrl_sweep.c before updateGridActions. The pricing bridge reuses the native quote for a matching sweep transfer so the pricing script runs once.
 - Earlier snapshot builders and migration scripts are kept for reference. Do not run migration scripts on a modified source tree, as they regenerate files.
 - engine/inspect_engine.py and engine/dump.py are development helpers for the locally installed PDB and PE. The inspector evaluates local Python expressions. Only use trusted input. Neither helper is required to install or rebuild the portable package.
 

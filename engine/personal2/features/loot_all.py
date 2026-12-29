@@ -208,6 +208,9 @@ def assemble_source(entry,grid):
     jmp scan
     done:
     mov rcx,rbp
+    mov rdx,rbx
+    call 0x85b000
+    mov rcx,rbp
     add rsp,40
     pop r15
     pop r14

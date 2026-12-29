@@ -8,15 +8,15 @@ using System.Linq;
 
 static class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
-    public const string Output = "mb_warband_wse2_x64_QoL_Portable.exe";
+    public const string Output = "mb_warband_wse2_x64_QoL_Sweep.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "9a085f8965c876a050924caef2ad9c6906a4babc1770b239c403a0ca6258bf21";
+    public const string OutputHash = "9333dc3d98934c2ae0fa880d64d000e1e6f25f3197b1b195b09f25ba04aa49d2";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
     }
     static bool Ours(string path) {
-        return File.Exists(path) && new FileInfo(path).Length==7576064 &&
+        return File.Exists(path) && new FileInfo(path).Length==7579648 &&
             (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0 && Hash(File.ReadAllBytes(path))==OutputHash;
     }
     public static byte[] Verify(string folder) {
@@ -26,7 +26,7 @@ static class Package {
         byte[] image=File.ReadAllBytes(path);
         if (Hash(image)!=InputHash) throw new IOException("This WSE2 build does not match the supported x64 1.1.5.9 file. No changes made.");
         using (var r=new BinaryReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("qol.delta"))) {
-            Array.Resize(ref image,7576064);
+            Array.Resize(ref image,7579648);
             while (r.BaseStream.Position<r.BaseStream.Length) {
                 int offset=r.ReadInt32(), n=r.ReadInt32();
                 if (offset<0 || n<1 || n>4096 || offset>image.Length-n) throw new InvalidDataException();
@@ -60,7 +60,7 @@ static class Package {
         File.Delete(dest);
     }
     public static string Shortcut(string folder,string module,string desktop) {
-        string name="Warband QoL Portable - "+module+".lnk";
+        string name="Warband QoL Sweep - "+module+".lnk";
         string path=Path.Combine(desktop,name);
         if (!Ours(Path.Combine(folder,Output))) throw new IOException("Install the portable copy first.");
         if (!Modules(folder).Contains(module)) throw new IOException("Choose an installed module.");
@@ -70,7 +70,7 @@ static class Package {
         link.TargetPath=Path.Combine(folder,Output);
         link.WorkingDirectory=folder;
         link.Arguments="--module \""+module+"\" --no-intro";
-        link.Description="Warband QoL Portable 1.0 / Personal2";
+        link.Description="Warband QoL Sweep";
         link.Save();
         return name;
     }
@@ -112,7 +112,7 @@ class Setup : Form {
         Report("Installed and verified. Launch from your desktop using "+Path.GetFileNameWithoutExtension(name)+".",true);
     }
     public Setup() {
-        Text="Warband QoL Portable 1.0";
+        Text="Warband QoL Sweep";
         Font=new Font("Segoe UI",10);
         AutoScaleMode=AutoScaleMode.Font;
         StartPosition=FormStartPosition.CenterScreen;
@@ -121,7 +121,7 @@ class Setup : Form {
         ClientSize=new Size(604,455);
         Place(new Label(),"Warband QoL",24,18,540,41).Font=new Font("Georgia",21,FontStyle.Bold);
         Place(new Label(),"PERSONAL EDITION    /    WARBAND 1.174    /    WSE2 x64",26,65,550,25).ForeColor=Color.FromArgb(111,75,35);
-        Place(new Label(),"Loot All, Upgrade All, Recruit All, Capture All and Cheat XP.\nCheat XP is optional in play. XP changes persist when you save.",26,98,552,54);
+        Place(new Label(),"Ctrl + drag, Loot All, Upgrade All, Recruit All, Capture All and Cheat XP.\nCheat XP is optional in play. XP changes persist when you save.",26,98,552,54);
         Place(new Label(),"Warband game folder",26,162,530,24);
         Place(folder,"",26,188,444,30);
         var browse=Place(new Button(),"Browse...",480,185,96,32);
