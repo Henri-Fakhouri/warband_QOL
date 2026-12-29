@@ -115,6 +115,47 @@ if(Test-Path -LiteralPath $source){
     if($love.Enabled -or $build.Enabled){throw 'Unknown menu accepted'}
     Remove-Item -LiteralPath $menu
 }
+$personal=$form.Controls['personal']
+if($personal.Enabled){throw 'Missing dialogue accepted'}
+$inputFolder=Join-Path $Game 'Modules\Pendor Enhanced'
+$conversation=Join-Path $module 'conversation.txt'
+$scripts=Join-Path $module 'scripts.txt'
+if(Test-Path -LiteralPath (Join-Path $inputFolder 'conversation.txt')){
+    Copy-Item -LiteralPath (Join-Path $inputFolder 'conversation.txt') -Destination $conversation
+    Copy-Item -LiteralPath (Join-Path $inputFolder 'scripts.txt') -Destination $scripts
+    $box.Text=''
+    $box.Text=$dir
+    if(!$personal.Enabled){throw 'Expected compatible dialogue'}
+    if($personal.Checked){$personal.Checked=$false; $click.Invoke($apply,@([EventArgs]::Empty))}
+    $plain=(Get-FileHash $conversation).Hash
+    $personal.Checked=$true
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    $dialog=[IO.File]::ReadAllLines($conversation)
+    $actions=@($dialog | Where-Object {$_ -like 'dlga_qol_like_*'})
+    foreach($id in @(15,475,583,916,993,1151,1390)){
+        if(!($actions -match "^dlga_qol_like_$($id):")){throw "Missing character action $id"}
+    }
+    foreach($action in $actions){
+        $fields=$action.Split(' ')
+        $id=[int]$fields[2]
+        $reply=$id+2000
+        if($action -notlike "* 1507 1 1224979098644774912 CHEAT_:_Make_them_love_you $reply 4 * 500 3 1224979098644774912 22 99 NO_VOICEOVER"){throw 'Wrong target'}
+        if(!($dialog -like "dlga_qol_reply_$($id):qol_like_$id 4095 $reply 0 * $id 7 *")){throw 'Wrong return state'}
+    }
+    $box.Text=''
+    $box.Text=$dir
+    if(!$personal.Checked){throw 'Lost dialogue setting'}
+    $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
+    if((Get-FileHash $conversation).Hash -ne $plain){throw 'Failed to restore dialogue'}
+    $pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
+    Add-Content -LiteralPath $conversation -Value 'unrecognized'
+    $box.Text=''
+    $box.Text=$dir
+    if($personal.Enabled){throw 'Unknown dialogue accepted'}
+    foreach($backup in Get-ChildItem -LiteralPath $module -Filter 'conversation.txt.qol-*.bak'){Remove-Item -LiteralPath $backup.FullName}
+    Remove-Item -LiteralPath $scripts,$conversation
+    "PASS: $($actions.Count) character choices, hero guard, return states, uninstall and compatibility check"
+}
 $form.Dispose()
 $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
 Remove-Item -LiteralPath $path,$stock,(Join-Path $module 'module.ini')

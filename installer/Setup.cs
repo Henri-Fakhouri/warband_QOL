@@ -178,6 +178,9 @@ static class Package {
         byte[] after=Bytes.GetBytes(String.Join("\n",lines));
         int verified;
         if(MenuState(after,out verified)!=to || verified!=supported)throw new IOException("Menu verification failed.");
+        ReplaceModule(file,before,after);
+    }
+    static void ReplaceModule(string file,byte[] before,byte[] after) {
         string tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
         string backup=file+".qol-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff")+".bak";
         try {
@@ -187,20 +190,111 @@ static class Package {
             File.Replace(tmp,file,backup);
         } finally { if(File.Exists(tmp))File.Delete(tmp); }
     }
+    static string DialogFile(string folder) {
+        return Path.Combine(folder,"Modules","Pendor Enhanced","conversation.txt");
+    }
+    // Insert before any uncounted tail, preserving both known Pendor editions.
+    // Never make the cheat the sole (implicitly selected) reply in a conversation.
+    static string WithDialogue(string original,int count) {
+        var lines=original.Split('\n');
+        var entries=lines.Skip(2).Take(count).Select(l=>l.Split(new[]{' '},5,StringSplitOptions.RemoveEmptyEntries));
+        var added=new System.Text.StringBuilder();
+        int n=0;
+        foreach(var group in entries.GroupBy(t=>int.Parse(t[2]))) {
+            int id=group.Key;
+            if(id==0)continue;
+            var answers=group.Where(t=>(int.Parse(t[1])&65536)!=0).ToArray();
+            if(answers.Length<2)continue;
+            // Lord exits are exhaustive (prisoner, positive or negative relation).
+            // Other hubs must have an unconditional reply for this speaker.
+            var exit=answers.FirstOrDefault(t=>t[3]=="0" && t[1]=="69631");
+            if(exit==null)exit=answers.FirstOrDefault(t=>t[3]=="0" && (int.Parse(t[1])&~4095)==65536);
+            if(exit==null && id!=475)continue;
+            if(group.Count()!=answers.Length && id!=991)continue;
+            string flags=exit==null?"69631":exit[1];
+            int reply=2000+id;
+            // 2200 reads the actual speaker. 1507 excludes shared ordinary troop templates.
+            const string speaker="1224979098644774912";
+            string guard="2200 1 "+speaker+" 32 2 "+speaker+" 0 1507 1 "+speaker;
+            added.Append("dlga_qol_like_"+id+":qol_reply_"+id+" "+flags+" "+id+" 3 "+guard+
+                " CHEAT_:_Make_them_love_you "+reply+" 4 "+guard+" 500 3 "+speaker+" 22 99 NO_VOICEOVER\r\n");
+            // Recompute the cached relation and refresh the panel only if this
+            // character owns it. Return to the same choices without closing.
+            added.Append("dlga_qol_reply_"+id+":qol_like_"+id+" 4095 "+reply+
+                " 0 [Personal_relation_set_to_99.] "+id+" 7 2200 1 "+speaker+
+                " 4 0 31 2 "+speaker+" 144115188075855892 1 2 936748722493063441 "+speaker+
+                " 2133 2 144115188075855895 72057594037927936 1 1 936748722493063305 3 0 NO_VOICEOVER\r\n");
+            n+=2;
+        }
+        lines[1]=(count+n)+"\r";
+        lines[count+2]=added.ToString()+lines[count+2];
+        return String.Join("\n",lines);
+    }
+    static int Dialogue(byte[] bytes,out byte[] other) {
+        other=null;
+        string text=Bytes.GetString(bytes);
+        string[] lines=text.Split('\n');
+        if(lines.Length<4311 || lines[0]!="dialogsfile version 2\r")return -1;
+        int count;
+        if(!int.TryParse(lines[1],out count))return -1;
+        foreach(int baseCount in new[]{4308,4303}) {
+            if(count<baseCount || count-baseCount!=lines.Length-4311)continue;
+            string[] clean=lines.Take(baseCount+2).Concat(lines.Skip(count+2)).ToArray();
+            clean[1]=baseCount+"\r";
+            string original=String.Join("\n",clean);
+            string expected=baseCount==4308?"f2790fa028c1c90a9f3fa129bbe7a7d54bf55522d12502870e590ed6c9ed5be2":
+                "779794f347ca5ad51f45ce7b735d0599912e88e55322022b3600fe5b35f0afbf";
+            if(Hash(Bytes.GetBytes(original))!=expected)continue;
+            string patched=WithDialogue(original,baseCount);
+            if(text!=original && text!=patched)return -1;
+            other=Bytes.GetBytes(text==original?patched:original);
+            return text==original?0:1;
+        }
+        return -1;
+    }
+    public static int ModuleState(string folder,out int supported) {
+        int state=MenuState(folder,out supported);
+        string file=DialogFile(folder);
+        if(!File.Exists(file))return state;
+        byte[] other;
+        int enabled=Dialogue(File.ReadAllBytes(file),out other);
+        string scripts=Path.Combine(Path.GetDirectoryName(file),"scripts.txt");
+        if(enabled==1 || (enabled==0 && File.Exists(scripts) &&
+            Hash(File.ReadAllBytes(scripts))=="c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca")) {
+            supported|=4;
+            state|=enabled<<2;
+        }
+        return state;
+    }
+    static void SetDialogue(string folder,int from) {
+        string file=DialogFile(folder);
+        byte[] before=File.ReadAllBytes(file), after;
+        if(Dialogue(before,out after)!=from)throw new IOException("Dialogue changed. Reopen setup.");
+        ReplaceModule(file,before,after);
+    }
+    static void SetModule(string folder,int from,int to) {
+        int supported;
+        if(ModuleState(folder,out supported)!=from || (to & ~supported)!=0)
+            throw new IOException("Pendor files changed. Reopen setup.");
+        bool dialogue=((from^to)&4)!=0;
+        if(dialogue)SetDialogue(folder,from>>2);
+        try { if(((from^to)&3)!=0)SetMenus(folder,from&3,to&3); }
+        catch { if(dialogue)SetDialogue(folder,to>>2); throw; }
+    }
     public static void Change(string folder,int mask,int from,int to) {
         if(from==to){Apply(folder,mask);return;}
         Verify(folder);
-        SetMenus(folder,from,to);
+        SetModule(folder,from,to);
         try { Apply(folder,mask); }
-        catch { SetMenus(folder,to,from); throw; }
+        catch { SetModule(folder,to,from); throw; }
     }
     public static void Remove(string folder) {
         string dest=Path.Combine(folder,Output);
         if (!Ours(dest)) throw new IOException("No matching portable installation here. Nothing removed.");
-        int supported, state=MenuState(folder,out supported);
-        if(state!=0)SetMenus(folder,state,0);
+        int supported, state=ModuleState(folder,out supported);
+        if(state!=0)SetModule(folder,state,0);
         try { File.Delete(dest); }
-        catch { if(state!=0)SetMenus(folder,0,state); throw; }
+        catch { if(state!=0)SetModule(folder,0,state); throw; }
     }
     public static System.Diagnostics.ProcessStartInfo LaunchInfo(string folder,string module) {
         string game=Path.Combine(folder,Output);
@@ -251,8 +345,9 @@ class Setup : Form {
     CheckBox[] options=new CheckBox[10];
     CheckBox build=new CheckBox();
     CheckBox love=new CheckBox();
+    CheckBox personal=new CheckBox();
     int menuState;
-    int SelectedMenus(){return (build.Checked?1:0)|(love.Checked?2:0);}
+    int SelectedMenus(){return (build.Checked?1:0)|(love.Checked?2:0)|(personal.Checked?4:0);}
     bool ready, loading;
     int current=-1,previous;
     Button play=new Button(), undo=new Button();
@@ -272,7 +367,7 @@ class Setup : Form {
         if(!ready)return;
         if((mask&831)==0) Report("Select at least one feature to install.",false);
         else if(!Package.Valid(mask)) Report("Enable buttons or hotkeys for the selected actions.",false);
-        else if(changed) Report("Setup will back up Pendor Enhanced menus.txt and apply the selected module cheats.",true);
+        else if(changed) Report("Setup will back up each affected Pendor file before applying changes.",true);
         else if(current==mask) Report("Installed. Choose Play or add an optional desktop shortcut.",true);
         else Report("Tracker options apply to all modules launched with this copy.",true);
     }
@@ -300,6 +395,7 @@ class Setup : Form {
     void RefreshFolder() {
         ready=play.Enabled=undo.Enabled=install.Enabled=shortcut.Enabled=remove.Enabled=false;
         menuState=0;
+        personal.Enabled=personal.Checked=false;
         love.Enabled=love.Checked=false;
         build.Enabled=build.Checked=false;
         modules.Items.Clear();
@@ -317,7 +413,9 @@ class Setup : Form {
             ready=modules.SelectedIndex>=0;
             shortcut.Enabled=ready && remove.Enabled;
             int supported;
-            menuState=Package.MenuState(path,out supported);
+            menuState=Package.ModuleState(path,out supported);
+            personal.Enabled=ready && (supported&4)!=0;
+            personal.Checked=(menuState&4)!=0;
             build.Enabled=ready && (supported&1)!=0;
             love.Enabled=ready && (supported&2)!=0;
             build.Checked=(menuState&1)!=0;
@@ -338,7 +436,7 @@ class Setup : Form {
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
         BackColor=Color.FromArgb(249,247,241);
-        ClientSize=new Size(694,655);
+        ClientSize=new Size(694,675);
         AutoScroll=true;
         Place(new Label(),"Warband QoL",24,14,340,42).Font=new Font("Georgia",21,FontStyle.Bold);
         Place(new Label(),"Warband 1.174   /   WSE2 x64 1.1.5.9",392,25,280,25).TextAlign=ContentAlignment.TopRight;
@@ -371,18 +469,21 @@ class Setup : Form {
         Place(new Label(),"Both cheats need buttons and persist in saves.",363,432,315,23).Font=new Font("Segoe UI",9);
         Place(build,"One-day construction and repairs",26,474,303,28);
         Heading("Pendor Enhanced",26,453);
-        Place(love,"Make them love you   /   99 relation",362,474,306,28);
+        Place(love,"Fiefs   /   99 relation",362,474,306,28);
+        Place(personal,"Characters   /   99 personal relation in dialogue",26,502,642,27);
+        personal.Name="personal";
+        personal.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         love.Name="love";
         love.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         build.Name="oneDay";
         build.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
-        Place(status,"",26,504,642,39);
-        Place(install,"Install",26,543,168,42);
-        Place(play,"Play",204,543,131,42);
+        Place(status,"",26,531,642,39);
+        Place(install,"Install",26,570,168,42);
+        Place(play,"Play",204,570,131,42);
         install.BackColor=Color.FromArgb(33,74,63); install.ForeColor=Color.White; install.FlatStyle=FlatStyle.Flat;
-        Place(shortcut,"Add shortcut",345,543,168,42);
-        Place(remove,"Uninstall",523,543,145,42);
-        Place(new Label(),"Close Warband before applying changes. Pendor cheats edit menus.txt for all launchers. Saved relations persist after removal.",26,597,642,46).Font=new Font("Segoe UI",9);
+        Place(shortcut,"Add shortcut",345,570,168,42);
+        Place(remove,"Uninstall",523,570,145,42);
+        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Saved relations persist after removal.",26,622,642,46).Font=new Font("Segoe UI",9);
         SelectMask(Package.Defaults);
         browse.Click+=delegate {using(var dialog=new FolderBrowserDialog()){
             dialog.ShowNewFolderButton=false;
@@ -412,7 +513,7 @@ class Setup : Form {
         };
         shortcut.Click+=delegate {try{AddLink();}catch(Exception e){Report(e.Message,false);} };
         remove.Click+=delegate {
-            if(MessageBox.Show("Remove "+Package.Output+" and revert recognized Pendor menu edits?\nDelete its desktop shortcuts manually.","Uninstall tracker copy",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            if(MessageBox.Show("Remove "+Package.Output+" and revert recognized Pendor edits?\nDelete its desktop shortcuts manually.","Uninstall tracker copy",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
             try{Package.Remove(path);RefreshFolder();Report("Tracker executable removed. You can delete its desktop shortcuts.",true);}catch(Exception e){Report(e.Message,false);}
         };
         string[] candidates={Application.StartupPath,Environment.CurrentDirectory,@"C:\Games\Mount and Blade - Warband",
