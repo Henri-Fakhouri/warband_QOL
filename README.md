@@ -1,8 +1,8 @@
 # Warband QoL Tracker
 
-[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/feature/max-companion/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
+[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/main/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose from eight tracker features and three optional Pendor Enhanced cheats for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+Choose from eight tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
 
@@ -17,11 +17,11 @@ If you have the earlier Tracker build, close the game and use its original insta
 
 Setup adds one file to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
-To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. This only changes features, never save data. Settings and one previous selection live inside the executable. The Pendor options are independent of tracker presets and Previous settings.
+To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. Setup leaves save data alone. Settings and one previous selection live inside the executable. The Pendor options are independent of tracker presets and Previous settings.
 
 ### Make them love you
 
-Enable **Fiefs / 99 relation** in setup and apply. After restarting, enter a village or town and choose **CHEAT : Make them love you** just above Leave. It sets only that settlement?s relation with you to 99 and reloads the menu. Castles are excluded. Saving makes the relation change permanent in that save, even if you later remove the option.
+Enable **Fiefs / 99 relation** in setup and apply. After restarting, enter a village or town and choose **CHEAT : Make them love you** just above Leave. It sets only that settlement's relation with you to 99 and reloads the menu. Castles are excluded. Saving makes the relation change permanent in that save, even if you later remove the option.
 
 The Pendor options edit the installed module for all launchers. Each starts off on an unmodified installation. Setup disables unsupported edits and backs up each affected file before changes. Uninstall removes recognized edits.
 
@@ -30,6 +30,10 @@ The Pendor options edit the installed module for all launchers. Each starts off 
 Enable **Characters / 99 personal relation in dialogue** and restart Pendor Enhanced. In a conversation with a lord, lady, companion or another individual hero, select **CHEAT : Make them love you**. Click through the confirmation to return to the conversation. The cheat sets the speaker's base relation to 99. Honor and personality can modify the displayed value. Faction relations, courtship requirements and quest flags are separate.
 
 Generic units with shared records and some scripted conversations have no option. This edit requires a recognized conversation.txt and scripts.txt. Setup backs up conversation.txt before changing it. Removing the option leaves any saved relation changes in place.
+
+### Stuck steward dialogue
+
+Check **Fix stuck steward building dialogue** to repair the missing fief choices and the broken exit after selecting an improvement. Setup offers this option only on the recognized affected Pendor Enhanced dialogue file or its installer-repaired version. If you already fixed it manually, the checkbox stays disabled and your fix survives uninstall. Restart Warband to load changes.
 
 ### One-day construction and repairs
 

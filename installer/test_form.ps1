@@ -148,6 +148,39 @@ if(Test-Path -LiteralPath (Join-Path $inputFolder 'conversation.txt')){
     $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
     if((Get-FileHash $conversation).Hash -ne $plain){throw 'Failed to restore dialogue'}
     $pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
+    # Exercise the affected 4303-entry edition, both alone and with character choices.
+    if($plain -eq 'f2790fa028c1c90a9f3fa129bbe7a7d54bf55522d12502870e590ed6c9ed5be2'){
+        $encoding=[Text.Encoding]::GetEncoding(28591)
+        $base=[IO.File]::ReadAllText($conversation,$encoding)
+        $base=$base.Replace("`r`n4308`r`n","`r`n4303`r`n").Replace('villages_up2:close_window 4095 1885','villages_up2:close_window 4095 1876')
+        [IO.File]::WriteAllText($conversation,$base,$encoding)
+    }
+    $broken=(Get-FileHash $conversation).Hash
+    $box.Text=''
+    $box.Text=$dir
+    $repair=$form.Controls['steward']
+    if(!$repair.Enabled -or $repair.Checked){throw 'Wrong steward default'}
+    $repair.Checked=$true
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    foreach($enabled in @($false,$true)){
+        $personal.Checked=$enabled
+        if($apply.Enabled){$click.Invoke($apply,@([EventArgs]::Empty))}
+        $lines=[IO.File]::ReadAllLines($conversation)
+        if([int]$lines[1] -ne $lines.Count-2 -or !($lines -match '^dlga_villages_up2:close_window 4095 +1885 ')){throw 'Invalid steward repair'}
+    }
+    $box.Text=''
+    $box.Text=$dir
+    if(!$repair.Checked -or !$personal.Checked){throw 'Missing combined settings'}
+    $repair.Checked=$false
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    $lines=[IO.File]::ReadAllLines($conversation)
+    if([int]$lines[1] -ne $lines.Count-7 -or !($lines -match '^dlga_qol_like_475:')){throw 'Lost character choices'}
+    $repair.Checked=$true
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
+    if((Get-FileHash $conversation).Hash -ne $broken){throw 'Steward restore differed'}
+    $pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
+    'PASS: steward repair, combined dialogue settings and byte-identical removal'
     Add-Content -LiteralPath $conversation -Value 'unrecognized'
     $box.Text=''
     $box.Text=$dir

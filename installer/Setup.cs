@@ -230,56 +230,67 @@ static class Package {
         lines[count+2]=added.ToString()+lines[count+2];
         return String.Join("\n",lines);
     }
-    static int Dialogue(byte[] bytes,out byte[] other) {
-        other=null;
+    // Keep an extra space between numeric tokens on the repaired line so a
+    // pre-existing manual fix can never be mistaken for one to roll back.
+    const string BrokenLine="dlga_villages_up2:close_window 4095 1876 ";
+    const string FixedLine="dlga_villages_up2:close_window 4095  1885 ";
+    const string BrokenHash="779794f347ca5ad51f45ce7b735d0599912e88e55322022b3600fe5b35f0afbf";
+    const string ManualHash="f2790fa028c1c90a9f3fa129bbe7a7d54bf55522d12502870e590ed6c9ed5be2";
+    static string RenderDialogue(string original,int state) {
+        if((state&8)!=0)original=original.Replace("\r\n4303\r\n","\r\n4308\r\n").Replace(BrokenLine,FixedLine);
+        return (state&4)==0?original:WithDialogue(original,original.StartsWith("dialogsfile version 2\r\n4308\r\n",StringComparison.Ordinal)?4308:4303);
+    }
+    static int Dialogue(byte[] bytes,out string original,out bool repairable) {
+        original=null; repairable=false;
         string text=Bytes.GetString(bytes);
         string[] lines=text.Split('\n');
         if(lines.Length<4311 || lines[0]!="dialogsfile version 2\r")return -1;
         int count;
         if(!int.TryParse(lines[1],out count))return -1;
-        foreach(int baseCount in new[]{4308,4303}) {
-            if(count<baseCount || count-baseCount!=lines.Length-4311)continue;
-            string[] clean=lines.Take(baseCount+2).Concat(lines.Skip(count+2)).ToArray();
-            clean[1]=baseCount+"\r";
-            string original=String.Join("\n",clean);
-            string expected=baseCount==4308?"f2790fa028c1c90a9f3fa129bbe7a7d54bf55522d12502870e590ed6c9ed5be2":
-                "779794f347ca5ad51f45ce7b735d0599912e88e55322022b3600fe5b35f0afbf";
-            if(Hash(Bytes.GetBytes(original))!=expected)continue;
-            string patched=WithDialogue(original,baseCount);
-            if(text!=original && text!=patched)return -1;
-            other=Bytes.GetBytes(text==original?patched:original);
-            return text==original?0:1;
+        int baseCount=count-(lines.Length-4311);
+        if(baseCount!=4308 && baseCount!=4303)return -1;
+        string[] clean=lines.Take(baseCount+2).Concat(lines.Skip(count+2)).ToArray();
+        clean[1]=baseCount+"\r";
+        original=String.Join("\n",clean);
+        int state=count==baseCount?0:4;
+        if(original.Contains(FixedLine)){
+            original=original.Replace("\r\n4308\r\n","\r\n4303\r\n").Replace(FixedLine,BrokenLine);
+            state|=8;
         }
-        return -1;
+        string digest=Hash(Bytes.GetBytes(original));
+        repairable=digest==BrokenHash;
+        if(!repairable && digest!=ManualHash)return -1;
+        return text==RenderDialogue(original,state)?state:-1;
     }
     public static int ModuleState(string folder,out int supported) {
         int state=MenuState(folder,out supported);
         string file=DialogFile(folder);
         if(!File.Exists(file))return state;
-        byte[] other;
-        int enabled=Dialogue(File.ReadAllBytes(file),out other);
+        string original; bool repairable;
+        int enabled=Dialogue(File.ReadAllBytes(file),out original,out repairable);
+        if(enabled<0)return state;
+        if(repairable)supported|=8;
         string scripts=Path.Combine(Path.GetDirectoryName(file),"scripts.txt");
-        if(enabled==1 || (enabled==0 && File.Exists(scripts) &&
-            Hash(File.ReadAllBytes(scripts))=="c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca")) {
-            supported|=4;
-            state|=enabled<<2;
-        }
-        return state;
+        if((enabled&4)!=0 || (File.Exists(scripts) &&
+            Hash(File.ReadAllBytes(scripts))=="c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca"))supported|=4;
+        return state|enabled;
     }
-    static void SetDialogue(string folder,int from) {
-        string file=DialogFile(folder);
-        byte[] before=File.ReadAllBytes(file), after;
-        if(Dialogue(before,out after)!=from)throw new IOException("Dialogue changed. Reopen setup.");
+    static void SetDialogue(string folder,int from,int to) {
+        string file=DialogFile(folder), original; bool repairable;
+        byte[] before=File.ReadAllBytes(file);
+        if(Dialogue(before,out original,out repairable)!=(from&12))throw new IOException("Dialogue changed. Reopen setup.");
+        byte[] after=Bytes.GetBytes(RenderDialogue(original,to));
+        if(Dialogue(after,out original,out repairable)!=(to&12))throw new IOException("Dialogue verification failed.");
         ReplaceModule(file,before,after);
     }
     static void SetModule(string folder,int from,int to) {
         int supported;
         if(ModuleState(folder,out supported)!=from || (to & ~supported)!=0)
             throw new IOException("Pendor files changed. Reopen setup.");
-        bool dialogue=((from^to)&4)!=0;
-        if(dialogue)SetDialogue(folder,from>>2);
+        bool dialogue=((from^to)&12)!=0;
+        if(dialogue)SetDialogue(folder,from,to);
         try { if(((from^to)&3)!=0)SetMenus(folder,from&3,to&3); }
-        catch { if(dialogue)SetDialogue(folder,to>>2); throw; }
+        catch { if(dialogue)SetDialogue(folder,to,from); throw; }
     }
     public static void Change(string folder,int mask,int from,int to) {
         if(from==to){Apply(folder,mask);return;}
@@ -346,8 +357,9 @@ class Setup : Form {
     CheckBox build=new CheckBox();
     CheckBox love=new CheckBox();
     CheckBox personal=new CheckBox();
+    CheckBox steward=new CheckBox();
     int menuState;
-    int SelectedMenus(){return (build.Checked?1:0)|(love.Checked?2:0)|(personal.Checked?4:0);}
+    int SelectedMenus(){return (build.Checked?1:0)|(love.Checked?2:0)|(personal.Checked?4:0)|(steward.Checked?8:0);}
     bool ready, loading;
     int current=-1,previous;
     Button play=new Button(), undo=new Button();
@@ -395,6 +407,7 @@ class Setup : Form {
     void RefreshFolder() {
         ready=play.Enabled=undo.Enabled=install.Enabled=shortcut.Enabled=remove.Enabled=false;
         menuState=0;
+        steward.Enabled=steward.Checked=false;
         personal.Enabled=personal.Checked=false;
         love.Enabled=love.Checked=false;
         build.Enabled=build.Checked=false;
@@ -414,6 +427,8 @@ class Setup : Form {
             shortcut.Enabled=ready && remove.Enabled;
             int supported;
             menuState=Package.ModuleState(path,out supported);
+            steward.Enabled=ready && (supported&8)!=0;
+            steward.Checked=(menuState&8)!=0;
             personal.Enabled=ready && (supported&4)!=0;
             personal.Checked=(menuState&4)!=0;
             build.Enabled=ready && (supported&1)!=0;
@@ -470,7 +485,10 @@ class Setup : Form {
         Place(build,"One-day construction and repairs",26,474,303,28);
         Heading("Pendor Enhanced",26,453);
         Place(love,"Fiefs   /   99 relation",362,474,306,28);
-        Place(personal,"Characters   /   99 personal relation in dialogue",26,502,642,27);
+        Place(personal,"Characters   /   99 personal relation",26,502,306,27);
+        Place(steward,"Fix stuck steward building dialogue",362,502,306,27);
+        steward.Name="steward";
+        steward.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         personal.Name="personal";
         personal.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         love.Name="love";
