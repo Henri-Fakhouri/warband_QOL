@@ -13,11 +13,12 @@ ASSETS_DIR = ROOT / 'assets' / 'personal_rifle'
 BASE = 0x140000000
 
 # Verified RVAs from rifle.py / rifle.c
-W_TICK   = 0x85e000
-W_RESET  = 0x85e040
-W_SPAWN  = 0x85e070
-W_DMG    = 0x85e0c0
-W_RELOAD = 0x85e180
+W_TICK     = 0x85e000
+W_RESET    = 0x85e040
+W_SPAWN    = 0x85e070
+W_DMG      = 0x85e0c0
+W_RELOAD   = 0x85e180
+W_USE_AMMO = 0x85e1d0
 RIFLE_STATE = 0x85ac00
 MASK_HI = 0x859f02
 RELOAD_KEY = 0x859f04
@@ -120,6 +121,7 @@ def test_unicorn_native():
         BASE + 0x267c80: 'updateControls',
         BASE + 0x62490:  'spawnMissile',
         BASE + 0x61e90:  'updateReload',
+        BASE + 0x62d90:  'useAmmoOrig',
         BASE + 0x1780d0: 'calcDamage',
         BASE + 0x170520: 'getRelation',
         BASE + 0x57730:  'playSound',
@@ -178,6 +180,9 @@ def test_unicorn_native():
         elif name == 'updateReload':
             ag = uc.reg_read(x86.UC_X86_REG_RCX)
             uc.mem_write(ag + 0x911c, struct.pack('<i', 199))  # stock sets reload_musket (199)
+        elif name == 'useAmmoOrig':
+            amt = uc.reg_read(x86.UC_X86_REG_RDX) & 0xffffffff
+            uc.reg_write(x86.UC_X86_REG_RAX, amt)
         elif name == 'isKeyClicked':
             sc = uc.reg_read(x86.UC_X86_REG_RDX) & 0xffffffff
             uc.reg_write(x86.UC_X86_REG_RAX, 1 if sc in key_clicks else 0)
@@ -254,11 +259,19 @@ def test_unicorn_native():
     assert events['hud_visible'] is True
     assert events['hud_text'] == '6 / 120', events['hud_text']
 
-    # 4. Fire 1 shot -> mag=5, reserve stays 120 (after native -1 compensation), cooldown blocks immediate 2nd shot
+    def call_use_ammo(agent=PLAYER, amt=2):
+        sp = STACK + 0x10000
+        mu.mem_write(sp, struct.pack('<Q', RET_TRAP))
+        mu.reg_write(x86.UC_X86_REG_RSP, sp)
+        mu.reg_write(x86.UC_X86_REG_RCX, agent)
+        mu.reg_write(x86.UC_X86_REG_RDX, amt)
+        mu.emu_start(BASE + W_USE_AMMO, RET_TRAP)
+        return mu.reg_read(x86.UC_X86_REG_RAX) & 0xffffffff
+
+    # 4. Fire 1 shot -> mag=5, reserve stays 120 (native useAmmo suppressed -> returns 0!), cooldown blocks 2nd shot
     assert call_spawn(PLAYER) == 7
-    # Simulate native useAmmo(1) on cartridge slot after spawnMissile
-    ammo_used = mu.mem_read(PLAYER + 0xa1c + 8 + 4, 1)[0]
-    mu.mem_write(PLAYER + 0xa1c + 8 + 4, bytes([ammo_used + 1]))
+    assert call_use_ammo(PLAYER, 1) == 0  # native useAmmo suppressed for rifle!
+    assert call_use_ammo(PAGE0 + 0x9640, 3) == 3  # NPC useAmmo passes through untouched!
     assert call_spawn(PLAYER) == -1  # blocked by 0.333s fire interval!
     call_tick(0.05)
     assert events['hud_text'] == '5 / 120', events['hud_text']
@@ -270,8 +283,7 @@ def test_unicorn_native():
 
     # 5. Fire 2nd shot -> mag=4 / 120, then partial manual reload with default key T (20)
     assert call_spawn(PLAYER) == 7
-    ammo_used = mu.mem_read(PLAYER + 0xa1c + 8 + 4, 1)[0]
-    mu.mem_write(PLAYER + 0xa1c + 8 + 4, bytes([ammo_used + 1]))
+    assert call_use_ammo(PLAYER, 1) == 0
     call_tick(0.05)
     assert events['hud_text'] == '4 / 120', events['hud_text']
 
@@ -287,6 +299,9 @@ def test_unicorn_native():
     assert len(events['prog']) >= 1 and events['prog'][0][0] == 1, events['prog']
     assert '[RELOAD]' in events['hud_text']
     assert call_spawn(PLAYER) == -1  # firing blocked while reloading!
+    # Repeated native reload-completion useAmmo calls during reload MUST return 0 and NEVER drain reserve!
+    for _ in range(20):
+        assert call_use_ammo(PLAYER, 2) == 0
     # Verify bolt cycling vertex animation fired (1.0 on shot, 2.0 on close)
     assert 1.0 in events['bolt'] and 2.0 in events['bolt'], events['bolt']
 
@@ -309,8 +324,7 @@ def test_unicorn_native():
     # 6. Reload interruption on weapon switch: ammo must NOT change
     for _ in range(10): call_tick(0.05)
     assert call_spawn(PLAYER) == 7
-    ammo_used = mu.mem_read(PLAYER + 0xa1c + 8 + 4, 1)[0]
-    mu.mem_write(PLAYER + 0xa1c + 8 + 4, bytes([ammo_used + 1]))
+    assert call_use_ammo(PLAYER, 1) == 0
     key_clicks.add(20)
     call_tick(0.05)
     key_clicks.clear()
@@ -328,8 +342,7 @@ def test_unicorn_native():
     for _ in range(5):
         for _ in range(8): call_tick(0.05)
         assert call_spawn(PLAYER) == 7
-        ammo_used = mu.mem_read(PLAYER + 0xa1c + 8 + 4, 1)[0]
-        mu.mem_write(PLAYER + 0xa1c + 8 + 4, bytes([ammo_used + 1]))
+        assert call_use_ammo(PLAYER, 1) == 0
     call_tick(0.05)
     assert events['hud_text'] == '0 / 118', events['hud_text']
     events['sounds'].clear()

@@ -26,6 +26,7 @@ typedef struct {float x,y;} Vec;
 
 typedef void (*UpdateControlsFn)(Ptr,float,float);
 typedef void (*UpdateReloadFn)(Ptr,Ptr);
+typedef int  (*UseAmmoFn)(Ptr,int);
 typedef void (*CalcDamageFn)(Ptr,Ptr,Ptr,float*,unsigned char*,int,int,Ptr,unsigned char);
 typedef int  (*SpawnMissileFn)(Ptr);
 typedef void (*PlaySoundFn)(Ptr,unsigned char,int,unsigned char);
@@ -67,8 +68,6 @@ typedef struct {
     int hudVisible;
     int magCount;          /* 0..6 tracked magazine rounds */
     int magInit;           /* 1 once initialized for current mission */
-    int reserveRestorePending;
-    int savedReserve;
 } RifleState;
 
 static int rstr_eq(Ptr s, const char *id){
@@ -278,7 +277,6 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
         st->casingPending = 0;
         st->boltPending = 0;
         st->magInit = 0;
-        st->reserveRestorePending = 0;
     }
 
     resolve_ids(base, st);
@@ -321,10 +319,6 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
     Ptr rifleItem = player + 0xa1c + wSlot * 8;
     int aSlot = find_ammo_slot(player, st->ammoItemNo);
     Ptr ammoItem = (aSlot >= 0) ? (player + 0xa1c + aSlot * 8) : 0;
-    if(st->reserveRestorePending && ammoItem){
-        set_item_ammo(base, ammoItem, st->savedReserve);
-        st->reserveRestorePending = 0;
-    }
     int reserve = ammoItem ? get_item_ammo(base, ammoItem) : 0;
 
     if(!st->magInit){
@@ -414,19 +408,11 @@ static int do_spawn(Ptr agent, Ptr base){
     if(st->reloading || st->fireCooldown > 0.0f || st->magCount <= 0)
         return -1;
 
-    int aSlot = find_ammo_slot(agent, st->ammoItemNo);
-    Ptr ammoItem = (aSlot >= 0) ? (agent + 0xa1c + aSlot * 8) : 0;
-    int savedReserve = ammoItem ? get_item_ammo(base, ammoItem) : -1;
-
     int res = orig(agent);
     if(res >= 0){
         if(st->magCount > 0) st->magCount--;
         int wSlot = I(agent, 0xa78);
         set_item_ammo(base, agent + 0xa1c + wSlot * 8, st->magCount);
-        if(ammoItem && savedReserve >= 0){
-            st->savedReserve = savedReserve;
-            st->reserveRestorePending = 1;
-        }
         st->fireCooldown = FIRE_INTERVAL;
         st->casingPending = 1;
         st->casingTimer = CASING_DELAY;
@@ -470,7 +456,23 @@ static void do_update_reload(Ptr agent, Ptr itemKind, Ptr base){
     }
 }
 
-/* Single freestanding entry point with 4 opcodes (0=tick, 1=spawn, 2=damage_post, 3=update_reload). */
+/* Hook 5: Wraps mbAgent::useAmmo (RVA 0x62d90, called at 0x4f997, 0x4fc8c, 0x4fe35).
+   Suppresses native reserve-ammo deduction for the player's Personal Hunting Rifle so
+   only our atomic reload completion transfers rounds from reserve into the 6-round magazine. */
+static int do_use_ammo(Ptr agent, int amount, Ptr base){
+    UseAmmoFn orig = FN(0x62d90, UseAmmoFn);
+    if(!rifle_enabled(base) || !agent) return orig(agent, amount);
+    RifleState *st = (RifleState*)(base + RIFLE_STATE_RVA);
+    resolve_ids(base, st);
+    Ptr mission = P(base, 0x697e48);
+    Ptr player = mission ? get_agent(mission, I(mission, 0xc0)) : 0;
+    if(agent == player && is_wielding_rifle(agent, st->rifleItemNo)){
+        return 0;
+    }
+    return orig(agent, amount);
+}
+
+/* Single freestanding entry point with 5 opcodes (0=tick, 1=spawn, 2=damage_post, 3=update_reload, 4=use_ammo). */
 long long rifle(int op, U a1, U a2, U a3, U a4, U a5, U a6){
     if(op == 0){
         union { U u; float f; } f1 = {a2}, f2 = {a3};
@@ -487,6 +489,9 @@ long long rifle(int op, U a1, U a2, U a3, U a4, U a5, U a6){
     if(op == 3){
         do_update_reload((Ptr)a1, (Ptr)a2, (Ptr)a3);
         return 0;
+    }
+    if(op == 4){
+        return (long long)do_use_ammo((Ptr)a1, (int)a2, (Ptr)a3);
     }
     return 0;
 }

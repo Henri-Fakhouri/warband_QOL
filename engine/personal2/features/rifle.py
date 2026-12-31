@@ -17,6 +17,13 @@ ORIG_SPAWN_MISSILE = 0x62490
 SITE_UPDATE_RELOAD = 0x4ea1d
 ORIG_UPDATE_RELOAD = 0x61e90
 
+ORIG_USE_AMMO = 0x62d90
+SITES_USE_AMMO = [
+    0x4f997,  # Shot ammo use inside mbAgent::updateRangedAttackAction
+    0x4fc8c,  # Reload completion ammo use inside mbAgent::updateRangedAttackAction
+    0x4fe35,  # Secondary shot ammo use inside mbAgent::updateRangedAttackAction
+]
+
 ORIG_CALC_DAMAGE = 0x1780d0
 SITES_CALC_DAMAGE = [
     0x174a20,  # Shield hit inside mbMission::checkAttackCollision
@@ -27,7 +34,7 @@ SITES_CALC_DAMAGE = [
 
 def install(pe, data):
     offset, body = compile_native('rifle')
-    entry = RIFLE_START + 464 + offset
+    entry = RIFLE_START + 544 + offset
 
     # 1. Tactical updateControls wrapper (RCX=win, XMM1=dt, XMM2=a2)
     w_tick = RIFLE_START
@@ -133,9 +140,26 @@ def install(pe, data):
         ret
     """, w_reload)
 
+    # 6. useAmmo wrapper (RCX=agent, EDX=amount) -> rifle(4, agent, amount, base, 0, 0, 0)
+    w_use_ammo = RIFLE_START + 464
+    asm_use_ammo = assemble(f"""
+        lea r10, [rip - {w_use_ammo + 7}]
+        sub rsp, 56
+        mov r8d, edx
+        mov rdx, rcx
+        mov r9, r10
+        mov qword ptr [rsp + 32], 0
+        mov qword ptr [rsp + 40], 0
+        mov qword ptr [rsp + 48], 0
+        mov ecx, 4
+        call {entry}
+        add rsp, 56
+        ret
+    """, w_use_ammo)
+
     assert (len(asm_tick) <= 64 and len(asm_reset) <= 48 and len(asm_spawn) <= 80
-            and len(asm_dmg) <= 192 and len(asm_reload) <= 80), (
-        len(asm_tick), len(asm_reset), len(asm_spawn), len(asm_dmg), len(asm_reload)
+            and len(asm_dmg) <= 192 and len(asm_reload) <= 80 and len(asm_use_ammo) <= 80), (
+        len(asm_tick), len(asm_reset), len(asm_spawn), len(asm_dmg), len(asm_reload), len(asm_use_ammo)
     )
 
     sites = [
@@ -143,7 +167,7 @@ def install(pe, data):
         (SITE_TACTICAL_OPEN_CLEAR, ORIG_WINDOW_CLEAR, w_reset),
         (SITE_SPAWN_MISSILE, ORIG_SPAWN_MISSILE, w_spawn),
         (SITE_UPDATE_RELOAD, ORIG_UPDATE_RELOAD, w_reload),
-    ] + [(s, ORIG_CALC_DAMAGE, w_dmg) for s in SITES_CALC_DAMAGE]
+    ] + [(s, ORIG_USE_AMMO, w_use_ammo) for s in SITES_USE_AMMO] + [(s, ORIG_CALC_DAMAGE, w_dmg) for s in SITES_CALC_DAMAGE]
 
     for site, orig, dest in sites:
         pos = pe.get_offset_from_rva(site)
@@ -166,8 +190,9 @@ def install(pe, data):
         + asm_spawn.ljust(80, b'\x90')
         + asm_dmg.ljust(192, b'\x90')
         + asm_reload.ljust(80, b'\x90')
+        + asm_use_ammo.ljust(80, b'\x90')
     )
-    assert len(header) == 464
+    assert len(header) == 544
     block = header + body
     if len(block) > 8192:
         raise RuntimeError(f'Rifle native block too large: {len(block)}')
