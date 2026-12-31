@@ -95,7 +95,7 @@ def test_unicorn_native():
         ag = PAGE0 + idx * 0x9640
         mu.mem_write(ag + 8, struct.pack('<I', 1))    # active
         mu.mem_write(ag + 0xc, struct.pack('<I', idx))
-        mu.mem_write(ag + 0x30, struct.pack('<I', 0))  # alive
+        mu.mem_write(ag + 0x30, struct.pack('<I', 1))  # m_status = 1 (as_alive, verified in mbAgent::isAlive)
 
     # Player wields rifle in slot 0 (full 6), cartridges in slot 1 (full 120)
     PLAYER = PAGE0

@@ -157,7 +157,7 @@ static void set_item_ammo(Ptr base, Ptr itemPtr, int val){
 
 static int is_wielding_rifle(Ptr ag, int rifleItemNo){
     if(!ag || rifleItemNo < 0) return 0;
-    if(I(ag, 0x30) != 0) return 0;
+    if(I(ag, 0x30) != 1) return 0; /* mbAgent::isAlive: m_status == 1 (as_alive) */
     int slot = I(ag, 0xa78);
     if(slot < 0 || slot > 3) return 0;
     return I(ag, 0xa1c + slot * 8) == rifleItemNo;
@@ -277,7 +277,7 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
         st->casingTimer -= dt;
         if(st->casingTimer <= 0.0f){
             st->casingPending = 0;
-            if(player && I(player, 0x30) == 0)
+            if(player && I(player, 0x30) == 1)
                 play_agent_snd(base, player, st->sndCasing);
         }
     }
@@ -412,7 +412,7 @@ static void do_damage_post(Ptr mission, Ptr missile, float *damage, int attacker
     if(I(missile, 0x2030) != st->rifleItemNo) return;
 
     Ptr victim = get_agent(mission, victimNo);
-    if(!victim || I(victim, 0x30) != 0) return;
+    if(!victim || I(victim, 0x30) != 1) return;
     if(FN(0x170520, GetRelationFn)(mission, attackerNo, victimNo) != -1) return;
 
     *damage = LETHAL_DAMAGE;
