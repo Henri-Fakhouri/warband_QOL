@@ -19,18 +19,14 @@ static partial class Package {
     static string TemplarMenuChoices(long qolMenuTag) {
         const long first = 288230376151711744L + 1651;
         const string player = "360287970189639680", local = "1224979098644774912";
-        // One campaign-local marker on an appended item. Also check inventory
-        // and equipped slots in case items came from another source.
-        string guards = "2147484195 3 " + first + " 799 314159 ";
+        // Older saves may contain the original claim marker. Only free space matters.
+        string space = "2167 2 " + local + " " + player + " ";
         string grant = "";
-        for (long id = first; id < first + 10; id++) {
-            guards += "2147483798 1 " + id + " 2147483799 2 " + player + " " + id + " ";
+        for (long id = first; id < first + 10; id++)
             grant += "1530 3 " + player + " " + id + " 0 ";
-        }
-        guards += "2167 2 " + local + " " + player + " ";
-        return " mno_qolt_claim  23 " + guards + "30 2 " + local + " 10  Claim_Knight_Templar_Equipment  12 " +
-            grant + "507 3 " + first + " 799 314159 2060 1 " + qolMenuTag + "  . " +
-            " mno_qolt_space  23 " + guards + "2147483678 2 " + local + " 10  Templar_equipment_needs_10_empty_inventory_slots.  1 2040 0  . ";
+        return " mno_qolt_claim  2 " + space + "30 2 " + local + " 10  Give_Templar_equipment  11 " +
+            grant + "2060 1 " + qolMenuTag + "  . " +
+            " mno_qolt_space  2 " + space + "2147483678 2 " + local + " 10  Templar_equipment_needs_10_empty_inventory_slots.  1 2040 0  . ";
     }
 
     static void Check(bool ok, string part) {

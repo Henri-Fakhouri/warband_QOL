@@ -38,9 +38,7 @@ for index in range(1650,1661):
                 write(base+0x6dca10+0x4f68,mode)
                 assert invoke(0x28ba70,0x28ba75,troop)==0x28ba75
                 denied=cpu.reg_read(UC_X86_REG_RSP)==stack+8
-                assert denied==(index>1650 and name.startswith(b'itm_qolt_') and person!=b'trp_player' and mode==0)
-                if denied:
-                    assert cpu.reg_read(UC_X86_REG_RAX)==0
+                assert not denied
                 cpu.reg_write(UC_X86_REG_R9,0x130000)
                 cpu.reg_write(UC_X86_REG_R8,0x130008)
                 # Compare routing by executing through the requirement stores.

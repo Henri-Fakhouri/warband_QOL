@@ -2,7 +2,7 @@
 
 [Download the Windows installer](dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose from twelve tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+Choose from fourteen tools, two control options, three additional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
 
@@ -19,9 +19,16 @@ Setup adds one executable to the game folder, `mb_warband_wse2_x64_QoL_Tracker.e
 
 To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. Setup leaves save data alone. Settings and one previous selection live inside the executable. The earlier Pendor construction, dialogue and relations edits are independent of Tracker presets and Previous settings. Knight Templar Equipment participates in both.
 
+### Campaign options for Pendor Enhanced
+
+- **Sell prisoners in Camp** adds **Sell all prisoners** under **Camp → Warband QoL** when your party has regular prisoners. The price shown uses Pendor’s level-based ransom broker rate. Clicking sells immediately. Heroes and prisoners held in centers stay put.
+- **Double village volunteers** doubles each existing offer before applying the normal party capacity and 20 denars per recruit limits. Zero stays zero. Returning to the menu does not multiply the offer again. AI recruitment and troop quality stay unchanged.
+
+Both options are off in Defaults. Their menu edits apply to all launchers of the same Pendor installation.
+
 ### Knight Templar Equipment
 
-This optional Pendor Enhanced cheat is off in **Defaults**. **Select all** includes it. Enable **Knight Templar Equipment**, click **Install** or **Apply changes**, then launch Pendor Enhanced with Tracker. Free **10 backpack slots** and select **Camp → Warband QoL... → Claim Knight Templar Equipment**. Equip the pieces manually. The claim is once per campaign, including if you give away, sell or discard the gear. There is no reclaim. No gold, faction, quest or automatic attribute changes are involved.
+Enable **Knight Templar Equipment** in the installer. In Pendor Enhanced, open **Camp → Warband QoL → Give Templar equipment** with ten free backpack slots. Each click grants a full set, including in saves with a previous claim. Transfer the gear through your companions’ equipment screens. Their normal stat requirements apply.
 
 | Piece | Base statistics | Requirement |
 | --- | --- | --- |
@@ -37,7 +44,7 @@ This optional Pendor Enhanced cheat is off in **Defaults**. **Select all** inclu
 
 The banner is a second usable lance with a larger standard. It leaves the map banner and faction heraldry alone. One ivory and crimson design is supplied. The cloth pennants are rigid. Both swords use normal combat and work with the independent Multi Hit setting. Base damage is subject to Warband combat calculations.
 
-The installer generates four DDS textures and a BRF from verified local Pendor resources. The Camp entry affects all launchers of that module. Use **Tracker** for the shield's Strength check and the ordinary player-only equip restriction. Other executables can interpret the shield as requiring Shield 30. The items are unique, have zero abundance and no merchandise flag, and are outside the original item pools. Avoid selling or transferring them. Forced script assignments, mounting a riderless horse in a scene, cheat menus and other mods can bypass ordinary inventory restrictions.
+The installer generates four DDS textures and a BRF from verified local Pendor resources. The Camp entry affects all launchers of that module. Use **Tracker** for the shield's Strength check. Other executables can interpret the shield as requiring Shield 30. The items stay outside the original item pools.
 
 **Save compatibility matters even if you never claim the set.** Keep a copy of your campaign and supported module before enabling. Once enabled, clearing the checkbox or uninstalling hides the claim and **retains the ten item definitions, module load line and assets**. Existing gear stays in saves. Do not remove those files or switch a newer save back to an unextended module. For a full rollback, use a separate pre-install campaign and matching pre-install module backup. Keep later campaigns paired with the extended module. See [asset provenance](ASSETS.md) and [technical recovery notes](BUILD.md).
 
@@ -156,17 +163,17 @@ Run the installer again, select the same game folder and choose **Uninstall**. S
 
 ### Personal Hunting Rifle (Optional Cheat)
 
-Enable **Personal Hunting Rifle — Exclusive semi-automatic cheat weapon** in setup (off by default) and click **Install** or **Apply changes**. The installer deploys the CC0 rifle meshes, DDS textures, WAV sounds and save-safe Pendor Enhanced edits (`item_kinds1.txt`, `menus.txt`, `sounds.txt`, `particle_systems.txt`, `module.ini`) with timestamped `.qol-*.bak` backups, while keeping `actions.txt` and the original `mb_warband_wse2_x64.exe` untouched.
+Enable **Personal Hunting Rifle** in setup (off by default) and click **Install** or **Apply changes**. The installer deploys the CC0 rifle meshes, DDS textures, WAV sounds and save-safe Pendor Enhanced edits (`item_kinds1.txt`, `menus.txt`, `sounds.txt`, `particle_systems.txt`, `module.ini`) with timestamped `.qol-*.bak` backups, while keeping `actions.txt` and the original `mb_warband_wse2_x64.exe` untouched.
 
 **Obtaining the rifle in an existing campaign:**
-1. Open **Camp → Warband QoL...** on the world map with at least 2 free inventory slots.
-2. Select **Acquire Personal Hunting Rifle**. This grants 1× **Personal Hunting Rifle** (STR 30 requirement, 6-round magazine, mounted & dismounted) and 1× **Rifle Cartridges** (120 reserve rounds). It does not appear in shops, loot tables, tournaments or NPC inventories.
+1. Open **Camp → Warband QoL...** on the world map with at least one free inventory slot.
+2. Select **Acquire Personal Hunting Rifle**. This grants 1× **Personal Hunting Rifle** (STR 30 requirement, 6-round magazine, mounted & dismounted). Reserve ammunition is unlimited. You may unequip any old cartridge stack and use the slot for another item. It does not appear in shops, loot tables, tournaments or NPC inventories.
 
 **Controls and gameplay:**
 - **Left-click**: Fires one round per click (~3 shots/sec max cadence) with recoil, muzzle flash, light smoke, visible brass casing ejection, gunshot/cycling audio and delayed casing clink.
 - **T** (default reload key): Manually reloads the 6-round magazine (~2.5 s), preserving unused rounds during partial reloads. `R` is preserved for the native first/third-person camera toggle, and `V` was avoided because Pendor Enhanced binds `V` to ranged combat triggers in `mission_templates.txt`.
-- **Auto-reload**: Clicking fire on an empty magazine plays a dry-fire click and automatically reloads if reserve cartridges remain.
-- **Native HUD**: Displays `6 / 120` (and `[RELOAD]` while reloading) at the bottom-right only while the rifle is equipped.
+- **Auto-reload**: Clicking fire on an empty magazine plays a dry-fire click and automatically reloads.
+- **Native HUD**: Displays `6 / INF` (and `[RELOAD]` while reloading) at the bottom-right only while the rifle is equipped.
 - **Combat cheat (player-only, single-player only)**: Valid hostile combatants die in one hit through the native damage pipeline (preserving hit location, death animations, ragdolls, blood, kill attribution, XP, firearm proficiency and quest progression). Hostile shields shatter immediately with native effects and the same shot lethally strikes the bearer; terrain and scene obstacles continue to block shots normally.
 
 **Safe removal and save compatibility:**

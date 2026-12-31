@@ -99,13 +99,13 @@ def test_unicorn_native():
         mu.mem_write(ag + 0xc, struct.pack('<I', idx))
         mu.mem_write(ag + 0x30, struct.pack('<I', 1))  # m_status = 1 (as_alive, verified in mbAgent::isAlive)
 
-    # Player wields rifle in slot 0 (full 6), cartridges in slot 1 (full 120), rifle meta-mesh present
+    # Player wields rifle in slot 0 (full 6), empty slot 1, rifle meta-mesh present
     PLAYER = PAGE0
     RIFLE_MESH = HEAP + 0x4f000
     mu.mem_write(PLAYER + 0xa78, struct.pack('<I', 0))
     mu.mem_write(PLAYER + 0x938, struct.pack('<Q', RIFLE_MESH))
     mu.mem_write(PLAYER + 0xa1c + 0, struct.pack('<II', 1, 0))  # rifle: kind=1, used=0 -> 6
-    mu.mem_write(PLAYER + 0xa1c + 8, struct.pack('<II', 2, 0))  # ammo:  kind=2, used=0 -> 120
+    mu.mem_write(PLAYER + 0xa1c + 8, struct.pack('<iI', -1, 0))  # no cartridge stack
     mu.mem_write(PLAYER + 0xa1c + 16, struct.pack('<II', 0, 0)) # sword: kind=0
 
     # Tactical window & popup
@@ -254,10 +254,24 @@ def test_unicorn_native():
     assert call_dmg(0, 1, 1) == 42.0
     mu.mem_write(BASE + NET_ACTIVE, bytes([0]))
 
-    # 3. Singleplayer + bit 10 ON: HUD shows '6 / 120'
+    # 3. Singleplayer + bit 13 ON: HUD shows '6 / INF'
     call_tick(0.05)
     assert events['hud_visible'] is True
-    assert events['hud_text'] == '6 / 120', events['hud_text']
+    assert events['hud_text'] == '6 / INF', events['hud_text']
+
+    # Exercise both real getAmmoValues call sites, including the two stack outputs.
+    for site, slot in [(0x4ea12, 0), (0x62cd7, -1)]:
+        sp, out = STACK + 0xff00, HEAP + 0x56000
+        mu.mem_write(sp+32, struct.pack('<QQ', out+12, out+16))
+        mu.mem_write(out, b'X'*20)
+        for reg, value in [(x86.UC_X86_REG_RSP, sp), (x86.UC_X86_REG_RCX, PLAYER),
+                           (x86.UC_X86_REG_RDX, out), (x86.UC_X86_REG_R8, slot),
+                           (x86.UC_X86_REG_R9, out+8)]:
+            mu.reg_write(reg, value)
+        mu.emu_start(BASE+site, BASE+site+5, count=5000)
+        assert mu.reg_read(x86.UC_X86_REG_RAX) == out
+        assert struct.unpack('<5i', mu.mem_read(out, 20)) == (2, 0, 120, 120, -1)
+        assert mu.reg_read(x86.UC_X86_REG_RSP) == sp
 
     def call_use_ammo(agent=PLAYER, amt=2):
         sp = STACK + 0x10000
@@ -268,24 +282,24 @@ def test_unicorn_native():
         mu.emu_start(BASE + W_USE_AMMO, RET_TRAP)
         return mu.reg_read(x86.UC_X86_REG_RAX) & 0xffffffff
 
-    # 4. Fire 1 shot -> mag=5, reserve stays 120 (native useAmmo suppressed -> returns 0!), cooldown blocks 2nd shot
+    # 4. Fire 1 shot -> mag=5, unlimited reserve (native useAmmo suppressed -> returns 0!), cooldown blocks 2nd shot
     assert call_spawn(PLAYER) == 7
     assert call_use_ammo(PLAYER, 1) == 0  # native useAmmo suppressed for rifle!
     assert call_use_ammo(PAGE0 + 0x9640, 3) == 3  # NPC useAmmo passes through untouched!
     assert call_spawn(PLAYER) == -1  # blocked by 0.333s fire interval!
     call_tick(0.05)
-    assert events['hud_text'] == '5 / 120', events['hud_text']
+    assert events['hud_text'] == '5 / INF', events['hud_text']
 
     # Advance 0.45s -> casing clink plays & cooldown clears
     for _ in range(9):
         call_tick(0.05)
     assert 'snd_qol_rifle_casing' in events['sounds']
 
-    # 5. Fire 2nd shot -> mag=4 / 120, then partial manual reload with default key T (20)
+    # 5. Fire 2nd shot -> mag=4 / INF, then partial manual reload with default key T (20)
     assert call_spawn(PLAYER) == 7
     assert call_use_ammo(PLAYER, 1) == 0
     call_tick(0.05)
-    assert events['hud_text'] == '4 / 120', events['hud_text']
+    assert events['hud_text'] == '4 / INF', events['hud_text']
 
     events['sounds'].clear()
     events['actions'].clear()
@@ -314,12 +328,12 @@ def test_unicorn_native():
     mu.emu_start(BASE + W_RELOAD, RET_TRAP)
     assert struct.unpack('<i', mu.mem_read(PLAYER + 0x911c, 4))[0] == 196
 
-    # Advance 2.5s -> mag_in, reload_done, mag=6 / 118 (unused rounds preserved!)
+    # Advance 2.5s -> mag_in, reload_done, mag=6 / INF (unused rounds preserved!)
     for _ in range(52):
         call_tick(0.05)
     rel_sounds = [s for s in events['sounds'] if s != 'snd_qol_rifle_casing']
     assert rel_sounds == ['snd_qol_rifle_mag_out', 'snd_qol_rifle_mag_in', 'snd_qol_rifle_reload_done'], events['sounds']
-    assert events['hud_text'] == '6 / 118', events['hud_text']
+    assert events['hud_text'] == '6 / INF', events['hud_text']
 
     # 6. Reload interruption on weapon switch: ammo must NOT change
     for _ in range(10): call_tick(0.05)
@@ -333,10 +347,10 @@ def test_unicorn_native():
     mu.mem_write(PLAYER + 0xa78, struct.pack('<I', 2))
     call_tick(0.05)
     assert events['hud_visible'] is False
-    # Switch back to rifle (slot 0) -> still 5 / 118, not reloading
+    # Switch back to rifle (slot 0) -> still 5 / INF, not reloading
     mu.mem_write(PLAYER + 0xa78, struct.pack('<I', 0))
     call_tick(0.05)
-    assert events['hud_text'] == '5 / 118', events['hud_text']
+    assert events['hud_text'] == '5 / INF', events['hud_text']
 
     # 7. Empty magazine click + auto-reload
     for _ in range(5):
@@ -344,13 +358,18 @@ def test_unicorn_native():
         assert call_spawn(PLAYER) == 7
         assert call_use_ammo(PLAYER, 1) == 0
     call_tick(0.05)
-    assert events['hud_text'] == '0 / 118', events['hud_text']
+    assert events['hud_text'] == '0 / INF', events['hud_text']
     events['sounds'].clear()
     key_clicks.add(0xe0)  # left mouse click on empty mag
     call_tick(0.05)
     key_clicks.clear()
     assert events['sounds'] == ['snd_qol_rifle_empty', 'snd_qol_rifle_mag_out']
     assert '[RELOAD]' in events['hud_text']
+
+    for _ in range(52): call_tick(0.05)
+    assert events['hud_text'] == '6 / INF'
+    assert mu.mem_read(PLAYER + 0xa1c + 8, 8) == struct.pack('<iI', -1, 0)
+    assert call_spawn(PLAYER) == 7
 
     # 8. Instant-kill & shield-shatter damage guards
     assert call_dmg(attacker=0, victim=1, weapon_kind=1) == 10000.0  # player + rifle + enemy -> LETHAL

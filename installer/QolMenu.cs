@@ -7,13 +7,80 @@ using System.Text.RegularExpressions;
 static partial class Package {
     const long TagMenu = 864691128455135232L; // 12 << 56
 
+    public const int Sell = 16384, Volunteers = 32768;
+    const string VillageHash = "e8a80cf828e6c23f13aa3b729135b7a568b57e9ad8e0eb1700d61ad6190ec93f";
+
+    // Match the broker branch of Pendor's game_get_prisoner_price, without
+    // changing the current conversation partner or touching a center's prisoners.
+    static string PrisonerOps(bool sell, long menu) {
+        const long local = 1224979098644774912L, party = 648518346341351424L;
+        long total = local, stacks = local+1, index = local+2, troop = local+3;
+        long quantity = local+4, price = local+5;
+        var ops = new List<string>();
+        ops.Add("2133 2 " + total + " 0");
+        ops.Add("1651 2 " + stacks + " " + party);
+        ops.Add("7 3 " + index + " 0 " + stacks);
+        ops.Add("1656 3 " + troop + " " + party + " " + index);
+        ops.Add("2147485155 1 " + troop); // neg|troop_is_hero
+        ops.Add("1657 3 " + quantity + " " + party + " " + index);
+        ops.Add("2171 2 " + price + " " + troop);
+        ops.Add("2105 2 " + price + " 10");
+        ops.Add("2107 2 " + price + " " + price);
+        ops.Add("2108 2 " + price + " 6");
+        ops.Add("2107 2 " + price + " 85");
+        ops.Add("2108 2 " + price + " 100");
+        ops.Add("2107 2 " + price + " " + quantity);
+        ops.Add("2105 2 " + total + " " + price);
+        if (sell) ops.Add("1616 3 " + party + " " + troop + " " + quantity);
+        ops.Add("3 0");
+        if (sell) {
+            ops.Add("4 0");
+            ops.Add("32 2 " + total + " 0");
+            ops.Add("1 3 936748722493063628 360287970189639680 " + total);
+            ops.Add("3 0");
+            ops.Add("2060 1 " + menu);
+        } else {
+            ops.Add("32 2 " + total + " 0");
+            ops.Add("2133 2 72057594037927996 " + total); // reg60
+        }
+        return ops.Count + " " + String.Join(" ", ops);
+    }
+
+    // Only double the player offer. Never write the village pool on preview or cancel.
+    static bool VillageOffer(List<string> lines, bool enabled) {
+        int i = lines.FindIndex(l => l.StartsWith("menu_recruit_volunteers ", StringComparison.Ordinal));
+        const string read = "521 3 1224979098644774913 144115188075856143 93 ";
+        const string twice = read + "2107 2 1224979098644774913 2 ";
+        const string buy = "  2 1 1 936748722493063621 ";
+        const string expanded = "  3 501 3 144115188075856143 93 72057594037927941 1 1 936748722493063621 ";
+        if (i < 0 || i+1 >= lines.Count) {
+            if (enabled) throw new IOException("Missing village recruitment menu.");
+            return false;
+        }
+        bool active = lines[i].Contains(twice) || lines[i+1].Contains(expanded);
+        if (!enabled && !active) return false;
+        string header = lines[i].Replace(twice, read).Replace(" none 32 ", " none 31 ");
+        string choices = lines[i+1].Replace(expanded, buy);
+        Check(Hash(Bytes.GetBytes(header + "\n" + choices)) == VillageHash && choices.Contains(buy), "village offer");
+        lines[i] = enabled ? header.Replace(read, twice).Replace(" none 31 ", " none 32 ") : header;
+        lines[i+1] = enabled ? choices.Replace(buy, expanded) : choices;
+        return true;
+    }
+
     // Synchronize the single "Warband QoL..." entry in menu_camp and the dedicated
     // menu_warband_qol submenu at the tail of Pendor Enhanced's menus.txt.
     // Automatically migrates and cleans up any legacy direct Templar or Rifle entries in menu_camp.
-    static void SyncQolMenu(string folder, bool templarOn, bool rifleOn) {
+    static void SyncQolMenu(string folder, bool templarOn, bool rifleOn, int mask = 0) {
+        bool sell = (mask & Sell) != 0, boost = (mask & Volunteers) != 0;
+        bool submenu = templarOn || rifleOn || sell;
+        if (sell || boost) {
+            string scripts = Path.Combine(PendorDir(folder), "scripts.txt");
+            Check(File.Exists(scripts) && Hash(File.ReadAllBytes(scripts)) ==
+                "c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca", "campaign scripts");
+        }
         string file = Menu(folder);
         if (!File.Exists(file)) {
-            if (templarOn || rifleOn) throw new IOException("Pendor Enhanced menus.txt not found.");
+            if (submenu || boost) throw new IOException("Pendor Enhanced menus.txt not found.");
             return;
         }
         byte[] before = File.ReadAllBytes(file);
@@ -25,17 +92,18 @@ static partial class Package {
         if (trailingNl) lines.RemoveAt(lines.Count - 1);
 
         if (lines.Count < 4 || !lines[0].StartsWith("menusfile version 1", StringComparison.Ordinal)) {
-            if (templarOn || rifleOn) throw new IOException("Unrecognized Pendor menus.txt header.");
+            if (submenu || boost) throw new IOException("Unrecognized Pendor menus.txt header.");
             return;
         }
 
         string countPrefix = lines[1].StartsWith(" ", StringComparison.Ordinal) ? " " : "";
         int nMenus;
         if (!int.TryParse(lines[1].Trim(), out nMenus) || nMenus < 1) {
-            if (templarOn || rifleOn) throw new IOException("Unrecognized Pendor menus.txt count.");
+            if (submenu || boost) throw new IOException("Unrecognized Pendor menus.txt count.");
             return;
         }
 
+        bool villageEdited = VillageOffer(lines, boost);
         // Remove any existing menu_warband_qol at the tail
         int qolIdx = lines.FindIndex(l => l.StartsWith("menu_warband_qol ", StringComparison.Ordinal));
         if (qolIdx >= 0) {
@@ -47,7 +115,7 @@ static partial class Package {
         // Locate menu_camp and strip any legacy direct Templar/Rifle options or existing mno_qol_menu
         int k = lines.FindIndex(l => l.StartsWith("menu_camp ", StringComparison.Ordinal));
         if (k < 0 || k + 1 >= lines.Count || lines.Count(l => l.StartsWith("menu_camp ", StringComparison.Ordinal)) != 1) {
-            if (templarOn || rifleOn) throw new IOException("menu_camp not found in Pendor menus.txt.");
+            if (submenu || boost) throw new IOException("menu_camp not found in Pendor menus.txt.");
             return;
         }
 
@@ -64,13 +132,13 @@ static partial class Package {
         }
         string cleanHeader = lines[k].Substring(0, sp + 1) + campCount;
         // Verify cleaned camp block matches stock Pendor Enhanced
-        if (templarOn || rifleOn || qolIdx >= 0 || campChoices != lines[k + 1]) {
+        if (submenu || villageEdited || qolIdx >= 0 || campChoices != lines[k + 1]) {
             Check(Hash(Bytes.GetBytes(cleanHeader + "\n" + campChoices)) == CampHash, "camp");
         } else {
             return;
         }
 
-        if (templarOn || rifleOn) {
+        if (submenu) {
             int campMenuId = (k - 2) / 2;
             int qolMenuId = nMenus;
             long campTag = TagMenu + campMenuId;
@@ -78,6 +146,11 @@ static partial class Package {
 
             var subChoices = new System.Text.StringBuilder();
             int subCount = 0;
+            if (sell) {
+                subChoices.Append(" mno_qol_sell  " + PrisonerOps(false, qolTag) +
+                    "  Sell_all_prisoners_({reg60}_denars,_heroes_excluded)  " + PrisonerOps(true, qolTag) + "  . ");
+                subCount++;
+            }
             if (templarOn) {
                 subChoices.Append(TemplarMenuChoices(qolTag));
                 subCount += 2;

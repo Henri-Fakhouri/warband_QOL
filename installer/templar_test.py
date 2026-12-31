@@ -34,6 +34,40 @@ if($m -eq 0){
     assert bool(result.returncode) == failure, result.stderr.decode('utf-8', 'replace')
 
 
+def check_price_loop(ops):
+    # Evaluate the generated loop against mixed stacks. Removal changes subsequent indices.
+    local = 1224979098644774912
+    party = 648518346341351424
+    prisoners = [(10, 4, False), (50, 1, True), (33, 3, False)]
+    values = {local: 0, local+1: len(prisoners)}
+    assert ops[2] == (7, [local+2, 0, local+1])
+    for i in reversed(range(len(prisoners))):
+        values[local+2] = i
+        for op, args in ops[3:]:
+            a = args[0] if args else None
+            if op == 3:
+                break
+            if op == 1656:
+                assert args[1] == party
+                values[a] = prisoners[values[args[2]]]
+            elif op == 2147485155:
+                if values[a][2]:
+                    break
+            elif op == 1657:
+                assert args[1] == party
+                values[a] = prisoners[values[args[2]]][1]
+            elif op == 2171:
+                values[a] = values[args[1]][0]
+            elif op == 1616:
+                assert a == party and values[args[2]] == prisoners[i][1]
+                prisoners.remove(values[args[1]])
+            else:
+                x = values.get(args[1], args[1])
+                values[a] = {2105: int.__add__, 2107: int.__mul__, 2108: int.__floordiv__}[op](values[a], x)
+    assert values[local] == 4 * 56 + 3 * 261
+    assert prisoners == [(50, 1, True)]
+
+
 def inspect(expect_rifle=False):
     r = Reader((mod / 'Resource/qolt_order.brf').read_bytes())
     assert r.name() == 'rfver ' and r.num() == 1
@@ -103,7 +137,7 @@ def inspect(expect_rifle=False):
     qol_idx = next(i for i, s in enumerate(lines) if s.startswith('menu_warband_qol '))
     qol_tag = 864691128455135232 + 319
     camp_tag = 864691128455135232 + 27
-    expected_sub_opts = 5 if expect_rifle else 3
+    expected_sub_opts = 6 if expect_rifle else 3
     assert lines[qol_idx].endswith(f' {expected_sub_opts}'), lines[qol_idx]
     assert lines[qol_idx + 1].count('mno_') == expected_sub_opts
     assert f'1 2060 1 {qol_tag}' in lines[camp_idx + 1]
@@ -118,32 +152,45 @@ def inspect(expect_rifle=False):
 
     player = 360287970189639680
     ids = list(range(288230376151711744 + 1651, 288230376151711744 + 1661))
+    if expect_rifle:
+        assert next(tokens) == 'mno_qol_sell'
+        preview = operations()
+        assert 'reg60' in next(tokens)
+        sale = operations()
+        assert next(tokens) == '.'
+        assert preview[:14] == sale[:14]
+        assert [op for op, args in preview] == [2133,1651,7,1656,2147485155,1657,2171,2105,2107,2108,2107,2108,2107,2105,3,32,2133]
+        assert [op for op,args in sale[14:]] == [1616,3,4,32,1,3,2060]
+        check_price_loop(sale)
+        assert sale[14][1][0] == 648518346341351424
+        assert sale[-3][1][:2] == [936748722493063628,player]
+        assert sale[-1][1] == [qol_tag]
+        v = next(i for i,s in enumerate(lines) if s.startswith('menu_recruit_volunteers '))
+        assert lines[v].count('2107 2 1224979098644774913 2 ') == 1
+        assert '  3 501 3 144115188075856143 93 72057594037927941 1 1 936748722493063621 ' in lines[v+1]
     for label in ('claim', 'space'):
         assert next(tokens) == 'mno_qolt_' + label
         conditions = operations()
         next(tokens)
         actions = operations()
         assert next(tokens) == '.'
-        assert conditions[0] == (2147484195, [ids[0], 799, 314159])
-        assert conditions[1:21:2] == [(2147483798, [i]) for i in ids]
-        assert conditions[2:21:2] == [(2147483799, [player, i]) for i in ids]
-        assert conditions[21][0] == 2167 and conditions[21][1][1] == player
-        op, args = conditions[22]
-        assert args == [conditions[21][1][0], 10] and op == (30 if label == 'claim' else 2147483678)
+        assert len(conditions) == 2 and conditions[0] == (2167, [1224979098644774912, player])
+        op, args = conditions[1]
+        assert args == [conditions[0][1][0], 10] and op == (30 if label == 'claim' else 2147483678)
         if label == 'claim':
-            assert actions == [(1530, [player, i, 0]) for i in ids] + [(507, [ids[0], 799, 314159]), (2060, [qol_tag])]
+            assert actions == [(1530, [player, i, 0]) for i in ids] + [(2060, [qol_tag])]
         else:
             assert actions == [(2040, [])]
 
     if expect_rifle:
         itm_r = 288230376151711744 + 1661
-        itm_a = 288230376151711744 + 1662
         assert next(tokens) == 'mno_qol_rifle_claim'
         r_cond = operations()
         next(tokens)
         r_act = operations()
         assert next(tokens) == '.'
-        assert r_act == [(1530, [player, itm_r, 0]), (1530, [player, itm_a, 0]), (2060, [qol_tag])]
+        assert r_cond[-1] == (30, [1224979098644774912, 1])
+        assert r_act == [(1530, [player, itm_r, 0]), (2060, [qol_tag])]
         assert next(tokens) == 'mno_qol_rifle_remove'
         operations()
         next(tokens)
@@ -163,7 +210,7 @@ with tempfile.TemporaryDirectory() as tmp:
     recipe = folder / 'recipe'
     compile_recipe(game, recipe)
     mod = folder / 'Modules/Pendor Enhanced'
-    extra_files = ['module.ini', 'item_kinds1.txt', 'menus.txt', 'sounds.txt', 'particle_systems.txt']
+    extra_files = ['module.ini', 'item_kinds1.txt', 'menus.txt', 'sounds.txt', 'particle_systems.txt', 'scripts.txt']
     for f in extra_files + [l.split()[1] for l in recipe.read_text().splitlines() if l.startswith('source ')]:
         (mod / f).parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(source / f, mod / f)
@@ -179,14 +226,22 @@ with tempfile.TemporaryDirectory() as tmp:
     apply(2048, True)
     items.write_bytes(original)
 
+    apply(32768)
+    assert b'menu_warband_qol' not in menu.read_bytes()
+    assert b'2107 2 1224979098644774913 2 ' in menu.read_bytes()
+    apply(16384)
+    assert b'mno_qol_sell' in menu.read_bytes()
+    apply(1519)
+    assert sha(menu.read_bytes()) == orig_menu_hash
+
     # Templar alone -> submenu with Templar + Back
     apply(2048)
     inspect(expect_rifle=False)
     templar_files = [mod / 'Resource/qolt_order.brf', *mod.glob('Textures/qolt*.dds')]
     templar_hashes = [sha(p.read_bytes()) for p in templar_files]
 
-    # Enable ALL 14 bits (16383 = Templar + Spartan Kick + Personal Hunting Rifle + Multi Hit + all QoL)
-    apply(16383)
+    # Enable ALL 16 bits (65535 = Templar + Spartan Kick + Personal Hunting Rifle + Multi Hit + all QoL)
+    apply(65535)
     inspect(expect_rifle=True)
     rifle = mod / 'Resource/warband_qol_rifle.brf'
     assert rifle.read_bytes() == (setup.parents[1] / 'assets/personal_rifle/Resource' / rifle.name).read_bytes()
@@ -213,8 +268,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert b'menu_warband_qol' not in menu.read_bytes()
     assert b'mno_qol_menu' not in menu.read_bytes()
 
-    # Re-enable ALL (16383) -> exact same IDs (1651..1660 Templar, 1661..1662 Rifle) & clean submenu!
-    apply(16383)
+    # Re-enable ALL (65535) -> exact same IDs (1651..1660 Templar, 1661..1662 Rifle) & clean submenu!
+    apply(65535)
     inspect(expect_rifle=True)
 
     # Uninstall -> removes submenu cleanly, reverts recognized edits, preserves save-compatible items & Templar assets

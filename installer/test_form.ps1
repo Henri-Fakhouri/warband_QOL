@@ -15,8 +15,8 @@ $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
-$choices=0..13 | ForEach-Object {$form.Controls["option$_"]}
-if($choices.Count -ne 14 -or $choices[13].Checked -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices=0..15 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 16 -or $choices[13].Checked -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
 $choices[4].Checked=$true
 $choices[9].Checked=$true
 $choices[6].Checked=$false
@@ -56,9 +56,11 @@ if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($nu
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
 $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Select all'}),@([EventArgs]::Empty))
-if(@($choices | Where-Object {$_.Checked}).Count -ne 14){throw 'Select all failed'}
+if(@($choices | Where-Object {$_.Checked}).Count -ne 16){throw 'Select all failed'}
 $choices[11].Checked=$false # this minimal fixture has no Pendor asset files
 $choices[13].Checked=$false
+$choices[14].Checked=$false
+$choices[15].Checked=$false
 $click.Invoke($apply,@([EventArgs]::Empty))
 foreach($choice in $choices){$choice.Checked=$false}
 $choices[10].Checked=$true
@@ -70,7 +72,7 @@ $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventA
 if($choices[10].Checked -or $choices[11].Checked -or $choices[12].Checked -or $choices[13].Checked){throw 'Combat/equipment cheat in Defaults'}
 $click.Invoke($apply,@([EventArgs]::Empty))
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 1024){throw 'Lost bit 10'}
-'PASS: Multi Hit alone, Select all (14 options), history and Defaults'
+'PASS: Multi Hit alone, Select all (16 options), history and Defaults'
 
 # Verify Spartan Kick standalone (4096), combined with Multi Hit (5120), sounds.txt round-trip & restore
 $soundsSrc=Join-Path $Game 'Modules\Pendor Enhanced\sounds.txt'

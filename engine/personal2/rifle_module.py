@@ -451,10 +451,9 @@ def patch_camp_menu(mod_dir: Path, enable: bool, rifle_idx: int = -1, ammo_idx: 
             f'2147483798 1 {itm_r} '
             f'2147483799 2 {TAG_TRP_PLAYER} {itm_r} '
             f'2167 2 {TAG_LOCAL0} {TAG_TRP_PLAYER} '
-            f'30 2 {TAG_LOCAL0} 2  '
-            f'CHEAT_:_Acquire_Personal_Hunting_Rifle  3 '
+            f'30 2 {TAG_LOCAL0} 1  '
+            f'CHEAT_:_Acquire_Personal_Hunting_Rifle  2 '
             f'1530 3 {TAG_TRP_PLAYER} {itm_r} 0 '
-            f'1530 3 {TAG_TRP_PLAYER} {itm_a} 0 '
             f'2040 0  . '
         )
         # Safe removal option: shown when player has rifle or ammo in inventory OR equipped

@@ -162,7 +162,40 @@ def install(pe, data):
         len(asm_tick), len(asm_reset), len(asm_spawn), len(asm_dmg), len(asm_reload), len(asm_use_ammo)
     )
 
+    # Native getAmmoValues(agent, outItem, weaponSlot, remaining, capacity, ammoSlot).
+    # Query only for ranged input and missile creation. -1 is the native no-slot sentinel.
+    w_values = RIFLE_START + 544 + len(body)
+    asm_values = assemble(f"""
+        lea r10,[rip-{w_values+7}]
+        push rcx
+        push rdx
+        push r8
+        push r9
+        sub rsp,56
+        mov rdx,rcx
+        mov r9,r10
+        mov ecx,5
+        call {entry}
+        add rsp,56
+        pop r9
+        pop r8
+        pop rdx
+        pop rcx
+        test eax,eax
+        js 0x62060
+        mov [rdx],eax
+        mov dword ptr [rdx+4],0
+        mov dword ptr [r9],120
+        mov r10,[rsp+40]
+        mov dword ptr [r10],120
+        mov r10,[rsp+48]
+        mov dword ptr [r10],-1
+        mov rax,rdx
+        ret
+    """, w_values)
     sites = [
+        (0x4ea12, 0x62060, w_values),
+        (0x62cd7, 0x62060, w_values),
         (SITE_TACTICAL_CONTROLS, ORIG_TACTICAL_CONTROLS, w_tick),
         # Note: SITE_TACTICAL_OPEN_CLEAR (0x252e9b) is owned by spartan_kick.c which clears 0x85ac00..0x85afff
         (SITE_SPAWN_MISSILE, ORIG_SPAWN_MISSILE, w_spawn),
@@ -193,7 +226,7 @@ def install(pe, data):
         + asm_use_ammo.ljust(80, b'\x90')
     )
     assert len(header) == 544
-    block = header + body
+    block = header + body + asm_values
     if len(block) > 8192:
         raise RuntimeError(f'Rifle native block too large: {len(block)}')
     return block.ljust(8192, b'\0')

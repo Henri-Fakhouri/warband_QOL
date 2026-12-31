@@ -10,17 +10,18 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "2665853bb94351fe66739cd52c672af61b15068d629288b17554415372f222a2";
+    public const string OutputHash = "831005d9efdbbf98c169b07e3532859883c43caac84b1de3e4f5744af6dee59a";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string Legacy14Hash = "2665853bb94351fe66739cd52c672af61b15068d629288b17554415372f222a2";
     const string LegacyHash = "c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
     const string Legacy11Hash = "78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c";
     const string Legacy12Hash = "690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
     const string Legacy13Hash = "a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac";
     const string LegacyRifleHash = "7701188d4be5936042c13f9db16d712bd671e36608848f961ed237574b9c3265";
-    public const int Defaults = 495, All = 16383, Tools = All & ~192;
+    public const int Defaults = 495, All = 65535, Tools = All & ~192;
     const int MaskOffset = 7571968 + 0xf00, Checksum = 416;
     const long CurrentSize = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
 
@@ -60,6 +61,10 @@ static partial class Package {
                 if (len == CurrentSize) {
                     Configure(image, All);
                     if (Hash(image) == OutputHash) return history ? previous : mask;
+                    if (mask <= 16383 && previous <= 16383) {
+                        Configure(image, 16383);
+                        if (Hash(image) == Legacy14Hash) return history ? previous : mask;
+                    }
                 } else if (len == Legacy13Size) {
                     if (mask <= 8191 && previous <= 8191) {
                         Configure(image, 8191);
@@ -115,6 +120,14 @@ static partial class Package {
         return image;
     }
 
+    public static bool NeedsUpgrade(string path) {
+        if (!File.Exists(path)) return false;
+        byte[] image = File.ReadAllBytes(path);
+        if (image.Length != CurrentSize) return true;
+        Configure(image, All);
+        return Hash(image) != OutputHash;
+    }
+
     public static void Install(string folder) {
         int prior = Installed(Path.Combine(folder, Output));
         Apply(folder, prior < 0 ? Defaults : prior);
@@ -129,11 +142,11 @@ static partial class Package {
         bool spartanWasOn = prior >= 0 && (prior & Spartan) != 0, spartanOn = (mask & Spartan) != 0;
         bool rifleWasOn = prior >= 0 && (prior & Rifle) != 0, rifleOn = (mask & Rifle) != 0;
 
-        if (prior == mask && new FileInfo(dest).Length == CurrentSize) {
+        if (prior == mask && !NeedsUpgrade(dest)) {
             if (templarOn) SetOrder(folder, true);
             if (rifleOn) SetRifle(folder, true, true);
             if (spartanOn) SetSpartanSound(folder, true);
-            if (templarOn || rifleOn) SyncQolMenu(folder, templarOn, rifleOn);
+            if (templarOn || rifleOn || (mask & (Sell | Volunteers)) != 0) SyncQolMenu(folder, templarOn, rifleOn, mask);
             return;
         }
 
@@ -155,15 +168,15 @@ static partial class Package {
                 try {
                     if (spartanOn || spartanWasOn) SetSpartanSound(folder, spartanOn);
                     try {
-                        if (templarOn || templarWasOn || rifleOn || rifleWasOn)
-                            SyncQolMenu(folder, templarOn, rifleOn);
+                        if (templarOn || templarWasOn || rifleOn || rifleWasOn || ((mask | Math.Max(prior,0)) & (Sell | Volunteers)) != 0)
+                            SyncQolMenu(folder, templarOn, rifleOn, mask);
                         if (prior < 0) File.Move(tmp, dest);
                         else {
                             if (Installed(dest) != prior) throw new IOException("Installation changed. Reopen setup.");
                             File.Replace(tmp, dest, null);
                         }
                     } catch {
-                        if (templarWasOn != templarOn || rifleWasOn != rifleOn) SyncQolMenu(folder, templarWasOn, rifleWasOn);
+                        if (prior != mask) SyncQolMenu(folder, templarWasOn, rifleWasOn, Math.Max(0, prior));
                         if (spartanWasOn != spartanOn) SetSpartanSound(folder, spartanWasOn);
                         throw;
                     }
@@ -461,14 +474,14 @@ class Setup : Form {
         status.ForeColor = ok ? Color.FromArgb(32, 92, 70) : Color.FromArgb(148, 52, 32);
     }
 
-    CheckBox[] options = new CheckBox[14];
+    CheckBox[] options = new CheckBox[16];
     CheckBox build = new CheckBox();
     CheckBox love = new CheckBox();
     CheckBox personal = new CheckBox();
     CheckBox steward = new CheckBox();
     int menuState;
     int SelectedMenus() { return (build.Checked ? 1 : 0) | (love.Checked ? 2 : 0) | (personal.Checked ? 4 : 0) | (steward.Checked ? 8 : 0); }
-    bool ready, loading;
+    bool ready, loading, upgrade;
     int current = -1, previous;
     Button play = new Button(), undo = new Button();
     Label count = new Label();
@@ -481,8 +494,8 @@ class Setup : Form {
 
     void UpdateChoices() {
         int mask = Mask();
-        bool changed = SelectedMenus() != menuState;
-        count.Text = (options.Take(6).Count(c => c.Checked) + options.Skip(8).Count(c => c.Checked)) + " of 12 tools";
+        bool changed = upgrade || SelectedMenus() != menuState;
+        count.Text = (options.Take(6).Count(c => c.Checked) + options.Skip(8).Count(c => c.Checked)) + " of 14 tools";
         install.Enabled = ready && Package.Valid(mask) && (mask != current || changed);
         play.Enabled = shortcut.Enabled = ready && mask == current && !changed;
         undo.Enabled = ready && previous > 0;
@@ -533,6 +546,7 @@ class Setup : Form {
             path = Path.GetFullPath(folder.Text.Trim().Trim('"'));
             int prior = Package.Installed(Path.Combine(path, Package.Output));
             current = prior;
+            upgrade = prior >= 0 && Package.NeedsUpgrade(Path.Combine(path, Package.Output));
             previous = prior >= 0 ? Package.Previous(Path.Combine(path, Package.Output)) : 0;
             remove.Enabled = prior >= 0;
             if (remove.Enabled) install.Text = "Apply changes";
@@ -569,7 +583,7 @@ class Setup : Form {
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
         BackColor = Color.FromArgb(249, 247, 241);
-        ClientSize = new Size(694, 794);
+        ClientSize = new Size(694, 822);
         AutoScroll = true;
         Place(new Label(), "Warband QoL", 24, 14, 340, 42).Font = new Font("Georgia", 21, FontStyle.Bold);
         Place(new Label(), "Warband 1.174   /   WSE2 x64 1.1.5.9", 392, 25, 280, 25).TextAlign = ContentAlignment.TopRight;
@@ -619,19 +633,21 @@ class Setup : Form {
         love.CheckedChanged += delegate { if (!loading) UpdateChoices(); };
         build.Name = "oneDay";
         build.CheckedChanged += delegate { if (!loading) UpdateChoices(); };
-        Choice(11, "Knight Templar Equipment \u2014 Exclusive overpowered armour, weapons and warhorse", 26, 589);
+        Choice(11, "Knight Templar Equipment \u2014 Repeatable sets for you and your companions", 26, 589);
         options[11].Width = 644;
         options[11].Font = new Font("Segoe UI", 9);
-        Choice(13, "Personal Hunting Rifle \u2014 Exclusive semi-automatic cheat weapon (Camp -> Warband QoL)", 26, 617);
+        Choice(13, "Personal Hunting Rifle \u2014 Six shots per reload, unlimited reserve", 26, 617);
         options[13].Width = 644;
         options[13].Font = new Font("Segoe UI", 9);
-        Place(status, "", 26, 650, 642, 39);
-        Place(install, "Install", 26, 689, 168, 42);
-        Place(play, "Play", 204, 689, 131, 42);
+        Choice(14, "Sell prisoners in Camp", 26, 646);
+        Choice(15, "Double village volunteers", 362, 646);
+        Place(status, "", 26, 678, 642, 39);
+        Place(install, "Install", 26, 717, 168, 42);
+        Place(play, "Play", 204, 717, 131, 42);
         install.BackColor = Color.FromArgb(33, 74, 63); install.ForeColor = Color.White; install.FlatStyle = FlatStyle.Flat;
-        Place(shortcut, "Add shortcut", 345, 689, 168, 42);
-        Place(remove, "Uninstall", 523, 689, 145, 42);
-        Place(new Label(), "Close Warband before applying changes. Pendor changes affect all launchers. Saved relations and item IDs stay save-compatible after removal.", 26, 741, 642, 46).Font = new Font("Segoe UI", 9);
+        Place(shortcut, "Add shortcut", 345, 717, 168, 42);
+        Place(remove, "Uninstall", 523, 717, 145, 42);
+        Place(new Label(), "Close Warband before applying changes. Pendor changes affect all launchers. Saved relations and item IDs stay save-compatible after removal.", 26, 769, 642, 46).Font = new Font("Segoe UI", 9);
         SelectMask(Package.Defaults);
         browse.Click += delegate {
             using (var dialog = new FolderBrowserDialog()) {
@@ -649,6 +665,7 @@ class Setup : Form {
                 menuState = next;
                 previous = Package.Previous(Path.Combine(path, Package.Output));
                 current = mask;
+                upgrade = false;
                 remove.Enabled = true;
                 install.Text = "Apply changes";
                 UpdateChoices();

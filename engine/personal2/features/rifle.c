@@ -1,6 +1,6 @@
 /* Warband 1.174 WSE2 x64 1.1.5.9 — Personal Semi-Automatic Hunting Rifle.
    Freestanding x64 native handler compiled into .qcode (zero external imports).
-   Gated by Feature Bit 10 (base[0x859f02] & 4) and single-player only. */
+   Gated by Feature Bit 13 (base[0x859f02] & 32) and single-player only. */
 typedef unsigned char *Ptr;
 typedef unsigned long long U;
 typedef struct {float x,y;} Vec;
@@ -133,14 +133,6 @@ static void resolve_ids(Ptr base, RifleState *st){
     st->resolved = 1;
 }
 
-static int find_ammo_slot(Ptr ag, int ammoItemNo){
-    if(ammoItemNo < 0) return -1;
-    for(int s = 0; s < 4; s++){
-        if(I(ag, 0xa1c + s * 8) == ammoItemNo) return s;
-    }
-    return -1;
-}
-
 static int get_item_ammo(Ptr base, Ptr itemPtr){
     int kind = I(itemPtr, 0);
     if(kind < 0) return 0;
@@ -224,7 +216,7 @@ static void update_hud(Ptr base, Ptr pop, RifleState *st, int visible, int mag, 
         int p = 0;
         p = append_int(msg, p, mag);
         msg[p++] = ' '; msg[p++] = '/'; msg[p++] = ' ';
-        p = append_int(msg, p, reserve);
+        msg[p++] = 'I'; msg[p++] = 'N'; msg[p++] = 'F';
         if(reloading){
             const char *r = "  [RELOAD]";
             for(int i = 0; r[i] && p < 30; i++) msg[p++] = r[i];
@@ -318,10 +310,6 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
 
     int wSlot = I(player, 0xa78);
     Ptr rifleItem = player + 0xa1c + wSlot * 8;
-    int aSlot = find_ammo_slot(player, st->ammoItemNo);
-    Ptr ammoItem = (aSlot >= 0) ? (player + 0xa1c + aSlot * 8) : 0;
-    int reserve = ammoItem ? get_item_ammo(base, ammoItem) : 0;
-
     if(!st->magInit){
         int m = get_item_ammo(base, rifleItem);
         if(m > MAG_CAP) m = MAG_CAP;
@@ -338,16 +326,14 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
     int relKey = (int)base[RELOAD_KEY_RVA];
     if(relKey <= 0 || relKey > 220) relKey = DEFAULT_RELOAD_KEY;
 
-    if(!st->reloading && mag < MAG_CAP && reserve > 0 && FN(0x306f70, KeyFn)(in, relKey)){
+    if(!st->reloading && mag < MAG_CAP && FN(0x306f70, KeyFn)(in, relKey)){
         start_reload(base, player, st);
     }
 
     int lmbClicked = FN(0x306f70, KeyFn)(in, 0xe0);
     if(lmbClicked && !st->reloading && mag == 0){
         play_agent_snd(base, player, st->sndEmpty);
-        if(reserve > 0){
-            start_reload(base, player, st);
-        }
+        start_reload(base, player, st);
     }
 
     if(st->reloading){
@@ -372,14 +358,8 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
             st->reloadStage = 3;
         }
         if(st->reloadTimer >= RELOAD_DURATION){
-            int needed = MAG_CAP - st->magCount;
-            int loaded = needed < reserve ? needed : reserve;
-            if(loaded > 0 && ammoItem){
-                st->magCount += loaded;
-                reserve -= loaded;
-                set_item_ammo(base, ammoItem, reserve);
-                set_item_ammo(base, rifleItem, st->magCount);
-            }
+            st->magCount = MAG_CAP;
+            set_item_ammo(base, rifleItem, MAG_CAP);
             st->reloading = 0;
             st->reloadTimer = 0.0f;
             st->reloadStage = 0;
@@ -389,7 +369,7 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
         }
     }
 
-    update_hud(base, pop, st, 1, mag, reserve, st->reloading);
+    update_hud(base, pop, st, 1, mag, -1, st->reloading);
     orig(win, dt, a2);
 }
 
@@ -459,7 +439,7 @@ static void do_update_reload(Ptr agent, Ptr itemKind, Ptr base){
 
 /* Hook 5: Wraps mbAgent::useAmmo (RVA 0x62d90, called at 0x4f997, 0x4fc8c, 0x4fe35).
    Suppresses native reserve-ammo deduction for the player's Personal Hunting Rifle so
-   only our atomic reload completion transfers rounds from reserve into the 6-round magazine. */
+   only a completed reload fills the six-round magazine. */
 static int do_use_ammo(Ptr agent, int amount, Ptr base){
     UseAmmoFn orig = FN(0x62d90, UseAmmoFn);
     if(!rifle_enabled(base) || !agent) return orig(agent, amount);
@@ -473,8 +453,20 @@ static int do_use_ammo(Ptr agent, int amount, Ptr base){
     return orig(agent, amount);
 }
 
-/* Single freestanding entry point with 5 opcodes (0=tick, 1=spawn, 2=damage_post, 3=update_reload, 4=use_ammo). */
+/* Return the real projectile kind, never an equipment slot. All other queries
+   go through getAmmoValues with the original six arguments untouched. */
+static int virtual_cartridge(Ptr agent, int slot, Ptr base){
+    if(!agent || !rifle_enabled(base)) return -1;
+    Ptr mission = P(base, 0x697e48);
+    if(!mission || agent != get_agent(mission, I(mission, 0xc0))) return -1;
+    if(slot != -1 && slot != I(agent, 0xa78)) return -1;
+    RifleState *st = (RifleState*)(base + RIFLE_STATE_RVA);
+    resolve_ids(base, st);
+    return is_wielding_rifle(agent, st->rifleItemNo) ? st->ammoItemNo : -1;
+}
+
 long long rifle(int op, U a1, U a2, U a3, U a4, U a5, U a6){
+    if(op == 5) return virtual_cartridge((Ptr)a1, (int)a2, (Ptr)a3);
     if(op == 0){
         union { U u; float f; } f1 = {a2}, f2 = {a3};
         do_tick((Ptr)a1, f1.f, f2.f, (Ptr)a4);
