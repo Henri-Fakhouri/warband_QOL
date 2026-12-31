@@ -2,11 +2,11 @@
 
 [Download the Windows installer](dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose from nine tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+Choose from ten tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
 
-Close Warband. Setup recognizes the previous ten-bit Tracker release and keeps your existing selections and shortcut. Choose Multi Hit and click **Apply changes** to upgrade. If Setup reports an unrecognized older copy, use that version’s installer to remove it first.
+Close Warband. Setup recognizes the previous Tracker and Multi Hit releases and keeps your existing selections and shortcut. Choose Knight Templar Equipment and click **Apply changes** to upgrade. If Setup reports an unrecognized older copy, use that version’s installer to remove it first.
 
 1. Keep the original `mb_warband_wse2_x64.exe` in the game folder. Setup requires that exact build and write access to the folder.
 2. Run `WarbandQoL-Setup.exe` on Windows x64 with .NET Framework 4.8. The installer is unsigned and runs offline. No SDK or Python is required.
@@ -15,9 +15,31 @@ Close Warband. Setup recognizes the previous ten-bit Tracker release and keeps y
 
 **Defaults** enables all six convenience features, buttons and hotkeys. **Cheat XP** and **Max Stats** are off by default. Both require buttons. Selecting either enables buttons and hiding buttons clears both cheats. Ctrl + drag works independently of both control options.
 
-Setup adds one file to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
+Setup adds one executable to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
-To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. Setup leaves save data alone. Settings and one previous selection live inside the executable. The Pendor options are independent of tracker presets and Previous settings.
+To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. Setup leaves save data alone. Settings and one previous selection live inside the executable. The earlier Pendor construction, dialogue and relations edits are independent of Tracker presets and Previous settings. Knight Templar Equipment participates in both.
+
+### Knight Templar Equipment
+
+This optional Pendor Enhanced cheat is off in **Defaults**. **Select all** includes it. Enable **Knight Templar Equipment**, click **Install** or **Apply changes**, then launch Pendor Enhanced with Tracker. Free **10 backpack slots** and select **Camp → Claim Knight Templar Equipment**. Equip the pieces manually. The claim is once per campaign, including if you give away, sell or discard the gear. There is no reclaim. No gold, faction, quest or automatic attribute changes are involved.
+
+| Piece | Base statistics | Requirement |
+| --- | --- | --- |
+| Great Helm | 120 head armor, 2.5 weight | Strength 30 |
+| Surcoat | 150 body and 100 leg armor, 8 weight | Strength 30 |
+| Gauntlets | 30 body armor, 0.5 weight | Strength 30 |
+| Chausses | 100 leg armor, 1 weight | Strength 30 |
+| Shield | 10,000 HP, 100 resistance, 120 speed, 2 weight | Strength 30 in Tracker |
+| Longsword | One or two hands, 150 cut, 120 pierce, 120 speed, 115 reach | Strength 30 |
+| Greatsword | Two hands, 200 cut, 150 pierce, 115 speed, 140 reach | Strength 30 |
+| Lance and Banner | Couchable, 150 pierce, 100 speed, 240 reach | Strength 30 |
+| Warhorse | 500 HP, 100 armor, 60 speed, 60 maneuver, 80 charge | Riding 8 |
+
+The banner is a second usable lance with a larger standard. It leaves the map banner and faction heraldry alone. One ivory and crimson design is supplied. The cloth pennants are rigid. Both swords use normal combat and work with the independent Multi Hit setting. Base damage is subject to Warband combat calculations.
+
+The installer generates four DDS textures and a BRF from verified local Pendor resources. The Camp entry affects all launchers of that module. Use **Tracker** for the shield's Strength check and the ordinary player-only equip restriction. Other executables can interpret the shield as requiring Shield 30. The items are unique, have zero abundance and no merchandise flag, and are outside the original item pools. Avoid selling or transferring them. Forced script assignments, mounting a riderless horse in a scene, cheat menus and other mods can bypass ordinary inventory restrictions.
+
+**Save compatibility matters even if you never claim the set.** Keep a copy of your campaign and supported module before enabling. Once enabled, clearing the checkbox or uninstalling hides the claim and **retains the ten item definitions, module load line and assets**. Existing gear stays in saves. Do not remove those files or switch a newer save back to an unextended module. For a full rollback, use a separate pre-install campaign and matching pre-install module backup. Keep later campaigns paired with the extended module. See [asset provenance](ASSETS.md) and [technical recovery notes](BUILD.md).
 
 ### Multi Hit — Hit multiple enemies per melee swing
 

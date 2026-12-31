@@ -6,17 +6,17 @@ using System.Security.Cryptography;
 using System.Reflection;
 using System.Linq;
 
-static class Package {
+static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c";
+    public const string OutputHash = "690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
     }
     const string LegacyHash="c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
-    public const int Defaults=495, All=2047, Tools=All & ~192;
+    public const int Defaults=495, All=4095, Tools=All & ~192;
     const int MaskOffset=7571968+0xf00, Checksum=416;
     public static bool Valid(int mask) {
         return mask>=0 && mask<=All && (mask&Package.Tools)!=0 &&
@@ -47,6 +47,10 @@ static class Package {
             if((previous==0 || Valid(previous)) && Valid(mask) && saved==BitConverter.ToUInt32(image,Checksum)){
                 Configure(image,All);
                 if(Hash(image)==OutputHash)return history ? previous : mask;
+                if(mask<=2047 && previous<=2047){
+                    Configure(image,2047);
+                    if(Hash(image)=="78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c")return history ? previous : mask;
+                }
                 if(mask<=1023 && previous<=1023){
                     Configure(image,1023);
                     if(Hash(image)==LegacyHash)return history ? previous : mask;
@@ -84,7 +88,8 @@ static class Package {
         byte[] image=Verify(folder);
         string dest=Path.Combine(folder,Output);
         int prior=Installed(dest);
-        if(prior==mask)return;
+        bool wasOn=prior>=0 && (prior&Templar)!=0, turnOn=(mask&Templar)!=0;
+        if(prior==mask){if(turnOn)SetOrder(folder,true);return;}
         // A verified template and the previous selection reproduce the prior game settings.
         Configure(image,mask,Math.Max(0,prior));
         string tmp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
@@ -94,11 +99,14 @@ static class Package {
                 made=true; f.Write(image,0,image.Length); f.Flush(true);
             }
             if (Installed(tmp)!=mask || Previous(tmp)!=Math.Max(0,prior)) throw new IOException("Written file verification failed.");
-            if(prior<0) File.Move(tmp,dest);
-            else {
-                if(Installed(dest)!=prior) throw new IOException("Installation changed. Reopen setup.");
-                File.Replace(tmp,dest,null);
-            }
+            if(turnOn || wasOn)SetOrder(folder,turnOn);
+            try {
+                if(prior<0) File.Move(tmp,dest);
+                else {
+                    if(Installed(dest)!=prior) throw new IOException("Installation changed. Reopen setup.");
+                    File.Replace(tmp,dest,null);
+                }
+            } catch { if(wasOn!=turnOn)SetOrder(folder,wasOn); throw; }
             made=false;
         } finally { if (made) File.Delete(tmp); }
     }
@@ -309,7 +317,7 @@ static class Package {
         if (!Ours(dest)) throw new IOException("No matching portable installation here. Nothing removed.");
         int supported, state=ModuleState(folder,out supported);
         if(state!=0)SetModule(folder,state,0);
-        try { File.Delete(dest); }
+        try { SetOrder(folder,false); File.Delete(dest); }
         catch { if(state!=0)SetModule(folder,0,state); throw; }
     }
     public static System.Diagnostics.ProcessStartInfo LaunchInfo(string folder,string module) {
@@ -358,7 +366,7 @@ class Setup : Form {
         status.Text=message;
         status.ForeColor=ok?Color.FromArgb(32,92,70):Color.FromArgb(148,52,32);
     }
-    CheckBox[] options=new CheckBox[11];
+    CheckBox[] options=new CheckBox[12];
     CheckBox build=new CheckBox();
     CheckBox love=new CheckBox();
     CheckBox personal=new CheckBox();
@@ -377,13 +385,14 @@ class Setup : Form {
     void UpdateChoices() {
         int mask=Mask();
         bool changed=SelectedMenus()!=menuState;
-        count.Text=(options.Take(6).Count(c=>c.Checked)+options.Skip(8).Count(c=>c.Checked))+" of 9 tracker tools";
+        count.Text=(options.Take(6).Count(c=>c.Checked)+options.Skip(8).Count(c=>c.Checked))+" of 10 tools";
         install.Enabled=ready && Package.Valid(mask) && (mask!=current || changed);
         play.Enabled=shortcut.Enabled=ready && mask==current && !changed;
         undo.Enabled=ready && previous>0;
         if(!ready)return;
         if((mask&Package.Tools)==0) Report("Select at least one feature to install.",false);
         else if(!Package.Valid(mask)) Report("Enable buttons or hotkeys for the selected actions.",false);
+        else if(((mask ^ Math.Max(current,0))&Package.Templar)!=0) Report("Templar cheat: disabling or uninstalling hides the claim. Save-compatible assets and items stay registered.",true);
         else if(changed) Report("Setup will back up each affected Pendor file before applying changes.",true);
         else if(current==mask) Report("Installed. Choose Play or add an optional desktop shortcut.",true);
         else Report("Tracker options apply to all modules launched with this copy.",true);
@@ -456,7 +465,7 @@ class Setup : Form {
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
         BackColor=Color.FromArgb(249,247,241);
-        ClientSize=new Size(694,707);
+        ClientSize=new Size(694,738);
         AutoScroll=true;
         Place(new Label(),"Warband QoL",24,14,340,42).Font=new Font("Georgia",21,FontStyle.Bold);
         Place(new Label(),"Warband 1.174   /   WSE2 x64 1.1.5.9",392,25,280,25).TextAlign=ContentAlignment.TopRight;
@@ -503,13 +512,16 @@ class Setup : Form {
         love.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         build.Name="oneDay";
         build.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
-        Place(status,"",26,563,642,39);
-        Place(install,"Install",26,602,168,42);
-        Place(play,"Play",204,602,131,42);
+        Choice(11,"Knight Templar Equipment \u2014 Exclusive overpowered armour, weapons and warhorse",26,561);
+        options[11].Width=644;
+        options[11].Font=new Font("Segoe UI",9);
+        Place(status,"",26,594,642,39);
+        Place(install,"Install",26,633,168,42);
+        Place(play,"Play",204,633,131,42);
         install.BackColor=Color.FromArgb(33,74,63); install.ForeColor=Color.White; install.FlatStyle=FlatStyle.Flat;
-        Place(shortcut,"Add shortcut",345,602,168,42);
-        Place(remove,"Uninstall",523,602,145,42);
-        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Saved relations persist after removal.",26,654,642,46).Font=new Font("Segoe UI",9);
+        Place(shortcut,"Add shortcut",345,633,168,42);
+        Place(remove,"Uninstall",523,633,145,42);
+        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Saved relations persist after removal.",26,685,642,46).Font=new Font("Segoe UI",9);
         SelectMask(Package.Defaults);
         browse.Click+=delegate {using(var dialog=new FolderBrowserDialog()){
             dialog.ShowNewFolderButton=false;
@@ -539,7 +551,7 @@ class Setup : Form {
         };
         shortcut.Click+=delegate {try{AddLink();}catch(Exception e){Report(e.Message,false);} };
         remove.Click+=delegate {
-            if(MessageBox.Show("Remove "+Package.Output+" and revert recognized Pendor edits?\nDelete its desktop shortcuts manually.","Uninstall tracker copy",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            if(MessageBox.Show("Remove "+Package.Output+" and revert recognized Pendor edits?\nTemplar definitions and assets stay for saved games.\nDelete its desktop shortcuts manually.","Uninstall tracker copy",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
             try{Package.Remove(path);RefreshFolder();Report("Tracker executable removed. You can delete its desktop shortcuts.",true);}catch(Exception e){Report(e.Message,false);}
         };
         string[] candidates={Application.StartupPath,Environment.CurrentDirectory,@"C:\Games\Mount and Blade - Warband",

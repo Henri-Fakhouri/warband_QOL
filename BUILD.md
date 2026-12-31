@@ -6,14 +6,14 @@ Keep the installer, its checksum and this source tree. No original game executab
 
 - Windows x64, .NET Framework 4.8 with the Framework64 v4 compiler and Windows PowerShell.
 - Python x64 with the dependencies in requirements.txt, including Zig 0.13.0 for the native sweep handler.
-- A local stock WSE2 x64 1.1.5.9 executable for Warband 1.174.
+- A local stock WSE2 x64 1.1.5.9 executable for Warband 1.174 and the supported Pendor Enhanced files for compiling the local import recipe.
 
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Tracker template with all options on | `78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c` |
+| Tracker template with all options on | `690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f` |
 
-A fresh default installation (all three cheats off) has SHA-256 1b7f089158563aa5bdab839c73a5ec8a87aefc1af1418be19d977af1c1da1379. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on companion sheets. Bit 10 (0x04 at RVA 0x859f02) enables Multi Hit. The all-on mask is 2047, Defaults stays 495. Legacy masks and history must fit ten bits and normalize to the previous c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee template. A settings change upgrades that copy atomically. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
+A fresh default installation (optional cheats off) has SHA-256 debf0008d1dc333c979d47cbead7f613642ae6c7398b1f4fca66bdcaf68dcfef. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on companion sheets. Bit 10 (0x04 at RVA 0x859f02) enables Multi Hit. Bit 11 (0x08 at RVA 0x859f02) manages Templar acquisition. The all-on mask is 4095, Defaults stays 495. The previous Multi Hit template (78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c) accepts eleven bits. Older masks and history must fit ten bits and normalize to the previous c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee template. A settings change upgrades that copy atomically. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 
@@ -25,12 +25,14 @@ $python = Join-Path $root '.venv\Scripts\python.exe'
 & $python -m pip install -r requirements.txt
 & $python installer\package.py $game
 & $python installer\smoke_test.py $game
+& $python installer\templar_test.py $game
 & .\installer\test_form.ps1 -Game $game
 Push-Location $game
 try {
     & $python "$root\engine\personal2\test.py"
     & $python "$root\engine\personal2\party_test.py"
     & $python "$root\engine\personal2\multihit_test.py"
+    & $python "$root\engine\personal2\templar_test.py"
     & $python "$root\engine\personal2\button_test.py"
     & $python "$root\engine\personal2\sweep_test.py"
     & $python "$root\engine\personal2\tracker_test.py"
@@ -38,7 +40,7 @@ try {
 } finally { Pop-Location }
 ```
 
-The build produces a local, ignored game executable under engine/personal2. The package step embeds only changed runs and the new extension sections into the installer. Installer builds can differ in compiler metadata. Check the game output against the hash above. Use the original release checksum when verifying the downloaded installer.
+The build produces a local, ignored game executable under engine/personal2. The package step embeds changed runs, extension sections and a Templar import recipe into the installer. Installer builds can differ in compiler metadata. Check the game output against the hash above. Use the original release checksum when verifying the downloaded installer.
 
 For unattended use, pass `--verify`, `--install` or `--uninstall` followed by the quoted game folder. CLI operations do not create shortcuts. Install uses the defaults on a fresh copy and preserves existing choices. Use the graphical installer to change selections. Exit codes are 0 for success, 1 for failure and 2 for invalid usage.
 
@@ -84,3 +86,21 @@ The [TrueLoot and CutEveryone description](https://www.nexusmods.com/mbwarband/m
 The Unicorn test checks dispatcher entries, unchanged original code outside the two comparisons relative to a build without these hooks, mode and identity guards, synthetic mission and agent replacement, direction and mount values, native hit recording, duplicate skips, high IDs, reset and blow arguments. It supplies contacts after collision detection and skips deliverBlow. It cannot prove live damage, animation, weapon trajectories or outcomes.
 
 Use the README battle check with each weapon family. Repeat in a field battle, siege, lair, village, town, tournament and arena. Check reinforcements, retreat and re-entry, mission restart, incapacitation, any control transfer, mounting and dismounting. Compare armor, shield and weapon blocks, crush-through, walls, stagger, blood, sounds, kill credit, XP and proficiency against the disabled build. These live cases remain untested. Pendor's installed variables include death camera state, which alone does not establish a playable replacement.
+
+## Templar registration and recovery
+
+The item file must normalize to SHA-256 c447d0bbdbac93608466651319df8849c1cde9fef8b45bea2248121f28ca8573 and module.ini to 4ff7ce4f8fec9cb35f18692a52aac0ce77b2b5859c5743cd9b9866f45081ce0b. The stock two-line camp block is checked independently of existing menu edits. Installer/templar.py builds a recipe of hash-checked local byte ranges, new names, item rows and original pennant geometry. Order.cs and Heraldry.cs reconstruct resources offline. Existing nonmatching output files are refused. Individual file replacements are atomic with timestamped .qol-*.bak backups. Assets precede registration, then the menu is published last. A failed operation may leave inert resources or an already registered compatibility tail. Retry with matching files. Never restore only the original items file on an extended campaign.
+
+The 1,651 original item rows, including itm_items_end at 1650, retain their order. The new IDs are 1651 through 1660. The installed mbGame::loadItemKinds at RVA 0xfa810 rejects a saved item count above the loaded count and consumes the saved number of slot vectors. This is why removal retains registration. No troop, party, quest, script, faction or save file is patched. [Warband save format background](https://mbmodwiki.github.io/Savegame) describes an older engine. The local binary and a campaign copy were checked directly.
+
+Two mutually exclusive Camp choices use native free capacity (2167), inventory and equipment checks (150, 151) and a one-time marker in item 1651 slot 799. The claim executes ten troop_add_item operations on trp_player and writes 314159 to the slot. The alternate choice explains the space requirement. Only one check is performed before the batch. The module does not support recovery after a deliberately discarded item.
+
+The version 3 compiled file stores decimal fields. WSE2 mbItemKind::readStream (0x141500) reads HP, difficulty and armor into 32-bit fields at +0x6e0, +0x6e4 and +0x6f0..+0x6f8. These are signed integer storage limits, not guarantees about practical gameplay maxima. Damage getters at 0x141be0 and 0x141c00 read 8 magnitude bits (0 to 255) and two type bits. Piercing adds 256. The remaining selected scalar ratings fit even an unsigned byte. No patch expands any stat. Native skill requirements and item categories are described in the [module system guide](https://mbmodwiki.github.io/Official_Module_System_Documentation%3A_Part_05).
+
+Two verified comparisons apply only in single-player, to the appended range with the itm_qolt_ prefix. The mbTroop::canEquipItem entry at 0x28ba70 denies other troop IDs and lets trp_player use the native checks. mbItemKind::getRequirement at 0x141ab3 routes item 1655 to the normal melee requirement path at 0x141a08 instead of testing Shield skill. No blocking flag is changed. The hooks use g_itemKinds at 0x697e30, count 0x697e74, stride 0x770, ID buffer +0x98 and troop ID buffer/length +0xe8/+0xf4. These checks stay active for existing gear after the Camp option is disabled. A stock executable does not contain them.
+
+### Validation
+
+The packaging test checks actual installation, integrity refusal, reconfiguration, history, retained resources, original item bytes, menu operands, material references, all 44 mesh records, vertex and face bounds and DDS mip sizes. Unicorn tests cover equip branches using synthetic objects. The live test used a separate module and copied day 82 campaign on the pinned WSE2 build. Camp granted ten items. The new autosave contained 1,661 slot vectors with the claim marker in the first appended vector. Inventory rendered the equipment, showed the combined 120/180/200 armor totals, 10,000 HP shield, 500 HP horse and versatile 150c/120p sword. The final pennant angle was adjusted after that test and checked offline. Live reload of the extended save, insufficient-space UI, mounted combat, first-person view, AI bypasses, all LODs, animation clipping and blocking in battle remain unverified.
+
+For follow-up testing, use disposable saves. Try nine and ten free slots, reopen Camp after claiming, save and reload, test a qualified companion, then check a mounted pass, dismount, running, a shield block, couching and sword swings in both camera modes. Disable acquisition and reload with all equipment intact. Never test a downgrade on the only copy of a campaign.

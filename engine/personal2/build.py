@@ -31,6 +31,8 @@ def build():
  extra=sweep(pe,data)
  from features.companion import install as companion
  extra=companion(pe,data,extra)
+ from features.templar import install as protect
+ extra+=protect(pe,data,entry+8192+len(extra))
  require(len(extra)<=4096)
  from features.ctrl_sweep import compile_native,assemble as native
  offset,body=compile_native('track')
