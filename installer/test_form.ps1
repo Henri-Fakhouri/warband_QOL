@@ -21,9 +21,14 @@ $choices[4].Checked=$true
 $choices[9].Checked=$true
 $choices[6].Checked=$false
 if($choices[9].Checked){throw "Max Stats needs buttons"}
-if($choices[4].Checked){throw 'XP still on with hidden buttons'}
+if(!$choices[4].Checked){throw 'F7 combination requires no buttons'}
+$choices[1].Checked=$false
+if($choices[4].Checked){throw 'XP has neither a button nor F7'}
+$choices[1].Checked=$true
+$choices[7].Checked=$false
 $choices[4].Checked=$true
-if(!$choices[6].Checked){throw 'XP needs buttons'}
+if(!$choices[6].Checked){throw 'XP needs buttons without F7'}
+$choices[7].Checked=$true
 $pack=$asm.GetType('Package')
 $choices[4].Checked=$false
 $start=$form.Controls | Where-Object {$_.Text -eq 'Install'}

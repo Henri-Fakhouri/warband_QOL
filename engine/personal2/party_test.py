@@ -70,6 +70,7 @@ put(game+0x13dd0,0x19f000,8)
 put(0x19f000,party,8)
 put(game+0x418,0)
 put(troops+0x128,16)
+put(troops+3*0xa28+0x128,0) # the loot fixture used this promotion target as a hero
 for t in (1,2,7):
  put(troops+t*0xa28+0x138,3)
 put(troops+2*0xa28+0x13c,4)
@@ -125,6 +126,22 @@ a,b,g=run(68,4,L,S)
 assert count(a,6)==5 and b==S[:2]
 for k in (67,68):assert run(k,4,L,S,(9,0))==(L,S,1000)
 print('battle transfers and capacity passed')
+# Execute both native experience functions. Supply deterministic responses to
+# game_get_upgrade_xp instead of loading campaign scripts in the emulator.
+thresholds={1:210,2:417,7:210,8:10001,3:210}
+def xp_script():
+ assert reg(UC_X86_REG_EDX)==43
+ put(base+0x6dcc00,thresholds[reg(UC_X86_REG_R8D)])
+ return 1
+stub(0x10d480,xp_script)
+# No row is ready at the start. Only the original tier receives XP.
+put(troops+3*0xa28+0x138,5)
+fresh=[row(0),row(1,8),row(2,7,p=1),row(5,2)]
+a,b,g=run(65,0,fresh,S)
+assert count(a,3)==8 and count(a,5)==2 and g==920 and b==S and row(2,7,p=1) in a,(a,g)
+a,b,g=run(65,0,a,S,money=g)
+assert count(a,3)==0 and count(a,5)==10 and g==840,(a,g)
+put(troops+3*0xa28+0x138,0)
 a,b,g=run(65,0,L,S,money=25)
 assert count(a,1)==6 and count(a,3)==2 and g==5,(a,g)
 a,b,g=run(65,0,[row(0),row(2,60,x=60),row(7,5,x=2)],[])
@@ -136,15 +153,23 @@ for off in (0x138,0x13c):put(troops+8*0xa28+off,3+(off==0x13c))
 a,b,g=run(65,0,[row(0),row(8,4,x=4)],[])
 assert count(a,4)==4 and g==960
 a,b,g=run(65,0,[row(0),row(1,1,x=1),row(2,7,x=3)],[])
-assert count(a,1)==0 and count(a,2)==4 and g==960
+assert count(a,1)==0 and count(a,2)==0 and g==920
 a,b,g=run(65,0,L,S,money=0)
-assert a==L and b==S and g==0
+assert a==[row(0),row(1,8,x=8)] and b==S and g==0
 for k in (67,68):
  cat=int(k==68)
  a,b,g=run(k,4,[row(0)],[row(7,p=cat),row(5,150,p=cat)],(200,200))
  assert count(a,5)==150 and count(b,7)==1 and count(a,7)==0
 for k in (65,67,68):
  assert run(k,0 if k==65 else 4,[row(0)],[])==([row(0)],[],1000)
-print('disabled branch, mixed upgrades, no funds, 150-unit transfers and empty lists passed')
+# A held key, either missing feature, or an absent keyboard gate does nothing.
+for mask in (0x82, 0x90, 0x52, 0xef):
+ put(base+0x859f00,mask,1)
+ assert run(65,0,L,S)==(L,S,1000)
+put(base+0x859f00,0x92,1)
+a,b,g=run(65,0,[row(0),row(1,10)],[],money=35)
+assert count(a,3)==3 and row(1,7,x=7) in a and g==5,(a,g)
+put(base+0x859f00,255,1)
+print('PASS: F7 one XP pass, next tier on second press, gold limits, hotkey gates and battle transfers')
 
 

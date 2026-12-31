@@ -24,6 +24,8 @@ def party(reg,fail='finish'):
  add rdi,[rcx+rdx*8]
  """
 def source(entry):
+ # Mode 5 is F7. It runs mode 4 (XP) once, then becomes mode 1
+ # before re-entering the promotion loop so new tiers never get fresh XP.
  # Keys use rglInputManager::keyClicked; avoid native Ctrl/Shift batch overrides.
  return f"""
  mov qword ptr [rsp+0x48],0
@@ -84,13 +86,15 @@ def source(entry):
  jne battle
  cmp dword ptr [rsi+0x61c8],1
  jne normal
- test byte ptr [rbx+0x859f00],2
- jz normal
+ movzx eax,byte ptr [rbx+0x859f00]
+ and eax,0x12
+ cmp eax,0x12
+ jne normal
  mov edx,65
  call 0x306f70
  test al,al
  jz normal
- mov byte ptr [rsp+0x48],1
+ mov byte ptr [rsp+0x48],5
  jmp begin
  battle:
  cmp dword ptr [rsi+8],4
@@ -125,7 +129,7 @@ def source(entry):
  {party('dword ptr [r12+0x418]')}
 
  cmp byte ptr [rsp+0x48],4
- jne standard
+ jb standard
  cmp dword ptr [rsi+8],0
  jne finish
  xor r13d,r13d
@@ -174,7 +178,10 @@ def source(entry):
  mov rcx,rsi
  xor edx,edx
  call 0x1a65a0
- jmp finish
+ cmp byte ptr [rsp+0x48],5
+ jne finish
+ mov byte ptr [rsp+0x48],1
+ jmp reload
  standard:
  cmp byte ptr [rsp+0x48],1
  jne incoming

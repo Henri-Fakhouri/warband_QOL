@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "831005d9efdbbf98c169b07e3532859883c43caac84b1de3e4f5744af6dee59a";
+    public const string OutputHash = "f8a57156c7d7a0e56185743918ab9fc5d0f3001a62880a3721f2f63f2b37b582";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string LegacyCampaignHash = "831005d9efdbbf98c169b07e3532859883c43caac84b1de3e4f5744af6dee59a";
     const string Legacy14Hash = "2665853bb94351fe66739cd52c672af61b15068d629288b17554415372f222a2";
     const string LegacyHash = "c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
     const string Legacy11Hash = "78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c";
@@ -27,7 +28,9 @@ static partial class Package {
 
     public static bool Valid(int mask) {
         return mask >= 0 && mask <= All && (mask & Package.Tools) != 0 &&
-            ((mask & 528) == 0 || (mask & 64) != 0) && ((mask & 15) == 0 || (mask & 192) != 0);
+            ((mask & 512) == 0 || (mask & 64) != 0) &&
+            ((mask & 16) == 0 || (mask & 64) != 0 || (mask & 130) == 130) &&
+            ((mask & 15) == 0 || (mask & 192) != 0);
     }
 
     static void Configure(byte[] image, int mask, int previous = 0) {
@@ -60,7 +63,8 @@ static partial class Package {
             if ((previous == 0 || Valid(previous)) && Valid(mask) && saved == BitConverter.ToUInt32(image, Checksum)) {
                 if (len == CurrentSize) {
                     Configure(image, All);
-                    if (Hash(image) == OutputHash) return history ? previous : mask;
+                    string hash = Hash(image);
+                    if (hash == OutputHash || hash == LegacyCampaignHash) return history ? previous : mask;
                     if (mask <= 16383 && previous <= 16383) {
                         Configure(image, 16383);
                         if (Hash(image) == Legacy14Hash) return history ? previous : mask;
@@ -151,14 +155,15 @@ static partial class Package {
         }
 
         // A verified template and the previous selection reproduce the prior game settings.
-        Configure(image, mask, Math.Max(0, prior));
+        int history = prior == mask ? Previous(dest) : Math.Max(0, prior);
+        Configure(image, mask, history);
         string tmp = dest + "." + Guid.NewGuid().ToString("N") + ".tmp";
         bool made = false;
         try {
             using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 made = true; f.Write(image, 0, image.Length); f.Flush(true);
             }
-            if (Installed(tmp) != mask || Previous(tmp) != Math.Max(0, prior))
+            if (Installed(tmp) != mask || Previous(tmp) != history)
                 throw new IOException("Written file verification failed.");
 
             // Apply module assets in canonical order: Templar (1651..1660) -> Rifle (1661..1662) -> Spartan sound -> QolMenu
@@ -521,8 +526,12 @@ class Setup : Form {
         c.Name = "option" + i;
         c.CheckedChanged += delegate {
             if (loading) return;
-            if ((i == 4 || i == 9) && c.Checked) options[6].Checked = true;
-            if (i == 6 && !c.Checked) { options[4].Checked = false; options[9].Checked = false; }
+            bool combo = options[1].Checked && options[7].Checked;
+            if (c.Checked && (i == 9 || (i == 4 && !combo))) options[6].Checked = true;
+            if (!options[6].Checked) {
+                if (!combo) options[4].Checked = false;
+                options[9].Checked = false;
+            }
             UpdateChoices();
         };
     }
@@ -604,14 +613,14 @@ class Setup : Form {
         var note = Place(new Label(), "Inventory left panel discards items on exit.", 27, 318, 315, 24);
         note.Font = new Font("Segoe UI", 9);
         Heading("Party management", 362, 203);
-        Choice(1, "Upgrade All   /   F7", 362, 229);
+        Choice(1, "Upgrade All", 362, 229);
         Choice(2, "Recruit All rescued troops   /   F9", 362, 259);
         Choice(3, "Capture All prisoners   /   F10", 362, 289);
         Heading("Controls", 26, 347);
         Choice(6, "Show in-game buttons", 26, 372);
         Choice(7, "Enable F5 to F10 hotkeys", 26, 402);
         Heading("Cheats", 362, 347);
-        Choice(4, "Cheat XP   /   button only", 362, 372);
+        Choice(4, "Cheat XP   /   F7 with Upgrade All", 362, 372);
         Choice(9, "Max Stats   /   companions only", 362, 402);
         Place(new Label(), "XP and Max Stats need buttons and persist.", 363, 432, 315, 23).Font = new Font("Segoe UI", 9);
         Choice(10, "Multi Hit \u2014 Hit multiple enemies per melee swing", 26, 454);

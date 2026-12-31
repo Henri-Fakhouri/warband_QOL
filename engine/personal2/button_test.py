@@ -65,14 +65,6 @@ assert not created
 assert go(0)==go(0)==(L,S,1000)
 assert len(created)==2
 
-# Execute both native experience functions. Supply deterministic responses to
-# game_get_upgrade_xp instead of loading campaign scripts in the emulator.
-thresholds={1:210,2:417,8:10001}
-def xp_script():
- assert reg(UC_X86_REG_EDX)==43
- put(base+0x6dcc00,thresholds[reg(UC_X86_REG_R8D)])
- return 1
-stub(0x10d480,xp_script)
 put(troops+9*0xa28+0x128,16)
 put(troops+9*0xa28+0x138,3)
 put(troops+9*0xa28+0x184,800)
@@ -163,5 +155,5 @@ for disabled in (1,2,4,8,16,64,128):
    assert bool(get(state+8*i,8))==(disabled not in (1<<i,64))
    if i!=4:
     result=run({1:65,2:67,3:68}[i],mode,L,S)
-    assert (result==(L,S,1000))==(disabled in (1<<i,128)),(disabled,i)
+    assert (result==(L,S,1000))==(disabled in (1<<i,128) or (i==1 and disabled==16)),(disabled,i)
 print('PASS: independent button, feature and keyboard gates')

@@ -13,7 +13,7 @@ Close Warband. Setup recognizes the previous Tracker, Multi Hit, Templar, Sparta
 3. Choose the game folder and launch module. Check the features you want and click **Install**.
 4. Choose **Play** to start the selected module and close setup. **Add shortcut** is optional. It creates a desktop shortcut for the selected module.
 
-**Defaults** enables all six convenience features, buttons and hotkeys. **Cheat XP** and **Max Stats** are off by default. Both require buttons. Selecting either enables buttons and hiding buttons clears both cheats. Ctrl + drag works independently of both control options.
+**Defaults** enables all six convenience features, buttons and hotkeys. **Cheat XP** and **Max Stats** are off by default. Max Stats requires buttons. Cheat XP also works with buttons hidden when Upgrade All and hotkeys are enabled. Ctrl + drag works independently of both control options.
 
 Setup adds one executable to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
@@ -149,11 +149,14 @@ Between frames the handler traces a straight line. At low frame rates a sharp tu
 
 | Screen | Button | Key | Effect |
 | --- | --- | --- | --- |
-| Party | Upgrade All | F7 | Spends available gold immediately. Randomly chooses between enabled promotion paths for each soldier. |
+| Party | Cheat XP + Upgrade All | F7 | Grants one round of XP, then buys available promotions. Requires both options and hotkeys. |
+| Party | Upgrade All | Click only | Spends available gold immediately. Randomly chooses between enabled promotion paths for each soldier. |
 | Loot | Loot All | F8 | Moves loot into free backpack slots, including off-screen items. |
 | Battle results | Recruit All | F9 | Recruits rescued regular soldiers up to party capacity. |
 | Battle results | Capture All | F10 | Takes regular prisoners up to prisoner capacity. |
 | Party | Cheat XP | Click only | Makes eligible regular soldiers ready for one promotion. Upgrading still costs gold. |
+
+**F7** runs the two actions once per press. Unspent readiness remains if you run out of gold. Press again to train the next tier. Neither action has a separate hotkey.
 
 Release Ctrl, Shift and the mouse buttons before using hotkeys. Leave heroes and companions to manual management. Loot All checks loot mode, menu and source. It supports the Pendor battle pool, slaughtered cattle, village raids, supplies and rewards, bandit lairs and the Noldor castle reward. Trade, chest and equipment screens are excluded.
 
