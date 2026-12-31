@@ -304,7 +304,24 @@ def test_unicorn_native():
     assert call_dmg(attacker=1, victim=0, weapon_kind=1) == 42.0     # NPC + rifle -> unchanged
     assert call_dmg(attacker=0, victim=2, weapon_kind=1) == 42.0     # player + rifle + ally -> unchanged
 
-    print('PASS: Unicorn native rifle tests (firing, 6-round mag, partial/empty reload, interruption, HUD, instant-kill guards)')
+    # 9. mbItemKind::getRequirement (0x1419d0) on musket (type 17) returns Strength (0) even if rgl_config has -1
+    mu.mem_write(BASE + 0x690270, struct.pack('<i', -1))
+    mu.mem_write(BASE + 0x69026c, struct.pack('<i', -1))
+    mu.mem_write(ITEMS + 1 * 0x770 + 0x6c0, bytes([17]))  # itp_type_musket
+    out_attr, out_skill = DMG_OUT + 0x20, DMG_OUT + 0x24
+    mu.mem_write(out_attr, struct.pack('<i', -99))
+    mu.mem_write(out_skill, struct.pack('<i', -99))
+    sp = STACK + 0x10000
+    mu.mem_write(sp, struct.pack('<Q', RET_TRAP))
+    mu.reg_write(x86.UC_X86_REG_RSP, sp)
+    mu.reg_write(x86.UC_X86_REG_RCX, ITEMS + 1 * 0x770)
+    mu.reg_write(x86.UC_X86_REG_RDX, out_attr)
+    mu.reg_write(x86.UC_X86_REG_R8, out_skill)
+    mu.emu_start(BASE + 0x1419d0, RET_TRAP)
+    assert struct.unpack('<i', mu.mem_read(out_attr, 4))[0] == 0
+    assert struct.unpack('<i', mu.mem_read(out_skill, 4))[0] == -1
+
+    print('PASS: Unicorn native rifle tests (firing, 6-round mag, partial/empty reload, interruption, HUD, instant-kill guards, STR requirement)')
 
 
 def test_module_patcher():

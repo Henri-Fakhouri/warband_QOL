@@ -134,12 +134,14 @@ def install(pe, data):
             raise RuntimeError(f'Rifle hook site mismatch at {hex(site)}')
         data[pos:pos + 5] = assemble(f'call {dest}', site)
 
-    # Set rglConfig::ItemRequirement::iAttributeMusket (RVA 0x690270) from -1 to 0 (ca_strength)
-    # so muskets with difficulty(30) properly display and enforce 'Requires Strength: 30'.
-    attr_off = pe.get_offset_from_rva(0x690270)
-    if data[attr_off:attr_off + 4] != b'\xff\xff\xff\xff':
-        raise RuntimeError('Unexpected iAttributeMusket value at 0x690270')
-    data[attr_off:attr_off + 4] = b'\x00\x00\x00\x00'
+    # Patch mbItemKind::getRequirement musket case (RVA 0x141a67..0x141a76) directly so
+    # out_attribute = 0 (ca_strength) and out_skill = -1 regardless of rgl_config.ini values.
+    req_off = pe.get_offset_from_rva(0x141a67)
+    orig_req = bytes.fromhex('8b0503e854004189018b05f6e75400418900c3')
+    if bytes(data[req_off:req_off + len(orig_req)]) != orig_req:
+        raise RuntimeError('Unexpected mbItemKind::getRequirement musket bytes at 0x141a67')
+    new_req = bytes.fromhex('b80000000090418901b8ffffffff90418900c3')
+    data[req_off:req_off + len(new_req)] = new_req
 
     header = (
         asm_tick.ljust(64, b'\x90')

@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / 'engine' / 'personal2'
 ASSETS = ROOT / 'assets' / 'personal_rifle'
 DIST = ROOT / 'dist'
-EXPECTED_OUT_HASH = '9bd1e41bbcb6c0f540f801d5dc971ef9659d89ed56be67d0e81c7ed1a2d2132c'
+EXPECTED_OUT_HASH = '0088ba5b84268b51bb4ffa501d833e9c76fa155d08193d22ae2638ce05f186ad'
 
 
 def delta(original, result):
