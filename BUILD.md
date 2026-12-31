@@ -11,9 +11,9 @@ Keep the installer, its checksum and this source tree. No original game executab
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Tracker template with all options on | `690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f` |
+| Tracker template with all options on | `ed20a51e1406268790458dbc3026faa4ba0afe989b3e9e03d9244719348b7790` |
 
-A fresh default installation (optional cheats off) has SHA-256 debf0008d1dc333c979d47cbead7f613642ae6c7398b1f4fca66bdcaf68dcfef. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on companion sheets. Bit 10 (0x04 at RVA 0x859f02) enables Multi Hit. Bit 11 (0x08 at RVA 0x859f02) manages Templar acquisition. The all-on mask is 4095, Defaults stays 495. The previous Multi Hit template (78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c) accepts eleven bits. Older masks and history must fit ten bits and normalize to the previous c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee template. A settings change upgrades that copy atomically. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
+A fresh default installation (optional cheats off) has SHA-256 8b8781b586a8582ec156783afbdbc78260a6b169fa5735f3918c9482db9d1828. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on companion sheets. Bit 10 (0x04 at RVA 0x859f02) enables Multi Hit. Bit 11 (0x08 at RVA 0x859f02) manages Templar acquisition. Bit 12 (0x10 at RVA 0x859f02) enables Spartan Kick. The all-on mask is 8191, Defaults stays 495. The previous Templar template (690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f, 7,588,352 bytes) accepts twelve bits, the earlier Multi Hit template (78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c) accepts eleven bits, and older ten-bit installs normalize to c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee. A settings change upgrades any recognized copy atomically. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 
@@ -37,6 +37,7 @@ try {
     & $python "$root\engine\personal2\sweep_test.py"
     & $python "$root\engine\personal2\tracker_test.py"
     & $python "$root\engine\personal2\companion_test.py"
+    & $python "$root\engine\personal2\spartan_kick_test.py"
 } finally { Pop-Location }
 ```
 
@@ -104,3 +105,25 @@ Two verified comparisons apply only in single-player, to the appended range with
 The packaging test checks actual installation, integrity refusal, reconfiguration, history, retained resources, original item bytes, menu operands, material references, all 44 mesh records, vertex and face bounds and DDS mip sizes. Unicorn tests cover equip branches using synthetic objects. The live test used a separate module and copied day 82 campaign on the pinned WSE2 build. Camp granted ten items. The new autosave contained 1,661 slot vectors with the claim marker in the first appended vector. Inventory rendered the equipment, showed the combined 120/180/200 armor totals, 10,000 HP shield, 500 HP horse and versatile 150c/120p sword. The final pennant angle was adjusted after that test and checked offline. Live reload of the extended save, insufficient-space UI, mounted combat, first-person view, AI bypasses, all LODs, animation clipping and blocking in battle remain unverified.
 
 For follow-up testing, use disposable saves. Try nine and ten free slots, reopen Camp after claiming, save and reload, test a qualified companion, then check a mounted pass, dismount, running, a shield block, couching and sword swings in both camera modes. Disable acquisition and reload with all equipment intact. Never test a downgrade on the only copy of a campaign.
+
+## Spartan Kick architecture & verification
+
+`engine/personal2/features/spartan_kick.c` is compiled by Zig (`-target x86_64-windows-gnu -Oz -ffreestanding`) into an 8 KB slot appended to `.qcode` (`0x85e000..0x85ffff`, expanding `.qcode` to `20,480` bytes and the patched executable to `7,596,544` bytes). Transient per-mission state lives in `.qstate` at `0x85ac00` and is unconditionally zeroed on `mbTacticalWindow::open`.
+
+All five hooks replace verified 5-byte `call rel32` sites in WSE2 x64 1.1.5.9:
+
+| Call site RVA | Original callee | Purpose |
+| --- | --- | --- |
+| `0x4a589` | `0x583e0` (`mbAgent::kick`) | Shortens player kick cooldown at `[agent+0x9360]` to `now + 50,000` ticks (0.5 s at 100,000 ticks/s) without touching jump cooldown writes (`0x4a1cf`, `0x4a405`); arms monotonic kick sequence. |
+| `0x2c665` | `0x5df70` (`mbAgent::getActionSpeed`) | Multiplies player kick actions `20..25` on channel 0 by `2.5×` (within native `[0.1, 10.0]` clamp); leaves AI and non-kick actions untouched. |
+| `0x2afec` | `0x4cb10` (`mbAgent::updateKicking`) | Runs Spartan Kick impact for the dismounted player in single-player; delegates all other agents/modes to stock `0x4cb10`. |
+| `0x2b117` | `0x51c50` (`mbAgent::updateDynamics`) | Low-FPS overlap guard (`[prev_prog, prog]` vs `[0.5, 0.7)`), post-`updateBlow` knockdown/stagger enforcement (`440/441`, `425`, `394`), bounded velocity-based knockback through native `rglCharacterController::integrateMotion` (`0x529e6`), wall-stop detection, and collision-based secondary crowd control (max 3 unique hostiles, zero damage/shield-break/recursion). |
+| `0x252e9b` | `0x38fc80` (`rglWindowManager::clear`) | Resets all transient Spartan Kick state on mission open before delegating to stock `0x38fc80`. |
+
+- **Native engine helpers called:** `mbAgent::setAction` (`0x2c2c0`, channel first), `mbAgent::aiIsBlockingWithShield` (`0x43640`), `mbAgent::damageShield` (`0x5bf50`), `mbMission::getObstructingObject` (`0x170090`), `mbMission::getAgentRelation` (`0x170520`, `-1` = hostile, `1` = ally), `mbMission::deliverBlow` (`0x170c80`), `mbAgent::playSound` (`0x57730`), and `mbMission::burstParticleSystem` (`0x17a110`).
+- **Audio registration:** `installer/Spartan.cs` embeds the deterministic CC0 WAV generated by `engine/personal2/spartan_kick_assets.py` (`assets/spartan_kick/Sounds/qol_spartan_kick.wav`) and reversibly appends `qol_spartan_kick.wav 3232` / `snd_qol_spartan_kick 3232 1 <idx> 0 ` at the tail of `Modules/Pendor Enhanced/sounds.txt` (with `.qol-*.bak` backup). On modules without that entry, the engine automatically falls back to `snd_man_hit_blunt_strong` / `snd_blunt_hit`.
+- **Camera shake omission:** `mbTacticalWindow::updateCamera` (`0x264730`) integrates mouse/look camera transforms directly into `[rcx+0x360]`. Rather than risking subtle aim drift or first-person camera jitter without live interactive calibration, camera shake is intentionally omitted.
+
+### Validation limits
+
+`engine/personal2/spartan_kick_test.py` executes the compiled machine code in Unicorn at a non-preferred ASLR base (`0x180000000`) and verifies binary isolation, WAV asset integrity, feature/SP/AI/mount guards, 2.5× speed & 0.5 s cooldown, 1.8 m forward geometry + wall/ally blocking, 15 FPS window overlap, STR 5..99 scaling, directional shield break + single body blow, post-`updateBlow` knockdown vs lethal death preservation, open-ground knockback (`0.5 / 1.5 / 3.0 / 5.0 m`) & wall-stop termination, secondary crowd control (max 3 unique hostiles, zero allies/damage/recursion), and mission-open reset. Because Unicorn stubs engine collision/animation/audio callees, live in-game verification in Warband / Pendor Enhanced (feel, visual timing, stairs/ledges, shield splinters, Multi Hit sword follow-ups, and audio loudness) must still be observed directly in play.

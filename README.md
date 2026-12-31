@@ -2,11 +2,11 @@
 
 [Download the Windows installer](dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose from ten tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+Choose from eleven tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
 
-Close Warband. Setup recognizes the previous Tracker and Multi Hit releases and keeps your existing selections and shortcut. Choose Knight Templar Equipment and click **Apply changes** to upgrade. If Setup reports an unrecognized older copy, use that version’s installer to remove it first.
+Close Warband. Setup recognizes the previous Tracker, Multi Hit and Templar releases and keeps your existing selections and shortcut. Choose the options you want and click **Apply changes** to upgrade. If Setup reports an unrecognized older copy, use that version’s installer to remove it first.
 
 1. Keep the original `mb_warband_wse2_x64.exe` in the game folder. Setup requires that exact build and write access to the folder.
 2. Run `WarbandQoL-Setup.exe` on Windows x64 with .NET Framework 4.8. The installer is unsigned and runs offline. No SDK or Python is required.
@@ -40,6 +40,34 @@ The banner is a second usable lance with a larger standard. It leaves the map ba
 The installer generates four DDS textures and a BRF from verified local Pendor resources. The Camp entry affects all launchers of that module. Use **Tracker** for the shield's Strength check and the ordinary player-only equip restriction. Other executables can interpret the shield as requiring Shield 30. The items are unique, have zero abundance and no merchandise flag, and are outside the original item pools. Avoid selling or transferring them. Forced script assignments, mounting a riderless horse in a scene, cheat menus and other mods can bypass ordinary inventory restrictions.
 
 **Save compatibility matters even if you never claim the set.** Keep a copy of your campaign and supported module before enabling. Once enabled, clearing the checkbox or uninstalling hides the claim and **retains the ten item definitions, module load line and assets**. Existing gear stays in saves. Do not remove those files or switch a newer save back to an unextended module. For a full rollback, use a separate pre-install campaign and matching pre-install module backup. Keep later campaigns paired with the extended module. See [asset provenance](ASSETS.md) and [technical recovery notes](BUILD.md).
+
+### Spartan Kick — Powerful kicks with shield destruction and crowd control
+
+This optional single-player combat feature is off in **Defaults** and on in **Select all**. It uses your existing native kick key (**E**, or whatever you bound in Warband Controls), works dismounted only, applies only to the living human player, and never affects AI kicks, multiplayer, or friendly troops. Existing saves remain completely compatible. Live play has not yet been verified.
+
+- **Responsive speed and cooldown:** Player kick actions (`prepare_kick_0..3`, `kick_right_leg`, `kick_left_leg`) play at **2.5×** speed (~0.28 s main kick clip) with a **0.5 s** player kick cooldown (jump cooldown is untouched). A low-FPS overlap guard ensures fast kicks never skip the hit window even during frame hitches.
+- **Constrained forward reach:** ~**1.8 m** forward-facing cone with elevation check, native wall/prop obstruction (`getObstructingObject`), and solid-ally corridor blocking (never kicks through an ally or wall). Selects the single nearest valid hostile.
+- **Strength scaling (piecewise-linear, clamped to STR 10–63):**
+
+| Player Strength | Raw Blunt Damage | Open-Ground Knockback | Target Reaction |
+| --- | --- | --- | --- |
+| 10 | 20 | 0.5 m | Stagger |
+| 20 | 40 | 1.5 m | Strong stagger |
+| 30 | 60 | 3.0 m | Guaranteed knockdown (`strike_fall_back_rise`) |
+| 63 | 100 | 5.0 m | Guaranteed knockdown (`strike_fall_back_rise`) |
+
+- **Instant directional shield destruction:** Kicking an enemy who is actively blocking toward you with a shield immediately shatters their shield via native `mbAgent::damageShield` (preserving native break sound, splinters and inventory state) and delivers the blunt body blow in the same hit. Lowered, carried or back-facing shields are untouched.
+- **Collision-aware displacement & secondary crowd control:** Knockback moves the victim smoothly through the engine's own `rglCharacterController::integrateMotion` (no teleporting; stops cleanly against walls and tumbles naturally off stairs/ledges). If the sliding victim collides with other hostile infantry along their path, up to **3 unique hostiles** receive a weaker stagger and gentle shove with zero secondary damage, zero shield breaking and no recursive chain.
+- **Feedback on confirmed contact only:** Plays a custom positional low-frequency impact thump (`qol_spartan_kick.wav`, registered reversibly in Pendor's `sounds.txt` with automatic fallback to `snd_man_hit_blunt_strong` on other modules), plus native dust particles (`psys_game_hoof_dust`) and metallic sparks (`psys_fire_sparks_1`) on shields or armoured targets (`bodyArmor >= 25`). Pure misses produce zero audio or particles. Camera shake is intentionally omitted to avoid any risk of aim/look drift in first- or third-person combat.
+
+**Quick battle check**
+
+1. Enable **Spartan Kick** (and optionally **Multi Hit**), click **Install** or **Apply changes**, select Pendor Enhanced and click **Play**. Load a disposable save.
+2. Dismount and press **E** on empty air: verify fast ~2.5× kick animation, ~0.5 s cooldown, normal jump cooldown, and zero thump/particles on miss.
+3. Kick a front-facing enemy within 1.8 m (and verify misses beyond ~1.8 m, behind you, through a wall, or with an ally standing directly in front).
+4. Kick a shield-blocking enemy facing you: verify instant native shield shatter + blunt damage + dust/sparks + thump sound in one kick; compare against kicking a non-blocking or back-turned shield bearer.
+5. Test at STR 10, 20, 30 and 63 (open ground, near walls, near stairs/ledges, and into a tight cluster of enemies for secondary crowd control), then immediately follow a kick with a melee sword swing (with Multi Hit enabled).
+6. Disable **Spartan Kick** or run **Uninstall** to revert `sounds.txt` and remove `Sounds/qol_spartan_kick.wav`.
 
 ### Multi Hit — Hit multiple enemies per melee swing
 

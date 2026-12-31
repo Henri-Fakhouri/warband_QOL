@@ -15,8 +15,8 @@ $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
-$choices=0..11 | ForEach-Object {$form.Controls["option$_"]}
-if($choices.Count -ne 12 -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices=0..12 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 13 -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
 $choices[4].Checked=$true
 $choices[9].Checked=$true
 $choices[6].Checked=$false
@@ -56,7 +56,7 @@ if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($nu
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
 $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Select all'}),@([EventArgs]::Empty))
-if(@($choices | Where-Object {$_.Checked}).Count -ne 12){throw 'Select all failed'}
+if(@($choices | Where-Object {$_.Checked}).Count -ne 13){throw 'Select all failed'}
 $choices[11].Checked=$false # this fixture has no asset files
 $click.Invoke($apply,@([EventArgs]::Empty))
 foreach($choice in $choices){$choice.Checked=$false}
@@ -66,10 +66,35 @@ if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 1024){thr
 $click.Invoke($undo,@([EventArgs]::Empty))
 if(!$choices[10].Checked -or !$choices[6].Checked){throw 'Multi Hit history failed'}
 $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventArgs]::Empty))
-if($choices[10].Checked){throw 'Multi Hit in Defaults'}
+if($choices[10].Checked -or $choices[12].Checked){throw 'Combat cheat in Defaults'}
 $click.Invoke($apply,@([EventArgs]::Empty))
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 1024){throw 'Lost bit 10'}
 'PASS: Multi Hit alone, Select all, history and Defaults'
+# Verify Spartan Kick standalone (4096), combined with Multi Hit (5120), sounds.txt round-trip & restore
+$soundsSrc=Join-Path $Game 'Modules\Pendor Enhanced\sounds.txt'
+$soundsDst=Join-Path $module 'sounds.txt'
+if(Test-Path -LiteralPath $soundsSrc){
+    Copy-Item -LiteralPath $soundsSrc -Destination $soundsDst
+    $origSoundsHash=(Get-FileHash $soundsDst).Hash
+    foreach($choice in $choices){$choice.Checked=$false}
+    $choices[12].Checked=$true
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 4096){throw 'Spartan Kick alone failed'}
+    if(!(Test-Path -LiteralPath (Join-Path $module 'Sounds\qol_spartan_kick.wav'))){throw 'Missing deployed kick wav'}
+    if(!(Select-String -LiteralPath $soundsDst -SimpleMatch 'snd_qol_spartan_kick')){throw 'Missing snd_qol_spartan_kick in sounds.txt'}
+    $choices[10].Checked=$true
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 5120){throw 'Spartan Kick + Multi Hit failed'}
+    $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventArgs]::Empty))
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 5120){throw 'Lost bit 12 history'}
+    if((Get-FileHash $soundsDst).Hash -ne $origSoundsHash){throw 'Disabling Spartan Kick failed to restore sounds.txt'}
+    if(Test-Path -LiteralPath (Join-Path $module 'Sounds\qol_spartan_kick.wav')){throw 'Kick wav not removed on disable'}
+    foreach($backup in Get-ChildItem -LiteralPath $module -Filter 'sounds.txt.qol-*.bak'){Remove-Item -LiteralPath $backup.FullName}
+    Remove-Item -LiteralPath $soundsDst
+    if(Test-Path -LiteralPath (Join-Path $module 'Sounds')){Remove-Item -LiteralPath (Join-Path $module 'Sounds')}
+    'PASS: Spartan Kick alone, combined with Multi Hit, history, and byte-identical sounds.txt round-trip'
+}
 $love=$form.Controls['love']
 if($love.Enabled){throw 'Missing town menu accepted'}
 $build=$form.Controls['oneDay']

@@ -10,14 +10,17 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
+    public const string OutputHash = "ed20a51e1406268790458dbc3026faa4ba0afe989b3e9e03d9244719348b7790";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
     }
     const string LegacyHash="c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
-    public const int Defaults=495, All=4095, Tools=All & ~192;
+    const string Legacy11Hash="78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c";
+    const string Legacy12Hash="690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
+    public const int Defaults=495, All=8191, Tools=All & ~192;
     const int MaskOffset=7571968+0xf00, Checksum=416;
+    const long CurrentSize=7596544, LegacySize=7588352;
     public static bool Valid(int mask) {
         return mask>=0 && mask<=All && (mask&Package.Tools)!=0 &&
             ((mask&528)==0 || (mask&64)!=0) && ((mask&15)==0 || (mask&192)!=0);
@@ -39,21 +42,29 @@ static partial class Package {
     public static int Previous(string path) {return ReadSelection(path,true);}
     static int ReadSelection(string path,bool history) {
         if(!File.Exists(path))return -1;
-        if(new FileInfo(path).Length==7588352 && (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0){
+        long len=new FileInfo(path).Length;
+        if((len==CurrentSize || len==LegacySize) && (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0){
             byte[] image=File.ReadAllBytes(path);
             int mask=image[MaskOffset]+256*image[MaskOffset+2], previous=image[MaskOffset+1]+256*image[MaskOffset+3];
             uint saved=BitConverter.ToUInt32(image,Checksum);
             Configure(image,mask,previous);
             if((previous==0 || Valid(previous)) && Valid(mask) && saved==BitConverter.ToUInt32(image,Checksum)){
-                Configure(image,All);
-                if(Hash(image)==OutputHash)return history ? previous : mask;
-                if(mask<=2047 && previous<=2047){
-                    Configure(image,2047);
-                    if(Hash(image)=="78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c")return history ? previous : mask;
-                }
-                if(mask<=1023 && previous<=1023){
-                    Configure(image,1023);
-                    if(Hash(image)==LegacyHash)return history ? previous : mask;
+                if(len==CurrentSize){
+                    Configure(image,All);
+                    if(Hash(image)==OutputHash)return history ? previous : mask;
+                } else {
+                    if(mask<=4095 && previous<=4095){
+                        Configure(image,4095);
+                        if(Hash(image)==Legacy12Hash)return history ? previous : mask;
+                    }
+                    if(mask<=2047 && previous<=2047){
+                        Configure(image,2047);
+                        if(Hash(image)==Legacy11Hash)return history ? previous : mask;
+                    }
+                    if(mask<=1023 && previous<=1023){
+                        Configure(image,1023);
+                        if(Hash(image)==LegacyHash)return history ? previous : mask;
+                    }
                 }
             }
         }
@@ -67,7 +78,7 @@ static partial class Package {
         byte[] image=File.ReadAllBytes(path);
         if (Hash(image)!=InputHash) throw new IOException("This WSE2 build does not match the supported x64 1.1.5.9 file. No changes made.");
         using (var r=new BinaryReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("qol.delta"))) {
-            Array.Resize(ref image,7588352);
+            Array.Resize(ref image,(int)CurrentSize);
             while (r.BaseStream.Position<r.BaseStream.Length) {
                 int offset=r.ReadInt32(), n=r.ReadInt32();
                 if (offset<0 || n<1 || n>4096 || offset>image.Length-n) throw new InvalidDataException();
@@ -89,7 +100,12 @@ static partial class Package {
         string dest=Path.Combine(folder,Output);
         int prior=Installed(dest);
         bool wasOn=prior>=0 && (prior&Templar)!=0, turnOn=(mask&Templar)!=0;
-        if(prior==mask){if(turnOn)SetOrder(folder,true);return;}
+        bool spartanWasOn=prior>=0 && (prior&Spartan)!=0, spartanTurnOn=(mask&Spartan)!=0;
+        if(prior==mask && new FileInfo(dest).Length==CurrentSize){
+            if(turnOn)SetOrder(folder,true);
+            if(spartanTurnOn)SetSpartanSound(folder,true);
+            return;
+        }
         // A verified template and the previous selection reproduce the prior game settings.
         Configure(image,mask,Math.Max(0,prior));
         string tmp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
@@ -100,13 +116,19 @@ static partial class Package {
             }
             if (Installed(tmp)!=mask || Previous(tmp)!=Math.Max(0,prior)) throw new IOException("Written file verification failed.");
             if(turnOn || wasOn)SetOrder(folder,turnOn);
+            try { if(spartanTurnOn || spartanWasOn)SetSpartanSound(folder,spartanTurnOn); }
+            catch { if(wasOn!=turnOn)SetOrder(folder,wasOn); throw; }
             try {
                 if(prior<0) File.Move(tmp,dest);
                 else {
                     if(Installed(dest)!=prior) throw new IOException("Installation changed. Reopen setup.");
                     File.Replace(tmp,dest,null);
                 }
-            } catch { if(wasOn!=turnOn)SetOrder(folder,wasOn); throw; }
+            } catch {
+                if(spartanWasOn!=spartanTurnOn)SetSpartanSound(folder,spartanWasOn);
+                if(wasOn!=turnOn)SetOrder(folder,wasOn);
+                throw;
+            }
             made=false;
         } finally { if (made) File.Delete(tmp); }
     }
@@ -317,7 +339,7 @@ static partial class Package {
         if (!Ours(dest)) throw new IOException("No matching portable installation here. Nothing removed.");
         int supported, state=ModuleState(folder,out supported);
         if(state!=0)SetModule(folder,state,0);
-        try { SetOrder(folder,false); File.Delete(dest); }
+        try { SetOrder(folder,false); SetSpartanSound(folder,false); File.Delete(dest); }
         catch { if(state!=0)SetModule(folder,0,state); throw; }
     }
     public static System.Diagnostics.ProcessStartInfo LaunchInfo(string folder,string module) {
@@ -366,7 +388,7 @@ class Setup : Form {
         status.Text=message;
         status.ForeColor=ok?Color.FromArgb(32,92,70):Color.FromArgb(148,52,32);
     }
-    CheckBox[] options=new CheckBox[12];
+    CheckBox[] options=new CheckBox[13];
     CheckBox build=new CheckBox();
     CheckBox love=new CheckBox();
     CheckBox personal=new CheckBox();
@@ -385,7 +407,7 @@ class Setup : Form {
     void UpdateChoices() {
         int mask=Mask();
         bool changed=SelectedMenus()!=menuState;
-        count.Text=(options.Take(6).Count(c=>c.Checked)+options.Skip(8).Count(c=>c.Checked))+" of 10 tools";
+        count.Text=(options.Take(6).Count(c=>c.Checked)+options.Skip(8).Count(c=>c.Checked))+" of 11 tools";
         install.Enabled=ready && Package.Valid(mask) && (mask!=current || changed);
         play.Enabled=shortcut.Enabled=ready && mask==current && !changed;
         undo.Enabled=ready && previous>0;
@@ -465,7 +487,7 @@ class Setup : Form {
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
         BackColor=Color.FromArgb(249,247,241);
-        ClientSize=new Size(694,738);
+        ClientSize=new Size(694,766);
         AutoScroll=true;
         Place(new Label(),"Warband QoL",24,14,340,42).Font=new Font("Georgia",21,FontStyle.Bold);
         Place(new Label(),"Warband 1.174   /   WSE2 x64 1.1.5.9",392,25,280,25).TextAlign=ContentAlignment.TopRight;
@@ -499,11 +521,14 @@ class Setup : Form {
         Choice(10,"Multi Hit \u2014 Hit multiple enemies per melee swing",26,454);
         options[10].Width=425;
         Place(new Label(),"Player only, single-player",462,459,206,23).Font=new Font("Segoe UI",9);
-        Place(build,"One-day construction and repairs",26,506,303,28);
-        Heading("Pendor Enhanced",26,485);
-        Place(love,"Fiefs   /   99 relation",362,506,306,28);
-        Place(personal,"Characters   /   99 personal relation",26,534,306,27);
-        Place(steward,"Fix stuck steward building dialogue",362,534,306,27);
+        Choice(12,"Spartan Kick \u2014 Powerful kicks with shield destruction and crowd control",26,482);
+        options[12].Width=644;
+        options[12].Font=new Font("Segoe UI",9);
+        Place(build,"One-day construction and repairs",26,534,303,28);
+        Heading("Pendor Enhanced",26,513);
+        Place(love,"Fiefs   /   99 relation",362,534,306,28);
+        Place(personal,"Characters   /   99 personal relation",26,562,306,27);
+        Place(steward,"Fix stuck steward building dialogue",362,562,306,27);
         steward.Name="steward";
         steward.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         personal.Name="personal";
@@ -512,16 +537,16 @@ class Setup : Form {
         love.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         build.Name="oneDay";
         build.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
-        Choice(11,"Knight Templar Equipment \u2014 Exclusive overpowered armour, weapons and warhorse",26,561);
+        Choice(11,"Knight Templar Equipment \u2014 Exclusive overpowered armour, weapons and warhorse",26,589);
         options[11].Width=644;
         options[11].Font=new Font("Segoe UI",9);
-        Place(status,"",26,594,642,39);
-        Place(install,"Install",26,633,168,42);
-        Place(play,"Play",204,633,131,42);
+        Place(status,"",26,622,642,39);
+        Place(install,"Install",26,661,168,42);
+        Place(play,"Play",204,661,131,42);
         install.BackColor=Color.FromArgb(33,74,63); install.ForeColor=Color.White; install.FlatStyle=FlatStyle.Flat;
-        Place(shortcut,"Add shortcut",345,633,168,42);
-        Place(remove,"Uninstall",523,633,145,42);
-        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Saved relations persist after removal.",26,685,642,46).Font=new Font("Segoe UI",9);
+        Place(shortcut,"Add shortcut",345,661,168,42);
+        Place(remove,"Uninstall",523,661,145,42);
+        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Saved relations persist after removal.",26,713,642,46).Font=new Font("Segoe UI",9);
         SelectMask(Package.Defaults);
         browse.Click+=delegate {using(var dialog=new FolderBrowserDialog()){
             dialog.ShowNewFolderButton=false;
