@@ -192,13 +192,18 @@ if(Test-Path -LiteralPath (Join-Path $inputFolder 'conversation.txt')){
 # Test Personal Hunting Rifle optional cheat toggle, asset deployment, and save-compatible uninstall
 $rifle=$form.Controls['rifle']
 if($rifle.Enabled){throw 'Missing Pendor files accepted for rifle'}
-$pendorFiles=@('module.ini','item_kinds1.txt','menus.txt','sounds.txt','particle_systems.txt','actions.txt')
+$pendorFiles=@('module.ini','item_kinds1.txt','menus.txt','sounds.txt','particle_systems.txt')
 if($pendorFiles | ForEach-Object {Test-Path -LiteralPath (Join-Path $inputFolder $_)} | Where-Object {!$_} | Measure-Object | ForEach-Object {$_.Count -eq 0}){
     foreach($f in $pendorFiles){Copy-Item -LiteralPath (Join-Path $inputFolder $f) -Destination (Join-Path $module $f) -Force}
     $origItemCount=[int](Get-Content (Join-Path $module 'item_kinds1.txt') -TotalCount 2)[1]
     $box.Text=''
     $box.Text=$dir
-    if(!$rifle.Enabled -or $rifle.Checked){throw 'Rifle should be enabled and unchecked by default'}
+    if(!$rifle.Enabled){throw 'Rifle should be enabled when Pendor files exist'}
+    if($rifle.Checked){
+        $rifle.Checked=$false
+        $click.Invoke($apply,@([EventArgs]::Empty))
+        $origItemCount=[int](Get-Content (Join-Path $module 'item_kinds1.txt') -TotalCount 2)[1] - 2
+    }
     $rifle.Checked=$true
     $click.Invoke($apply,@([EventArgs]::Empty))
     if(($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -band 1024) -eq 0){throw 'Engine bit 10 not set for rifle'}

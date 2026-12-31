@@ -14,7 +14,7 @@ static class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "0088ba5b84268b51bb4ffa501d833e9c76fa155d08193d22ae2638ce05f186ad";
+    public const string OutputHash = "41248b680af3c3ca4611f6082e842930470a00c7cdebed693f2658e56c709b40";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
@@ -209,11 +209,10 @@ static class Package {
     };
     static readonly int[] RifleSoundFlags={2720,512,512,512,640,384};
     static readonly string[] RiflePsysIds={"psys_qol_rifle_flash","psys_qol_rifle_smoke","psys_qol_rifle_casing"};
-    static readonly string[] RifleActionIds={"qol_rifle_recoil","qol_rifle_reload"};
     static string PendorDir(string folder){return Path.Combine(folder,"Modules","Pendor Enhanced");}
     static bool RifleSupported(string folder) {
         string d=PendorDir(folder);
-        string[] req={"module.ini","item_kinds1.txt","menus.txt","sounds.txt","particle_systems.txt","actions.txt"};
+        string[] req={"module.ini","item_kinds1.txt","menus.txt","sounds.txt","particle_systems.txt"};
         return req.All(f=>File.Exists(Path.Combine(d,f)));
     }
     public static int RifleState(string folder) {
@@ -330,29 +329,6 @@ static class Package {
         WriteModFile(p,String.Join("\r\n",outL)+"\r\n");
         return map;
     }
-    static void PatchRifleActions(string modDir,bool enable) {
-        string p=Path.Combine(modDir,"actions.txt");
-        var lines=SplitLines(p);
-        var entries=new List<List<string>>();
-        List<string> cur=null;
-        foreach(var l in lines.Skip(1)) {
-            if(l.Length>0 && l[0]!=' ') { if(cur!=null)entries.Add(cur); cur=new List<string>{l}; }
-            else if(cur!=null) cur.Add(l);
-        }
-        if(cur!=null)entries.Add(cur);
-        var has=new HashSet<string>(entries.Select(e=>e[0].Split(' ')[0]).Where(id=>RifleActionIds.Contains(id)));
-        if(enable) {
-            if(has.Count==RifleActionIds.Length)return;
-            if(!has.Contains("qol_rifle_recoil")) entries.Add(new List<string>{"qol_rifle_recoil 1678770176 572534794  1","  0.220000 pa_pop_shoot_musket_ani 120 131 2 0 0.0 0.0 0.0 0.0 "});
-            if(!has.Contains("qol_rifle_reload")) entries.Add(new List<string>{"qol_rifle_reload 0 35651644  1","  2.500000 reload_pistol_new 60 250 4 0 0.0 0.0 0.0 0.0 "});
-        } else {
-            if(has.Count==0)return;
-            while(entries.Count>0 && RifleActionIds.Contains(entries[entries.Count-1][0].Split(' ')[0])) entries.RemoveAt(entries.Count-1);
-        }
-        var outL=new List<string>{entries.Count.ToString()};
-        foreach(var e in entries) outL.AddRange(e);
-        WriteModFile(p,String.Join("\r\n",outL)+"\r\n");
-    }
     static void PatchRifleItems(string modDir,bool enable,bool saveCompatible,Dictionary<string,int> snd,Dictionary<string,int> psys,out int rifleIdx,out int ammoIdx) {
         string p=Path.Combine(modDir,"item_kinds1.txt");
         var lines=SplitLines(p);
@@ -427,7 +403,6 @@ static class Package {
             PatchRifleIni(d,true);
             var snd=PatchRifleSounds(d,true);
             var psys=PatchRifleParticles(d,true);
-            PatchRifleActions(d,true);
             int rIdx,aIdx;
             PatchRifleItems(d,true,saveCompatible,snd,psys,out rIdx,out aIdx);
             PatchRifleCampMenu(d,true,rIdx,aIdx);
@@ -435,7 +410,6 @@ static class Package {
             PatchRifleCampMenu(d,false,-1,-1);
             int rIdx,aIdx;
             PatchRifleItems(d,false,saveCompatible,null,null,out rIdx,out aIdx);
-            PatchRifleActions(d,false);
             PatchRifleParticles(d,false);
             PatchRifleSounds(d,false);
             PatchRifleIni(d,false);

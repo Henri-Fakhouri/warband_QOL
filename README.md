@@ -91,7 +91,7 @@ Run the installer again, select the same game folder and choose **Uninstall**. S
 
 ### Personal Hunting Rifle (Optional Cheat)
 
-Enable **Personal Hunting Rifle — Exclusive semi-automatic cheat weapon** in setup (off by default) and click **Install** or **Apply changes**. The installer deploys the CC0 rifle meshes, DDS textures, WAV sounds and save-safe Pendor Enhanced edits (`item_kinds1.txt`, `menus.txt`, `sounds.txt`, `particle_systems.txt`, `actions.txt`, `module.ini`) with timestamped `.qol-*.bak` backups, while keeping the original `mb_warband_wse2_x64.exe` untouched.
+Enable **Personal Hunting Rifle — Exclusive semi-automatic cheat weapon** in setup (off by default) and click **Install** or **Apply changes**. The installer deploys the CC0 rifle meshes, DDS textures, WAV sounds and save-safe Pendor Enhanced edits (`item_kinds1.txt`, `menus.txt`, `sounds.txt`, `particle_systems.txt`, `module.ini`) with timestamped `.qol-*.bak` backups, while keeping `actions.txt` and the original `mb_warband_wse2_x64.exe` untouched.
 
 **Obtaining the rifle in an existing campaign:**
 1. Open the **Camp** menu on the world map with at least 2 free inventory slots.

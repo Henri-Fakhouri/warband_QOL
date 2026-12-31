@@ -119,6 +119,7 @@ def test_unicorn_native():
         BASE + 0x1780d0: 'calcDamage',
         BASE + 0x170520: 'getRelation',
         BASE + 0x57730:  'playSound',
+        BASE + 0x2c2c0:  'setAction',
         BASE + 0x306f70: 'isKeyClicked',
         BASE + 0x371f70: 'strInit',
         BASE + 0x385a70: 'makeText',

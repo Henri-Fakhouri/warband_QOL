@@ -494,7 +494,6 @@ def install_rifle_module(mod_dir: Path, assets_dir: Path):
     patch_module_ini(mod_dir, True)
     snd_map = patch_sounds(mod_dir, True)
     psys_map = patch_particle_systems(mod_dir, True)
-    act_map = patch_actions(mod_dir, True)
     rifle_idx, ammo_idx = patch_items(mod_dir, 'enable', snd_map, psys_map)
     patch_camp_menu(mod_dir, True, rifle_idx, ammo_idx)
     return {
@@ -502,7 +501,6 @@ def install_rifle_module(mod_dir: Path, assets_dir: Path):
         'ammo_idx': ammo_idx,
         'sounds': snd_map,
         'particles': psys_map,
-        'actions': act_map,
     }
 
 
@@ -513,7 +511,6 @@ def uninstall_rifle_module(mod_dir: Path, save_compatible: bool = True):
     """
     patch_camp_menu(mod_dir, False)
     patch_items(mod_dir, 'stub' if save_compatible else 'remove')
-    patch_actions(mod_dir, False)
     patch_particle_systems(mod_dir, False)
     patch_sounds(mod_dir, False)
     patch_module_ini(mod_dir, False)

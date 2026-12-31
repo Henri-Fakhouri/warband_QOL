@@ -21,11 +21,13 @@ typedef struct {float x,y;} Vec;
 #define RELOAD_DURATION    2.500f  /* 2.5 seconds */
 #define CASING_DELAY       0.450f  /* brass casing clink delay */
 #define LETHAL_DAMAGE      10000.0f
+#define ACT_RELOAD_RIFLE   196     /* reload_pistol: hand-at-receiver reload (no ramrod) */
 
 typedef void (*UpdateControlsFn)(Ptr,float,float);
 typedef void (*CalcDamageFn)(Ptr,Ptr,Ptr,float*,unsigned char*,int,int,Ptr,unsigned char);
 typedef int  (*SpawnMissileFn)(Ptr);
 typedef void (*PlaySoundFn)(Ptr,unsigned char,int,unsigned char);
+typedef unsigned char (*SetActionFn)(Ptr,int,int);
 typedef int  (*GetRelationFn)(Ptr,int,int);
 typedef unsigned char (*KeyFn)(Ptr,int);
 typedef void (*StrInitFn)(Ptr,const char*);
@@ -231,6 +233,10 @@ static void start_reload(Ptr base, Ptr ag, RifleState *st){
     st->reloading = 1;
     st->reloadTimer = 0.0f;
     st->reloadStage = 1;
+    if(ag){
+        I(ag, 0x911c) = ACT_RELOAD_RIFLE;
+        FN(0x2c2c0, SetActionFn)(ag, ACT_RELOAD_RIFLE, 1);
+    }
     play_agent_snd(base, ag, st->sndMagOut);
 }
 
@@ -308,6 +314,8 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
     if(!st->reloading){
         set_item_ammo(base, rifleItem, mag);
     }
+    /* Keep reload action pointed at non-ramrod hand-at-receiver reload */
+    I(player, 0x911c) = ACT_RELOAD_RIFLE;
 
     Ptr in = base + 0x6dbd10;
     int relKey = (int)base[RELOAD_KEY_RVA];
