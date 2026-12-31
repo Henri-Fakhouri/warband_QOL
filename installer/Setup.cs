@@ -5,20 +5,25 @@ using System.Windows.Forms;
 using System.Security.Cryptography;
 using System.Reflection;
 using System.Linq;
+using System.Collections.Generic;
+using System.IO.Compression;
+using System.Text;
+using System.Text.RegularExpressions;
 
 static class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
+    public const string OutputHash = "65760a33a88ea2d873548a55b70a8b4c2065ee75fd0ddf2a4c90c925da0f9c02";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
     }
     public const int Defaults=495;
+    const int OutputSize=7596544;
     const int MaskOffset=7571968+0xf00, Checksum=416;
     public static bool Valid(int mask) {
-        return mask>=0 && mask<=1023 && (mask&831)!=0 &&
+        return mask>=0 && mask<=2047 && (mask&1855)!=0 &&
             ((mask&528)==0 || (mask&64)!=0) && ((mask&15)==0 || (mask&192)!=0);
     }
     static void Configure(byte[] image,int mask,int previous=0) {
@@ -38,7 +43,7 @@ static class Package {
     public static int Previous(string path) {return ReadSelection(path,true);}
     static int ReadSelection(string path,bool history) {
         if(!File.Exists(path))return -1;
-        if(new FileInfo(path).Length==7588352 && (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0){
+        if(new FileInfo(path).Length==OutputSize && (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0){
             byte[] image=File.ReadAllBytes(path);
             int mask=image[MaskOffset]+256*image[MaskOffset+2], previous=image[MaskOffset+1]+256*image[MaskOffset+3];
             uint saved=BitConverter.ToUInt32(image,Checksum);
@@ -58,7 +63,7 @@ static class Package {
         byte[] image=File.ReadAllBytes(path);
         if (Hash(image)!=InputHash) throw new IOException("This WSE2 build does not match the supported x64 1.1.5.9 file. No changes made.");
         using (var r=new BinaryReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("qol.delta"))) {
-            Array.Resize(ref image,7588352);
+            Array.Resize(ref image,OutputSize);
             while (r.BaseStream.Position<r.BaseStream.Length) {
                 int offset=r.ReadInt32(), n=r.ReadInt32();
                 if (offset<0 || n<1 || n>4096 || offset>image.Length-n) throw new InvalidDataException();
@@ -190,6 +195,253 @@ static class Package {
             File.Replace(tmp,file,backup);
         } finally { if(File.Exists(tmp))File.Delete(tmp); }
     }
+    // Personal Hunting Rifle save-safe Pendor Enhanced module integration (bit 16 in ModuleState).
+    const string RifleItemId="itm_personal_hunting_rifle";
+    const string AmmoItemId="itm_personal_rifle_cartridges";
+    const string RifleResLine="load_mod_resource = warband_qol_rifle";
+    static readonly string[] RifleSoundFiles={
+        "qol_rifle_shot.wav","qol_rifle_empty.wav","qol_rifle_mag_out.wav",
+        "qol_rifle_mag_in.wav","qol_rifle_reload_done.wav","qol_rifle_casing.wav"
+    };
+    static readonly string[] RifleSoundIds={
+        "snd_qol_rifle_shot","snd_qol_rifle_empty","snd_qol_rifle_mag_out",
+        "snd_qol_rifle_mag_in","snd_qol_rifle_reload_done","snd_qol_rifle_casing"
+    };
+    static readonly int[] RifleSoundFlags={2720,512,512,512,640,384};
+    static readonly string[] RiflePsysIds={"psys_qol_rifle_flash","psys_qol_rifle_smoke","psys_qol_rifle_casing"};
+    static readonly string[] RifleActionIds={"qol_rifle_recoil","qol_rifle_reload"};
+    static string PendorDir(string folder){return Path.Combine(folder,"Modules","Pendor Enhanced");}
+    static bool RifleSupported(string folder) {
+        string d=PendorDir(folder);
+        string[] req={"module.ini","item_kinds1.txt","menus.txt","sounds.txt","particle_systems.txt","actions.txt"};
+        return req.All(f=>File.Exists(Path.Combine(d,f)));
+    }
+    public static int RifleState(string folder) {
+        if(!RifleSupported(folder))return -1;
+        string txt=Bytes.GetString(File.ReadAllBytes(Path.Combine(PendorDir(folder),"item_kinds1.txt")));
+        return txt.Contains(" "+RifleItemId+" Personal_Hunting_Rifle ") ? 1 : 0;
+    }
+    static void WriteModFile(string path,string content) {
+        byte[] before=File.ReadAllBytes(path);
+        byte[] after=Bytes.GetBytes(content);
+        if(!before.SequenceEqual(after)) ReplaceModule(path,before,after);
+    }
+    static string[] SplitLines(string path) {
+        return Bytes.GetString(File.ReadAllBytes(path)).Replace("\r\n","\n").TrimEnd('\n').Split('\n');
+    }
+    static void ExtractRifleAssets(string modDir) {
+        using(var raw=Assembly.GetExecutingAssembly().GetManifestResourceStream("rifle.assets"))
+        using(var def=new DeflateStream(raw,CompressionMode.Decompress))
+        using(var ms=new MemoryStream()) {
+            def.CopyTo(ms);
+            ms.Position=0;
+            using(var br=new BinaryReader(ms)) {
+                int count=br.ReadInt32();
+                for(int i=0;i<count;i++) {
+                    int plen=br.ReadInt32();
+                    string rel=Encoding.UTF8.GetString(br.ReadBytes(plen)).Replace('/',Path.DirectorySeparatorChar);
+                    int dlen=br.ReadInt32();
+                    byte[] data=br.ReadBytes(dlen);
+                    string dst=Path.Combine(modDir,rel);
+                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                    File.WriteAllBytes(dst,data);
+                }
+            }
+        }
+    }
+    static void RemoveRifleAssets(string modDir) {
+        var rels=new List<string>{
+            Path.Combine("Resource","warband_qol_rifle.brf"),
+            Path.Combine("Textures","qol_hunting_rifle_diff.dds"),
+            Path.Combine("Textures","qol_hunting_rifle_n.dds"),
+            Path.Combine("Textures","qol_hunting_rifle_s.dds")
+        };
+        foreach(var s in RifleSoundFiles) rels.Add(Path.Combine("Sounds",s));
+        foreach(var r in rels) { string p=Path.Combine(modDir,r); if(File.Exists(p)) File.Delete(p); }
+    }
+    static void PatchRifleIni(string modDir,bool enable) {
+        string p=Path.Combine(modDir,"module.ini");
+        var lines=SplitLines(p).ToList();
+        bool has=lines.Any(l=>l.Trim()==RifleResLine);
+        if(enable && !has){ if(lines.Count>0 && lines[lines.Count-1].Trim()!="")lines.Add(""); lines.Add(RifleResLine); }
+        else if(!enable && has){ lines=lines.Where(l=>l.Trim()!=RifleResLine).ToList(); }
+        else return;
+        WriteModFile(p,String.Join("\r\n",lines)+"\r\n");
+    }
+    static Dictionary<string,int> PatchRifleSounds(string modDir,bool enable) {
+        string p=Path.Combine(modDir,"sounds.txt");
+        var lines=SplitLines(p);
+        int nSamp=int.Parse(lines[1].Trim());
+        var samples=lines.Skip(2).Take(nSamp).ToList();
+        int nSnd=int.Parse(lines[2+nSamp].Trim());
+        var sounds=lines.Skip(3+nSamp).Take(nSnd).ToList();
+        var tail=lines.Skip(3+nSamp+nSnd).ToList();
+        var map=new Dictionary<string,int>();
+        for(int i=0;i<sounds.Count;i++){
+            string tok=sounds[i].Trim().Split(' ')[0];
+            if(RifleSoundIds.Contains(tok)) map[tok]=i;
+        }
+        if(enable) {
+            if(map.Count==RifleSoundIds.Length)return map;
+            var sNames=samples.Select(s=>s.Trim().Split(' ')[0]).ToList();
+            for(int k=0;k<RifleSoundIds.Length;k++) {
+                int sidx=sNames.IndexOf(RifleSoundFiles[k]);
+                if(sidx<0){ sidx=samples.Count; samples.Add(" "+RifleSoundFiles[k]+" "+RifleSoundFlags[k]); sNames.Add(RifleSoundFiles[k]); }
+                if(!map.ContainsKey(RifleSoundIds[k])){ map[RifleSoundIds[k]]=sounds.Count; sounds.Add(RifleSoundIds[k]+" "+RifleSoundFlags[k]+" 1 "+sidx+" 0 "); }
+            }
+        } else {
+            if(map.Count==0)return map;
+            while(sounds.Count>0 && RifleSoundIds.Contains(sounds[sounds.Count-1].Trim().Split(' ')[0])) sounds.RemoveAt(sounds.Count-1);
+            while(samples.Count>0 && RifleSoundFiles.Contains(samples[samples.Count-1].Trim().Split(' ')[0])) samples.RemoveAt(samples.Count-1);
+            map.Clear();
+        }
+        var outL=new List<string>{lines[0],samples.Count.ToString()};
+        outL.AddRange(samples); outL.Add(sounds.Count.ToString()); outL.AddRange(sounds); outL.AddRange(tail);
+        WriteModFile(p,String.Join("\r\n",outL)+"\r\n");
+        return map;
+    }
+    static Dictionary<string,int> PatchRifleParticles(string modDir,bool enable) {
+        string p=Path.Combine(modDir,"particle_systems.txt");
+        var lines=SplitLines(p);
+        var blocks=new List<List<string>>();
+        List<string> cur=null;
+        foreach(var l in lines.Skip(2)) {
+            if(l.StartsWith("psys_")) { if(cur!=null)blocks.Add(cur); cur=new List<string>{l}; }
+            else if(cur!=null) cur.Add(l);
+        }
+        if(cur!=null)blocks.Add(cur);
+        var map=new Dictionary<string,int>();
+        for(int i=0;i<blocks.Count;i++){ string id=blocks[i][0].Split(' ')[0]; if(RiflePsysIds.Contains(id))map[id]=i; }
+        if(enable) {
+            if(map.Count==RiflePsysIds.Length)return map;
+            string[][] defs={
+                new[]{"psys_qol_rifle_flash 530 prt_mesh_fire_2  12 0.060000 0.200000 0.000000 10.000000 0.000000 ","0.000000 0.950000   1.000000 0.000000","0.000000 1.000000   1.000000 0.900000","0.000000 0.850000   1.000000 0.550000","0.000000 0.450000   1.000000 0.150000","0.000000 0.220000   1.000000 0.420000","0.020000 0.020000 0.020000   0.000000 1.800000 0.000000   0.400000 ","40.000000 0.000000 "},
+                new[]{"psys_qol_rifle_smoke 512 prtcl_dust_a  22 0.750000 0.550000 -0.150000 30.000000 1.200000 ","0.000000 0.280000   1.000000 0.000000","0.000000 0.850000   1.000000 0.780000","0.000000 0.850000   1.000000 0.780000","0.000000 0.820000   1.000000 0.760000","0.000000 0.100000   1.000000 0.360000","0.030000 0.030000 0.030000   0.000000 1.100000 0.250000   0.600000 ","15.000000 0.000000 "},
+                new[]{"psys_qol_rifle_casing 256 qol_rifle_casing  1 1.800000 0.080000 1.600000 0.000000 0.000000 ","0.000000 1.000000   0.920000 1.000000","0.000000 1.000000   1.000000 1.000000","0.000000 1.000000   1.000000 1.000000","0.000000 1.000000   1.000000 1.000000","0.000000 1.000000   1.000000 1.000000","0.010000 0.010000 0.010000   -0.900000 -0.250000 2.300000   0.350000 ","320.000000 0.000000 "}
+            };
+            foreach(var d in defs){ string id=d[0].Split(' ')[0]; if(!map.ContainsKey(id)){ map[id]=blocks.Count; blocks.Add(d.ToList()); } }
+        } else {
+            if(map.Count==0)return map;
+            while(blocks.Count>0 && RiflePsysIds.Contains(blocks[blocks.Count-1][0].Split(' ')[0])) blocks.RemoveAt(blocks.Count-1);
+            map.Clear();
+        }
+        var outL=new List<string>{lines[0],blocks.Count.ToString()};
+        foreach(var b in blocks) outL.AddRange(b);
+        WriteModFile(p,String.Join("\r\n",outL)+"\r\n");
+        return map;
+    }
+    static void PatchRifleActions(string modDir,bool enable) {
+        string p=Path.Combine(modDir,"actions.txt");
+        var lines=SplitLines(p);
+        var entries=new List<List<string>>();
+        List<string> cur=null;
+        foreach(var l in lines.Skip(1)) {
+            if(l.Length>0 && l[0]!=' ') { if(cur!=null)entries.Add(cur); cur=new List<string>{l}; }
+            else if(cur!=null) cur.Add(l);
+        }
+        if(cur!=null)entries.Add(cur);
+        var has=new HashSet<string>(entries.Select(e=>e[0].Split(' ')[0]).Where(id=>RifleActionIds.Contains(id)));
+        if(enable) {
+            if(has.Count==RifleActionIds.Length)return;
+            if(!has.Contains("qol_rifle_recoil")) entries.Add(new List<string>{"qol_rifle_recoil 1678770176 572534794  1","  0.220000 pa_pop_shoot_musket_ani 120 131 2 0 0.0 0.0 0.0 0.0 "});
+            if(!has.Contains("qol_rifle_reload")) entries.Add(new List<string>{"qol_rifle_reload 0 35651644  1","  2.500000 reload_pistol_new 60 250 4 0 0.0 0.0 0.0 0.0 "});
+        } else {
+            if(has.Count==0)return;
+            while(entries.Count>0 && RifleActionIds.Contains(entries[entries.Count-1][0].Split(' ')[0])) entries.RemoveAt(entries.Count-1);
+        }
+        var outL=new List<string>{entries.Count.ToString()};
+        foreach(var e in entries) outL.AddRange(e);
+        WriteModFile(p,String.Join("\r\n",outL)+"\r\n");
+    }
+    static void PatchRifleItems(string modDir,bool enable,bool saveCompatible,Dictionary<string,int> snd,Dictionary<string,int> psys,out int rifleIdx,out int ammoIdx) {
+        string p=Path.Combine(modDir,"item_kinds1.txt");
+        var lines=SplitLines(p);
+        var blocks=new List<List<string>>();
+        List<string> cur=null;
+        foreach(var l in lines.Skip(2)) {
+            if(l.StartsWith(" itm_")) { if(cur!=null)blocks.Add(cur); cur=new List<string>{l}; }
+            else if(cur!=null) cur.Add(l);
+        }
+        if(cur!=null)blocks.Add(cur);
+        rifleIdx=blocks.FindIndex(b=>b[0].Trim().Split(' ')[0]==RifleItemId);
+        ammoIdx=blocks.FindIndex(b=>b[0].Trim().Split(' ')[0]==AmmoItemId);
+        if(enable) {
+            long tagSnd=1152921504606846976L, tagPsys=1008806316530991104L;
+            string trig=string.Format("-51.000000  8 600 1 {0} 700 2 2 1 721 2 1 90 1969 3 {1} 1 12 1969 3 {2} 1 10 721 2 2 12 722 2 2 5 1969 3 {3} 2 1 ",
+                tagSnd|(uint)snd["snd_qol_rifle_shot"],tagPsys|(uint)psys["psys_qol_rifle_flash"],tagPsys|(uint)psys["psys_qol_rifle_smoke"],tagPsys|(uint)psys["psys_qol_rifle_casing"]);
+            var rBlk=new List<string>{" "+RifleItemId+" Personal_Hunting_Rifle Personal_Hunting_Rifle 2  qol_hunting_rifle 0  qol_hunting_rifle_inv 1152921504606846976  17043729 555393482752 1 0 3.600000 0 0 0 99 30 0 115 260 95 6 380 0"," 0","1",trig,""};
+            var aBlk=new List<string>{" "+AmmoItemId+" Rifle_Cartridges Rifle_Cartridges 3  qol_rifle_cartridge 0  qol_rifle_bullet_fly 2305843009213693952  qol_rifle_cartridge 1152921504606846976  17039378 0 1 0 1.200000 0 0 0 0 0 0 0 0 5 120 286 0"," 0","0",""};
+            if(rifleIdx>=0) blocks[rifleIdx]=rBlk; else { rifleIdx=blocks.Count; blocks.Add(rBlk); }
+            if(ammoIdx>=0) blocks[ammoIdx]=aBlk; else { ammoIdx=blocks.Count; blocks.Add(aBlk); }
+        } else if(saveCompatible) {
+            if(rifleIdx<0 && ammoIdx<0) return;
+            var rStub=new List<string>{" "+RifleItemId+" Personal_Hunting_Rifle_(Disabled) Personal_Hunting_Rifle_(Disabled) 1  invalid_item 0  0 0 1 0 0.000000 0 0 0 0 0 0 0 0 0 0 0 0"," 0","0",""};
+            var aStub=new List<string>{" "+AmmoItemId+" Rifle_Cartridges_(Disabled) Rifle_Cartridges_(Disabled) 1  invalid_item 0  0 0 1 0 0.000000 0 0 0 0 0 0 0 0 0 0 0 0"," 0","0",""};
+            if(rifleIdx>=0) blocks[rifleIdx]=rStub;
+            if(ammoIdx>=0) blocks[ammoIdx]=aStub;
+        } else {
+            while(blocks.Count>0 && (blocks[blocks.Count-1][0].Trim().Split(' ')[0]==RifleItemId || blocks[blocks.Count-1][0].Trim().Split(' ')[0]==AmmoItemId))
+                blocks.RemoveAt(blocks.Count-1);
+            rifleIdx=ammoIdx=-1;
+        }
+        var outL=new List<string>{lines[0],blocks.Count.ToString()};
+        foreach(var b in blocks) outL.AddRange(b);
+        WriteModFile(p,String.Join("\r\n",outL)+"\r\n");
+    }
+    static void PatchRifleCampMenu(string modDir,bool enable,int rifleIdx,int ammoIdx) {
+        string p=Path.Combine(modDir,"menus.txt");
+        var lines=SplitLines(p);
+        int i=Array.FindIndex(lines,l=>l.StartsWith("menu_camp ",StringComparison.Ordinal));
+        if(i<0 || i+1>=lines.Length) throw new IOException("menu_camp not found in Pendor menus.txt.");
+        int sp=lines[i].LastIndexOf(' ');
+        int n=int.Parse(lines[i].Substring(sp+1));
+        string choices=lines[i+1];
+        foreach(var opt in new[]{"mno_qol_rifle_claim","mno_qol_rifle_remove"}) {
+            var rx=new Regex(" "+opt+"  .*?  \\. ");
+            int hits=rx.Matches(choices).Count;
+            if(hits>0){ choices=rx.Replace(choices,""); n-=hits; }
+        }
+        if(enable) {
+            long itmR=288230376151711744L|(uint)rifleIdx, itmA=288230376151711744L|(uint)ammoIdx;
+            const string trp="360287970189639680", loc="1224979098644774912";
+            string claim=" mno_qol_rifle_claim  4 2147483798 1 "+itmR+" 2147483799 2 "+trp+" "+itmR+
+                " 2167 2 "+loc+" "+trp+" 30 2 "+loc+" 2  CHEAT_:_Acquire_Personal_Hunting_Rifle  3 "+
+                "1530 3 "+trp+" "+itmR+" 0 1530 3 "+trp+" "+itmA+" 0 2040 0  . ";
+            string rem=" mno_qol_rifle_remove  4 1073741974 1 "+itmR+" 1073741975 2 "+trp+" "+itmR+
+                " 1073741974 1 "+itmA+" 151 2 "+trp+" "+itmA+"  Safely_Remove_Personal_Hunting_Rifle  5 "+
+                "1531 2 "+trp+" "+itmR+" 1531 2 "+trp+" "+itmR+" 1531 2 "+trp+" "+itmA+" 1531 2 "+trp+" "+itmA+" 2040 0  . ";
+            const string anchor=" mno_camp_action_1 ";
+            int pos=choices.IndexOf(anchor,StringComparison.Ordinal);
+            if(pos<0) throw new IOException("menu_camp anchor not found.");
+            choices=choices.Substring(0,pos)+claim+rem+choices.Substring(pos);
+            n+=2;
+        }
+        lines[i]=lines[i].Substring(0,sp+1)+n;
+        lines[i+1]=choices;
+        WriteModFile(p,String.Join("\r\n",lines)+"\r\n");
+    }
+    static void SetRifle(string folder,bool enable,bool saveCompatible=true) {
+        string d=PendorDir(folder);
+        if(enable) {
+            ExtractRifleAssets(d);
+            PatchRifleIni(d,true);
+            var snd=PatchRifleSounds(d,true);
+            var psys=PatchRifleParticles(d,true);
+            PatchRifleActions(d,true);
+            int rIdx,aIdx;
+            PatchRifleItems(d,true,saveCompatible,snd,psys,out rIdx,out aIdx);
+            PatchRifleCampMenu(d,true,rIdx,aIdx);
+        } else {
+            PatchRifleCampMenu(d,false,-1,-1);
+            int rIdx,aIdx;
+            PatchRifleItems(d,false,saveCompatible,null,null,out rIdx,out aIdx);
+            PatchRifleActions(d,false);
+            PatchRifleParticles(d,false);
+            PatchRifleSounds(d,false);
+            PatchRifleIni(d,false);
+            RemoveRifleAssets(d);
+        }
+    }
     static string DialogFile(string folder) {
         return Path.Combine(folder,"Modules","Pendor Enhanced","conversation.txt");
     }
@@ -264,6 +516,8 @@ static class Package {
     }
     public static int ModuleState(string folder,out int supported) {
         int state=MenuState(folder,out supported);
+        int rifle=RifleState(folder);
+        if(rifle>=0){ supported|=16; if(rifle==1)state|=16; }
         string file=DialogFile(folder);
         if(!File.Exists(file))return state;
         string original; bool repairable;
@@ -288,9 +542,14 @@ static class Package {
         if(ModuleState(folder,out supported)!=from || (to & ~supported)!=0)
             throw new IOException("Pendor files changed. Reopen setup.");
         bool dialogue=((from^to)&12)!=0;
+        bool menus=((from^to)&3)!=0;
+        bool rifle=((from^to)&16)!=0;
         if(dialogue)SetDialogue(folder,from,to);
-        try { if(((from^to)&3)!=0)SetMenus(folder,from&3,to&3); }
-        catch { if(dialogue)SetDialogue(folder,to,from); throw; }
+        try {
+            if(menus)SetMenus(folder,from&3,to&3);
+            try { if(rifle)SetRifle(folder,(to&16)!=0,true); }
+            catch { if(menus)SetMenus(folder,to&3,from&3); throw; }
+        } catch { if(dialogue)SetDialogue(folder,to,from); throw; }
     }
     public static void Change(string folder,int mask,int from,int to) {
         if(from==to){Apply(folder,mask);return;}
@@ -358,8 +617,9 @@ class Setup : Form {
     CheckBox love=new CheckBox();
     CheckBox personal=new CheckBox();
     CheckBox steward=new CheckBox();
+    CheckBox rifle=new CheckBox();
     int menuState;
-    int SelectedMenus(){return (build.Checked?1:0)|(love.Checked?2:0)|(personal.Checked?4:0)|(steward.Checked?8:0);}
+    int SelectedMenus(){return (build.Checked?1:0)|(love.Checked?2:0)|(personal.Checked?4:0)|(steward.Checked?8:0)|(rifle.Checked?16:0);}
     bool ready, loading;
     int current=-1,previous;
     Button play=new Button(), undo=new Button();
@@ -367,6 +627,7 @@ class Setup : Form {
     int Mask() {
         int mask=0;
         for(int i=0;i<10;i++)if(options[i].Checked) mask|=1<<i;
+        if(rifle.Checked) mask|=1024;
         return mask;
     }
     void UpdateChoices() {
@@ -411,6 +672,7 @@ class Setup : Form {
         personal.Enabled=personal.Checked=false;
         love.Enabled=love.Checked=false;
         build.Enabled=build.Checked=false;
+        rifle.Enabled=rifle.Checked=false;
         modules.Items.Clear();
         install.Text="Install";
         try {
@@ -435,6 +697,8 @@ class Setup : Form {
             love.Enabled=ready && (supported&2)!=0;
             build.Checked=(menuState&1)!=0;
             love.Checked=(menuState&2)!=0;
+            rifle.Enabled=ready && (supported&16)!=0;
+            rifle.Checked=(menuState&16)!=0;
             SelectMask(prior<0?Package.Defaults:prior);
             if(!ready)Report("No modules found. Check the Modules folder.",false);
         } catch(Exception e) {Report(e.Message,false);}
@@ -451,7 +715,7 @@ class Setup : Form {
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
         BackColor=Color.FromArgb(249,247,241);
-        ClientSize=new Size(694,675);
+        ClientSize=new Size(694,710);
         AutoScroll=true;
         Place(new Label(),"Warband QoL",24,14,340,42).Font=new Font("Georgia",21,FontStyle.Bold);
         Place(new Label(),"Warband 1.174   /   WSE2 x64 1.1.5.9",392,25,280,25).TextAlign=ContentAlignment.TopRight;
@@ -487,6 +751,9 @@ class Setup : Form {
         Place(love,"Fiefs   /   99 relation",362,474,306,28);
         Place(personal,"Characters   /   99 personal relation",26,502,306,27);
         Place(steward,"Fix stuck steward building dialogue",362,502,306,27);
+        Place(rifle,"Personal Hunting Rifle — Exclusive semi-automatic cheat weapon",26,530,642,27);
+        rifle.Name="rifle";
+        rifle.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         steward.Name="steward";
         steward.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         personal.Name="personal";
@@ -495,13 +762,13 @@ class Setup : Form {
         love.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         build.Name="oneDay";
         build.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
-        Place(status,"",26,531,642,39);
-        Place(install,"Install",26,570,168,42);
-        Place(play,"Play",204,570,131,42);
+        Place(status,"",26,563,642,39);
+        Place(install,"Install",26,602,168,42);
+        Place(play,"Play",204,602,131,42);
         install.BackColor=Color.FromArgb(33,74,63); install.ForeColor=Color.White; install.FlatStyle=FlatStyle.Flat;
-        Place(shortcut,"Add shortcut",345,570,168,42);
-        Place(remove,"Uninstall",523,570,145,42);
-        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Saved relations persist after removal.",26,622,642,46).Font=new Font("Segoe UI",9);
+        Place(shortcut,"Add shortcut",345,602,168,42);
+        Place(remove,"Uninstall",523,602,145,42);
+        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Uninstall uses save-compatible stubs for rifle saves.",26,654,642,46).Font=new Font("Segoe UI",9);
         SelectMask(Package.Defaults);
         browse.Click+=delegate {using(var dialog=new FolderBrowserDialog()){
             dialog.ShowNewFolderButton=false;

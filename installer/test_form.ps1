@@ -189,6 +189,41 @@ if(Test-Path -LiteralPath (Join-Path $inputFolder 'conversation.txt')){
     Remove-Item -LiteralPath $scripts,$conversation
     "PASS: $($actions.Count) character choices, hero guard, return states, uninstall and compatibility check"
 }
+# Test Personal Hunting Rifle optional cheat toggle, asset deployment, and save-compatible uninstall
+$rifle=$form.Controls['rifle']
+if($rifle.Enabled){throw 'Missing Pendor files accepted for rifle'}
+$pendorFiles=@('module.ini','item_kinds1.txt','menus.txt','sounds.txt','particle_systems.txt','actions.txt')
+if($pendorFiles | ForEach-Object {Test-Path -LiteralPath (Join-Path $inputFolder $_)} | Where-Object {!$_} | Measure-Object | ForEach-Object {$_.Count -eq 0}){
+    foreach($f in $pendorFiles){Copy-Item -LiteralPath (Join-Path $inputFolder $f) -Destination (Join-Path $module $f) -Force}
+    $origItemCount=[int](Get-Content (Join-Path $module 'item_kinds1.txt') -TotalCount 2)[1]
+    $box.Text=''
+    $box.Text=$dir
+    if(!$rifle.Enabled -or $rifle.Checked){throw 'Rifle should be enabled and unchecked by default'}
+    $rifle.Checked=$true
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    if(($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -band 1024) -eq 0){throw 'Engine bit 10 not set for rifle'}
+    if(!(Test-Path (Join-Path $module 'Resource\warband_qol_rifle.brf'))){throw 'Missing rifle BRF'}
+    if(!(Test-Path (Join-Path $module 'Textures\qol_hunting_rifle_diff.dds'))){throw 'Missing rifle DDS'}
+    if(!(Test-Path (Join-Path $module 'Sounds\qol_rifle_shot.wav'))){throw 'Missing rifle WAV'}
+    $newItemCount=[int](Get-Content (Join-Path $module 'item_kinds1.txt') -TotalCount 2)[1]
+    if($newItemCount -ne ($origItemCount + 2)){throw 'Rifle item_kinds1 count mismatch'}
+    if(!(Select-String -LiteralPath (Join-Path $module 'menus.txt') -SimpleMatch 'mno_qol_rifle_claim')){throw 'Missing camp acquire option'}
+    if(!(Select-String -LiteralPath (Join-Path $module 'menus.txt') -SimpleMatch 'mno_qol_rifle_remove')){throw 'Missing camp safe-remove option'}
+    # Save-compatible uninstall (default) preserves item count with inert invalid_item stubs
+    $rifle.Checked=$false
+    $click.Invoke($apply,@([EventArgs]::Empty))
+    if(($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -band 1024) -ne 0){throw 'Engine bit 10 still set after disable'}
+    $stubItemCount=[int](Get-Content (Join-Path $module 'item_kinds1.txt') -TotalCount 2)[1]
+    if($stubItemCount -ne ($origItemCount + 2)){throw 'Save-compatible uninstall shifted item count'}
+    if(!(Select-String -LiteralPath (Join-Path $module 'item_kinds1.txt') -SimpleMatch 'Personal_Hunting_Rifle_(Disabled)')){throw 'Missing inert rifle stub'}
+    if(Test-Path (Join-Path $module 'Resource\warband_qol_rifle.brf')){throw 'Rifle BRF not cleaned up'}
+    if(Select-String -LiteralPath (Join-Path $module 'menus.txt') -SimpleMatch 'mno_qol_rifle_claim'){throw 'Camp acquire option left active'}
+    foreach($bak in Get-ChildItem -LiteralPath $module -Filter '*.qol-*.bak'){Remove-Item -LiteralPath $bak.FullName}
+    foreach($sub in @('Resource','Textures','Sounds')){if(Test-Path (Join-Path $module $sub)){Remove-Item -LiteralPath (Join-Path $module $sub) -Recurse -Force}}
+    foreach($f in $pendorFiles){if($f -ne 'module.ini'){Remove-Item -LiteralPath (Join-Path $module $f) -Force}}
+    Set-Content -LiteralPath (Join-Path $module 'module.ini') -Value ''
+    'PASS: Personal Hunting Rifle toggle, assets, save-safe items, camp menu, and save-compatible stub uninstall'
+}
 $form.Dispose()
 $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
 Remove-Item -LiteralPath $path,$stock,(Join-Path $module 'module.ini')
