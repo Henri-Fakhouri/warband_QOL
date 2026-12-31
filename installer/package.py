@@ -27,6 +27,10 @@ def delta(original, result):
 
 def pack_rifle_assets(dest: Path):
     """Pack CC0 Personal Hunting Rifle BRF/DDS/WAV assets into a raw Deflate stream."""
+    # A stale BRF with an extra float after the material crashed WSE2 at startup.
+    brf = RIFLE_ASSETS / 'Resource' / 'warband_qol_rifle.brf'
+    if hashlib.sha256(brf.read_bytes()).hexdigest() != '99b1e16fbe34ec67bba2b0986833bb0a66838cd36b257a132944afa89c8408b4':
+        raise ValueError('Unexpected rifle BRF. Validate the resource in WSE2 before updating its hash.')
     raw = bytearray()
     files = sorted(p for p in RIFLE_ASSETS.rglob('*') if p.is_file())
     if not files:

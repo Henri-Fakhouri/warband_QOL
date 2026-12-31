@@ -188,7 +188,22 @@ with tempfile.TemporaryDirectory() as tmp:
     # Enable ALL 14 bits (16383 = Templar + Spartan Kick + Personal Hunting Rifle + Multi Hit + all QoL)
     apply(16383)
     inspect(expect_rifle=True)
-    assert (mod / 'Resource/warband_qol_rifle.brf').exists()
+    rifle = mod / 'Resource/warband_qol_rifle.brf'
+    assert rifle.read_bytes() == (setup.parents[1] / 'assets/personal_rifle/Resource' / rifle.name).read_bytes()
+    # Read the material independently of the asset generator. Warband expects four floats.
+    reader = Reader(rifle.read_bytes())
+    assert reader.name() == 'rfver ' and reader.num() == 1
+    assert reader.name() == 'texture'
+    for _ in range(reader.num()):
+        reader.name()
+        reader.num()
+    assert reader.name() == 'material' and reader.num() == 1
+    reader.name()
+    reader.num()
+    for _ in range(6):
+        reader.name()
+    reader.read(16)
+    assert reader.name() == 'mesh' and reader.num() == 6
     assert (mod / 'Sounds/qol_spartan_kick.wav').exists()
     assert (mod / 'Sounds/qol_rifle_shot.wav').exists()
 
