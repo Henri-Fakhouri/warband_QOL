@@ -207,7 +207,7 @@ static class Package {
         "snd_qol_rifle_shot","snd_qol_rifle_empty","snd_qol_rifle_mag_out",
         "snd_qol_rifle_mag_in","snd_qol_rifle_reload_done","snd_qol_rifle_casing"
     };
-    static readonly int[] RifleSoundFlags={2720,512,512,512,640,384};
+    static readonly int[] RifleSoundFlags={3232,2720,2720,2976,2976,2208};
     static readonly string[] RiflePsysIds={"psys_qol_rifle_flash","psys_qol_rifle_smoke","psys_qol_rifle_casing"};
     static string PendorDir(string folder){return Path.Combine(folder,"Modules","Pendor Enhanced");}
     static bool RifleSupported(string folder) {
@@ -281,12 +281,13 @@ static class Package {
             if(RifleSoundIds.Contains(tok)) map[tok]=i;
         }
         if(enable) {
-            if(map.Count==RifleSoundIds.Length)return map;
             var sNames=samples.Select(s=>s.Trim().Split(' ')[0]).ToList();
             for(int k=0;k<RifleSoundIds.Length;k++) {
                 int sidx=sNames.IndexOf(RifleSoundFiles[k]);
                 if(sidx<0){ sidx=samples.Count; samples.Add(" "+RifleSoundFiles[k]+" "+RifleSoundFlags[k]); sNames.Add(RifleSoundFiles[k]); }
+                else { samples[sidx]=" "+RifleSoundFiles[k]+" "+RifleSoundFlags[k]; }
                 if(!map.ContainsKey(RifleSoundIds[k])){ map[RifleSoundIds[k]]=sounds.Count; sounds.Add(RifleSoundIds[k]+" "+RifleSoundFlags[k]+" 1 "+sidx+" 0 "); }
+                else { sounds[map[RifleSoundIds[k]]]=RifleSoundIds[k]+" "+RifleSoundFlags[k]+" 1 "+sidx+" 0 "; }
             }
         } else {
             if(map.Count==0)return map;

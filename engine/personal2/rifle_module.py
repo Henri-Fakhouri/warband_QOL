@@ -33,12 +33,12 @@ SOUND_IDS = [
     'snd_qol_rifle_casing',
 ]
 SOUND_FLAGS = [
-    2720,  # shot: loud 3D gunshot (matches snd_pistol_shot)
-    512,   # empty click: soft 3D
-    512,   # mag out
-    512,   # mag in
-    640,   # reload complete / bolt rack
-    384,   # brass casing clink: subtle
+    3232,  # shot: 0xCA0 = vol 12/10, priority 10, loud 3D rifle report
+    2720,  # empty click: 0xAA0 = vol 10/10, priority 10
+    2720,  # mag out: 0xAA0 = vol 10/10, priority 10
+    2976,  # mag in: 0xBA0 = vol 11/10, priority 10
+    2976,  # reload complete / bolt rack: 0xBA0 = vol 11/10, priority 10
+    2208,  # brass casing clink: 0x8A0 = vol 8/10, priority 10
 ]
 PSYS_IDS = [
     'psys_qol_rifle_flash',
@@ -112,20 +112,21 @@ def patch_sounds(mod_dir: Path, enable: bool):
             snd_map[tok] = idx
 
     if enable:
-        if len(snd_map) == len(SOUND_IDS):
-            return snd_map
-        # Remove partial if any
         sample_names = [s.strip().split()[0] for s in samples]
         sample_indices = []
         for fn, fl in zip(SOUND_FILES, SOUND_FLAGS):
             if fn in sample_names:
-                sample_indices.append(sample_names.index(fn))
+                sidx = sample_names.index(fn)
+                samples[sidx] = f' {fn} {fl}'
+                sample_indices.append(sidx)
             else:
                 sample_indices.append(len(samples))
                 samples.append(f' {fn} {fl}')
                 sample_names.append(fn)
         for sid, fl, sidx in zip(SOUND_IDS, SOUND_FLAGS, sample_indices):
-            if sid not in snd_map:
+            if sid in snd_map:
+                sounds[snd_map[sid]] = f'{sid} {fl} 1 {sidx} 0 '
+            else:
                 snd_map[sid] = len(sounds)
                 sounds.append(f'{sid} {fl} 1 {sidx} 0 ')
         out = [hdr, str(len(samples))] + samples + [str(len(sounds))] + sounds + tail

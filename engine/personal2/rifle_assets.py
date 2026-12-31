@@ -161,17 +161,18 @@ def pack_brf_mesh(name, mat_name, pos, nor, uv, faces, frames=None):
     return bytes(out)
 
 
-def pack_brf_material(name, shader, diff, spec, bump):
+def pack_brf_material(name, shader, diff, bump, spec):
+    # Warband BRF v1 material: name, flags, shader, diff, diff2, bump, env, spec, 4 floats (16 bytes)
     out = bytearray()
     out += brf_str(name)
     out += struct.pack('<I', 0x720)
     out += brf_str(shader)
     out += brf_str(diff)
     out += brf_str('none')
-    out += brf_str(spec)
     out += brf_str(bump)
     out += brf_str('none')
-    out += struct.pack('<4fI', 10.0, 0.85, 0.85, 0.85, 0)
+    out += brf_str(spec)
+    out += struct.pack('<4f', 16.0, 10.0, 10.0, 10.0)
     return bytes(out)
 
 
@@ -262,52 +263,55 @@ def build_audio(snd_dir: Path):
     snd_dir.mkdir(parents=True, exist_ok=True)
     sr = 44100
 
-    # 1. Rifle discharge + subtle mechanical bolt cycle
-    shot_raw, shot_sr = read_wav_mono_f32(RAW_DIR / 'gunshots_22%20Magnum.wav')
-    shot = trim_and_normalize(resample_linear(shot_raw, shot_sr, sr), sr, 0.0, 0.95, 0.88, 0.18)
-    # Mix subtle mechanical bolt cycle clack at +0.06s from clipload2.wav
+    # 1. Rifle discharge: real 7.62x54mmR Mosin-Nagant studio shot (Vincent Sevedge, CC-BY 3.0),
+    #    trimmed directly to 0.000s transient onset (t=0.438s in mosin.wav), plus subtle mechanical
+    #    bolt cycle clack AFTER the crack (+0.115s, never before!).
+    mosin_raw, mosin_sr = read_wav_mono_f32(RAW_DIR / 'cc0_packs' / 'shots' / 'sounds' / 'mosin.wav')
+    mosin = resample_linear(mosin_raw, mosin_sr, sr)
+    shot = trim_and_normalize(mosin, sr, 0.438, 1.05, 0.94, 0.22)
     cyc_raw, cyc_sr = read_wav_mono_f32(RAW_DIR / 'clipload2.wav')
-    cyc = trim_and_normalize(resample_linear(cyc_raw, cyc_sr, sr), sr, 0.0, 0.16, 0.24, 0.03)
-    off = int(0.06 * sr)
+    cyc_full = resample_linear(cyc_raw, cyc_sr, sr)
+    cyc = trim_and_normalize(cyc_full, sr, 0.072, 0.12, 0.20, 0.025)
+    off = int(0.115 * sr)
     for i, s in enumerate(cyc):
         if off + i < len(shot):
-            shot[off + i] = max(-0.96, min(0.96, shot[off + i] + s))
+            shot[off + i] = max(-0.97, min(0.97, shot[off + i] + s))
     write_wav_mono16(snd_dir / 'qol_rifle_shot.wav', shot, sr)
 
-    # 2. Empty magazine trigger click (short crisp metallic click from clipload2)
-    empty = trim_and_normalize(resample_linear(cyc_raw, cyc_sr, sr), sr, 0.02, 0.14, 0.55, 0.03)
+    # 2. Empty magazine trigger click (instant 0ms onset crisp metallic dry-fire click)
+    empty = trim_and_normalize(cyc_full, sr, 0.072, 0.12, 0.80, 0.025)
     write_wav_mono16(snd_dir / 'qol_rifle_empty.wav', empty, sr)
 
-    # 3. Magazine out (first segment of gunreload1.wav)
+    # 3. Magazine out (instant 0ms onset mechanical mag detach from gunreload1.wav)
     rel_raw, rel_sr = read_wav_mono_f32(RAW_DIR / 'gunreload1.wav')
     rel = resample_linear(rel_raw, rel_sr, sr)
-    mag_out = trim_and_normalize(rel, sr, 0.0, 0.42, 0.65, 0.05)
+    mag_out = trim_and_normalize(rel, sr, 0.174, 0.38, 0.84, 0.04)
     write_wav_mono16(snd_dir / 'qol_rifle_mag_out.wav', mag_out, sr)
 
-    # 4. Magazine in (clipload1.wav)
+    # 4. Magazine in (instant 0ms onset crisp magazine lock from clipload1.wav)
     c1_raw, c1_sr = read_wav_mono_f32(RAW_DIR / 'clipload1.wav')
-    mag_in = trim_and_normalize(resample_linear(c1_raw, c1_sr, sr), sr, 0.0, 0.26, 0.72, 0.04)
+    c1 = resample_linear(c1_raw, c1_sr, sr)
+    mag_in = trim_and_normalize(c1, sr, 0.092, 0.17, 0.88, 0.03)
     write_wav_mono16(snd_dir / 'qol_rifle_mag_in.wav', mag_in, sr)
 
-    # 5. Reload complete / bolt rack (tail of assaultriflereload1.wav)
+    # 5. Reload complete / bolt rack (instant 0ms onset metallic action rack from assaultriflereload1.wav)
     ar_raw, ar_sr = read_wav_mono_f32(RAW_DIR / 'assaultriflereload1.wav')
     ar = resample_linear(ar_raw, ar_sr, sr)
-    rel_done = trim_and_normalize(ar, sr, 0.85, 0.55, 0.72, 0.06)
+    rel_done = trim_and_normalize(ar, sr, 1.032, 0.45, 0.88, 0.05)
     write_wav_mono16(snd_dir / 'qol_rifle_reload_done.wav', rel_done, sr)
 
-    # 6. Brass casing impact clink (subtle high-passed metallic ping derived from clipload2 + harmonic ring)
+    # 6. Brass casing impact clink (instant 0ms onset dual-bounce metallic brass ring)
     casing_len = int(0.22 * sr)
     casing = []
     for i in range(casing_len):
         t = i / sr
         env = math.exp(-t * 26.0)
-        # Dual brass resonance frequencies + second small bounce at t=0.09s
         val = env * (0.45 * math.sin(2 * math.pi * 4120 * t) + 0.35 * math.sin(2 * math.pi * 6380 * t) + 0.20 * math.sin(2 * math.pi * 8740 * t))
         if t > 0.085:
             t2 = t - 0.085
             env2 = math.exp(-t2 * 34.0) * 0.45
             val += env2 * (0.5 * math.sin(2 * math.pi * 4210 * t2) + 0.5 * math.sin(2 * math.pi * 6510 * t2))
-        casing.append(val * 0.28)
+        casing.append(val * 0.55)
     write_wav_mono16(snd_dir / 'qol_rifle_casing.wav', casing, sr)
     print('Built 6 normalized 44.1kHz mono WAV files in', snd_dir)
 
@@ -395,7 +399,7 @@ def build_brf(out_path: Path):
     # Materials chunk
     brf += brf_str('material') + struct.pack('<I', 1)
     brf += pack_brf_material('qol_hunting_rifle_mat', 'specular_shader_noskin_bump_high',
-                             'qol_hunting_rifle_diff', 'qol_hunting_rifle_s', 'qol_hunting_rifle_n')
+                             'qol_hunting_rifle_diff', 'qol_hunting_rifle_n', 'qol_hunting_rifle_s')
 
     # Meshes chunk (6 meshes)
     meshes = [
@@ -435,7 +439,7 @@ def verify_brf(path: Path):
     for _ in range(nm):
         rstr(); o += 4
         for _ in range(6): rstr()
-        o += 20
+        o += 16
     assert rstr() == 'mesh'
     nmesh = struct.unpack_from('<I', b, o)[0]; o += 4
     names = []
