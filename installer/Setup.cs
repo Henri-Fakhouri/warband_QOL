@@ -10,7 +10,7 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "ed20a51e1406268790458dbc3026faa4ba0afe989b3e9e03d9244719348b7790";
+    public const string OutputHash = "a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();

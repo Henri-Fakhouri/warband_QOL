@@ -21,7 +21,7 @@ def compile_setup(game):
     subprocess.run([sys.executable,str(ENGINE/'build.py')],cwd=game,check=True)
     src=(game/'mb_warband_wse2_x64.exe').read_bytes()
     out=(ENGINE/'mb_warband_wse2_x64_QoL_Tracker.exe').read_bytes()
-    if hashlib.sha256(out).hexdigest()!='ed20a51e1406268790458dbc3026faa4ba0afe989b3e9e03d9244719348b7790':
+    if hashlib.sha256(out).hexdigest()!='a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac':
         raise ValueError('Tracker did not reproduce the tested build')
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET'/'Framework64'/'v4.0.30319'/'csc.exe'
     DIST.mkdir(exist_ok=True)

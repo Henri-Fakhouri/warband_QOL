@@ -29,7 +29,6 @@ typedef uint8_t *Ptr;
 #define RVA_PLAY_SOUND        0x057730u  /* void (mbAgent*, uint8_t net, int snd, uint8_t voice) */
 #define RVA_AGENT_KICK        0x0583e0u  /* void (mbAgent*) */
 #define RVA_DAMAGE_SHIELD     0x05bf50u  /* void (mbAgent*, int dmg, Vec4* pos, Vec4* dir) */
-#define RVA_GET_ACTION_SPEED  0x05df70u  /* float (mbAgent*, int a1, int a2) */
 #define RVA_GET_OBSTRUCTING   0x170090u  /* float (mbMission*, Vec4* p1, Vec4* p2, void** bp, void** ent) */
 #define RVA_GET_RELATION      0x170520u  /* int (mbMission*, int a, int b) -> -1 hostile, 1 ally */
 #define RVA_DELIVER_BLOW      0x170c80u  /* float (mbMission*, int attacker, int victim, void* blow) */
@@ -48,6 +47,7 @@ typedef uint8_t *Ptr;
 
 #define MAX_KB_SLOTS          4
 #define MAX_SECONDARY         3
+#define MAX_SHOVE_SLOTS       6
 #define KICK_COOLDOWN_TICKS   50000ULL   /* 0.5 s at 100,000 ticks/sec */
 
 typedef struct {
@@ -63,13 +63,13 @@ typedef struct {
 
 typedef struct {
     Ptr base;         /* +0x00 */
-    Ptr agent;        /* +0x08 (rcx) */
-    uint64_t arg1;    /* +0x10 (rdx) */
-    uint64_t arg2;    /* +0x18 (r8) */
-    uint64_t arg3;    /* +0x20 (r9 / actionNo|(channel<<16)) */
-    float farg;       /* +0x28 (xmm1) */
-    float fret;       /* +0x2c (return xmm0) */
-    int32_t op;       /* +0x30 (0=kick,1=speed,2=updateKicking,3=updateDynamics,4=missionOpen) */
+    Ptr agent;        /* +0x08 */
+    uint64_t arg1;    /* +0x10 */
+    uint64_t arg2;    /* +0x18 */
+    uint64_t arg3;    /* +0x20 */
+    float farg;       /* +0x28 */
+    float fret;       /* +0x2c */
+    int32_t op;       /* +0x30 (0=kick,1=speedStore,2=updateKicking,3=updateDynamics,4=missionOpen,5=preIntegrate) */
     int32_t pad;      /* +0x34 */
 } SpartanCall;
 
@@ -91,6 +91,15 @@ typedef struct {
 } KnockbackSlot;
 
 typedef struct {
+    int32_t active;
+    int32_t agent_no;
+    float vx;
+    float vy;
+    float rem_time;
+    float total_time;
+} SecondaryShoveSlot;
+
+typedef struct {
     uint32_t kick_seq;
     uint32_t armed_seq;
     uint32_t consumed_seq;
@@ -102,11 +111,11 @@ typedef struct {
     int32_t psys_sparks;    /* 0=uncached, >0 = id+1, -1=none */
     int32_t pad;
     KnockbackSlot kb[MAX_KB_SLOTS];
+    SecondaryShoveSlot shoves[MAX_SHOVE_SLOTS];
 } SpartanState;
 
 /* Typed memory accessors */
 static inline int32_t I32(Ptr p, uint32_t off) { return *(int32_t *)(p + off); }
-static inline uint64_t U64(Ptr p, uint32_t off) { return *(uint64_t *)(p + off); }
 static inline float F32(Ptr p, uint32_t off) { return *(float *)(p + off); }
 static inline Ptr PTR(Ptr p, uint32_t off) { return *(Ptr *)(p + off); }
 static inline void W32(Ptr p, uint32_t off, int32_t v) { *(int32_t *)(p + off) = v; }
@@ -159,6 +168,15 @@ static int is_dismounted_player(Ptr base, Ptr agent) {
     if (I32(agent, 0x2a0) != 2) return 0;  /* ac_player */
     if (I32(agent, 0x110) >= 0) return 0;  /* dismounted only */
     return 1;
+}
+
+/* Force channel action safely by clearing current channel priority flags (+0x85c / +0x894)
+ * so mbAgent::setAction's priority check (0x2c36d..0x2c399) cannot silently reject it. */
+static void force_action(Ptr base, Ptr agent, int32_t channel, int32_t action_no) {
+    typedef uint8_t (*SetActionFn)(Ptr, int32_t, int32_t);
+    if (channel == 0) W32(agent, 0x85c, 0);
+    else if (channel == 1) W32(agent, 0x894, 0);
+    ((SetActionFn)(base + RVA_SET_ACTION))(agent, channel, action_no);
 }
 
 static int rgl_str_eq(Ptr rgl_str, const char *lit) {
@@ -260,6 +278,27 @@ static KnockbackSlot *alloc_kb_slot(SpartanState *st, int32_t agent_no) {
         if (st->kb[i].elapsed > oldest->elapsed) oldest = &st->kb[i];
     }
     return free_slot ? free_slot : oldest;
+}
+
+static SecondaryShoveSlot *alloc_shove_slot(SpartanState *st, int32_t agent_no) {
+    SecondaryShoveSlot *free_slot = 0;
+    SecondaryShoveSlot *oldest = &st->shoves[0];
+    for (int i = 0; i < MAX_SHOVE_SLOTS; i++) {
+        if (st->shoves[i].active && st->shoves[i].agent_no == agent_no) return &st->shoves[i];
+        if (!st->shoves[i].active && !free_slot) free_slot = &st->shoves[i];
+        if (st->shoves[i].rem_time < oldest->rem_time) oldest = &st->shoves[i];
+    }
+    return free_slot ? free_slot : oldest;
+}
+
+static float compute_kb_speed(const KnockbackSlot *slot, float step_dt) {
+    float rem = slot->target_dist - slot->travelled;
+    float v = (rem / 0.14f) * 1.05f;
+    if (v > slot->max_speed) v = slot->max_speed;
+    if (v < 2.2f) v = 2.2f;
+    float cap_v = rem / step_dt;
+    if (v > cap_v) v = cap_v;
+    return v;
 }
 
 static void spartan_try_kick_impact(Ptr base, Ptr player) {
@@ -457,7 +496,7 @@ static void spartan_try_kick_impact(Ptr base, Ptr player) {
 }
 
 static void apply_secondary_crowd_control(
-    Ptr base, Ptr mission, KnockbackSlot *slot,
+    Ptr base, Ptr mission, SpartanState *st, KnockbackSlot *slot,
     float x0, float y0, float x1, float y1, float pz
 ) {
     int32_t cap = I32(mission, 0x0c);
@@ -468,14 +507,11 @@ static void apply_secondary_crowd_control(
     float seg_len2 = sx * sx + sy * sy;
 
     typedef int32_t (*GetRelFn)(Ptr, int32_t, int32_t);
-    typedef uint8_t (*SetActionFn)(Ptr, int32_t, int32_t);
     GetRelFn get_relation = (GetRelFn)(base + RVA_GET_RELATION);
-    SetActionFn set_action = (SetActionFn)(base + RVA_SET_ACTION);
 
     for (int32_t i = 0; i < cap && slot->secondary_count < MAX_SECONDARY; i++) {
         if (i == slot->agent_no || i == slot->attacker_no) continue;
 
-        /* Skip already-bumped secondary targets for this kick */
         int dup = 0;
         for (int k = 0; k < slot->secondary_count; k++) {
             if (slot->secondary_ids[k] == i) { dup = 1; break; }
@@ -507,15 +543,19 @@ static void apply_secondary_crowd_control(
 
         slot->secondary_ids[slot->secondary_count++] = i;
 
-        /* Weaker stagger + gentle shove ONLY: NO damage, NO shield break, NO recursive chain */
+        /* Weaker stagger + brief collision-aware shove ONLY:
+         * NO deliverBlow (0 damage), NO damageShield, NO primary knockback slot (0 recursion). */
         if (I32(other, 0x840) != ACT_KNOCKDOWN) {
-            set_action(other, 0, ACT_STAGGER_LIGHT);
+            force_action(base, other, 0, ACT_STAGGER_LIGHT);
         }
         float lat_sign = ((-slot->dir_y) * dx + slot->dir_x * dy >= 0.0f) ? 1.0f : -1.0f;
-        float push_x = slot->dir_x * 3.2f + (-slot->dir_y) * lat_sign * 1.1f;
-        float push_y = slot->dir_y * 3.2f + slot->dir_x * lat_sign * 1.1f;
-        WF32(other, 0x9244, F32(other, 0x9244) + push_x);
-        WF32(other, 0x9248, F32(other, 0x9248) + push_y);
+        SecondaryShoveSlot *sh = alloc_shove_slot(st, i);
+        sh->active = 1;
+        sh->agent_no = i;
+        sh->vx = slot->dir_x * 3.4f + (-slot->dir_y) * lat_sign * 1.2f;
+        sh->vy = slot->dir_y * 3.4f + slot->dir_x * lat_sign * 1.2f;
+        sh->total_time = 0.14f;
+        sh->rem_time = 0.14f;
     }
 }
 
@@ -541,20 +581,19 @@ static void handle_on_kick(SpartanCall *call) {
     st->player_no = I32(agent, 0x0c);
 }
 
-static void handle_get_action_speed(SpartanCall *call) {
+/* Hook at 0x2c6c4 (movss [rbx+rdi+0x86c], xmm1 inside mbAgent::setAction):
+ * Runs for EVERY action including prepare_kick_0..3 and kick_right_leg/kick_left_leg! */
+static void handle_speed_store(SpartanCall *call) {
     Ptr base = call->base;
     Ptr agent = call->agent;
-    typedef float (*SpeedFn)(Ptr, int32_t, int32_t);
-    float speed = ((SpeedFn)(base + RVA_GET_ACTION_SPEED))(
-        agent, (int32_t)call->arg1, (int32_t)call->arg2
-    );
-
+    float speed = call->farg;
     int32_t action_no = (int16_t)(call->arg3 & 0xffffu);
     int32_t channel = (int16_t)((call->arg3 >> 16) & 0xffffu);
     if (feature_active(base) && channel == 0 &&
         action_no >= ACT_PREPARE_KICK_MIN && action_no <= ACT_KICK_MAX &&
         is_dismounted_player(base, agent)) {
         speed *= 2.5f;
+        if (speed > 10.0f) speed = 10.0f;
     }
     call->fret = speed;
 }
@@ -570,6 +609,54 @@ static void handle_update_kicking(SpartanCall *call) {
     ((UpdateKickFn)(base + RVA_UPDATE_KICKING))(agent);
 }
 
+/* Hook at 0x529e6 (call 0x2aa420 rglCharacterController::integrateMotion):
+ * Runs AFTER updateDynamics's 0x52187 ground-walking velocity overwrite, so
+ * writing [cc + 0x10..0x14] feeds knockback & secondary shoves straight into
+ * native wall/prop/stair/ledge collision integration while preserving gravity [cc+0x18]. */
+static void handle_pre_integrate(SpartanCall *call) {
+    Ptr base = call->base;
+    Ptr agent = call->agent;
+    Ptr cc = (Ptr)call->arg1;
+    if (!feature_active(base) || !agent || !cc) return;
+    if (I32(agent, 0x08) == 0 || I32(agent, 0x30) != 1 || I32(agent, 0x110) >= 0) return;
+
+    float step_dt = call->farg;
+    if (step_dt < 0.001f) step_dt = 0.001f;
+    if (step_dt > 0.10f) step_dt = 0.10f;
+
+    SpartanState *st = (SpartanState *)(base + RVA_STATE);
+    int32_t ano = I32(agent, 0x0c);
+
+    for (int i = 0; i < MAX_KB_SLOTS; i++) {
+        KnockbackSlot *slot = &st->kb[i];
+        if (slot->active && slot->agent_no == ano) {
+            float rem = slot->target_dist - slot->travelled;
+            if (rem > 0.02f && slot->elapsed < 0.55f) {
+                float v = compute_kb_speed(slot, step_dt);
+                WF32(cc, 0x10, slot->dir_x * v);
+                WF32(cc, 0x14, slot->dir_y * v);
+            }
+            return;
+        }
+    }
+
+    for (int i = 0; i < MAX_SHOVE_SLOTS; i++) {
+        SecondaryShoveSlot *sh = &st->shoves[i];
+        if (sh->active && sh->agent_no == ano) {
+            if (sh->rem_time > 0.0f && sh->total_time > 0.0f) {
+                float scale = sh->rem_time / sh->total_time;
+                WF32(cc, 0x10, F32(cc, 0x10) + sh->vx * scale);
+                WF32(cc, 0x14, F32(cc, 0x14) + sh->vy * scale);
+                sh->rem_time -= step_dt;
+                if (sh->rem_time <= 0.0f) sh->active = 0;
+            } else {
+                sh->active = 0;
+            }
+            return;
+        }
+    }
+}
+
 static void handle_update_dynamics(SpartanCall *call) {
     Ptr base = call->base;
     Ptr agent = call->agent;
@@ -578,9 +665,17 @@ static void handle_update_dynamics(SpartanCall *call) {
     SpartanState *st = (SpartanState *)(base + RVA_STATE);
     int active = feature_active(base);
 
-    /* (a) Low-FPS impact window overlap guard on player kick */
+    /* (a) Low-FPS impact window overlap guard + chained-clip speed safety on player kick */
     if (active && is_dismounted_player(base, agent)) {
         int32_t act = I32(agent, 0x840);
+        if (act >= ACT_PREPARE_KICK_MIN && act <= ACT_KICK_MAX) {
+            float spd = F32(agent, 0x86c);
+            if (spd > 0.05f && spd < 2.0f) {
+                spd *= 2.5f;
+                if (spd > 10.0f) spd = 10.0f;
+                WF32(agent, 0x86c, spd);
+            }
+        }
         if (act == ACT_KICK_RIGHT || act == ACT_KICK_LEFT) {
             st->saw_kick_anim = 1;
             float prog = F32(agent, 0x864);
@@ -596,7 +691,6 @@ static void handle_update_dynamics(SpartanCall *call) {
             st->saw_kick_anim = 1;
             st->prev_prog = -1.0f;
         } else {
-            /* Catch extreme frame hitch that skipped completely past kick_right_leg */
             if (st->armed_seq != 0 && st->consumed_seq != st->armed_seq &&
                 st->saw_kick_anim && st->prev_prog < 0.7f &&
                 I32(agent, 0x9114) != 0 && act < 380) {
@@ -608,9 +702,9 @@ static void handle_update_dynamics(SpartanCall *call) {
         }
     }
 
-    /* (b) Active knockback victim: post-updateBlow reaction + smooth velocity injection */
+    /* (b) Active knockback victim: post-updateBlow reaction + pre-position capture */
     KnockbackSlot *slot = 0;
-    int injected = 0;
+    int tracking = 0;
     float pre_x = 0.0f, pre_y = 0.0f;
     float expected_step = 0.0f;
     float step_dt = dt;
@@ -627,40 +721,30 @@ static void handle_update_dynamics(SpartanCall *call) {
         }
         if (slot) {
             if (I32(agent, 0x30) != 1 || I32(agent, 0x110) >= 0) {
-                /* Dead, unconscious, or mounted: let native death/ragdoll run cleanly */
                 slot->active = 0;
                 slot = 0;
             } else {
-                /* Apply guaranteed reaction once updateBlow has consumed m_hasBlow (+0x9168) */
+                /* Apply guaranteed reaction once updateBlow clears m_hasBlow (+0x9168) */
                 if (slot->pending_reaction != 0 && agent[0x9168] == 0) {
-                    typedef uint8_t (*SetActionFn)(Ptr, int32_t, int32_t);
-                    SetActionFn set_action = (SetActionFn)(base + RVA_SET_ACTION);
                     if (slot->pending_reaction == 3) {
                         if (I32(agent, 0x840) != ACT_KNOCKDOWN) {
-                            set_action(agent, 0, ACT_KNOCKDOWN);
-                            set_action(agent, 1, ACT_KNOCKDOWN_UPPER);
+                            force_action(base, agent, 0, ACT_KNOCKDOWN);
+                            force_action(base, agent, 1, ACT_KNOCKDOWN_UPPER);
                         }
                     } else if (slot->pending_reaction == 2) {
-                        set_action(agent, 0, ACT_STAGGER_HEAVY);
+                        force_action(base, agent, 0, ACT_STAGGER_HEAVY);
                     } else if (I32(agent, 0x840) < 380) {
-                        set_action(agent, 0, ACT_STAGGER_LIGHT);
+                        force_action(base, agent, 0, ACT_STAGGER_LIGHT);
                     }
                     slot->pending_reaction = 0;
                 }
 
                 float rem = slot->target_dist - slot->travelled;
                 if (rem > 0.02f && slot->elapsed < 0.55f) {
-                    float v = (rem / 0.14f) * 1.12f;
-                    if (v > slot->max_speed) v = slot->max_speed;
-                    if (v < 2.2f) v = 2.2f;
-                    float cap_v = (rem / step_dt) * 1.15f;
-                    if (v > cap_v) v = cap_v;
                     pre_x = F32(agent, 0x3c);
                     pre_y = F32(agent, 0x40);
-                    WF32(agent, 0x9244, slot->dir_x * v);
-                    WF32(agent, 0x9248, slot->dir_y * v);
-                    expected_step = v * step_dt;
-                    injected = 1;
+                    expected_step = compute_kb_speed(slot, step_dt) * step_dt;
+                    tracking = 1;
                 } else if (slot->pending_reaction == 0) {
                     slot->active = 0;
                     slot = 0;
@@ -669,12 +753,12 @@ static void handle_update_dynamics(SpartanCall *call) {
         }
     }
 
-    /* Native dynamics + rglCharacterController::integrateMotion (full scene collision) */
+    /* Native dynamics -> calls 0x529e6 (our pre-integrate hook -> integrateMotion) */
     typedef void (*UpdateDynFn)(Ptr, float, uint8_t);
     ((UpdateDynFn)(base + RVA_UPDATE_DYNAMICS))(agent, dt, flag);
 
     /* Post-dynamics: measure actual motion, detect wall-stop, apply secondary crowd control */
-    if (injected && slot && slot->active) {
+    if (tracking && slot && slot->active) {
         if (I32(agent, 0x30) != 1) {
             slot->active = 0;
             return;
@@ -686,13 +770,11 @@ static void handle_update_dynamics(SpartanCall *call) {
         if (fwd_move > 0.0f) slot->travelled += fwd_move;
         slot->elapsed += step_dt;
 
-        /* Secondary crowd control along actual travelled segment */
         Ptr mission = PTR(base, RVA_G_MISSION);
         if (mission && fwd_move > 0.02f && slot->secondary_count < MAX_SECONDARY) {
-            apply_secondary_crowd_control(base, mission, slot, pre_x, pre_y, post_x, post_y, post_z);
+            apply_secondary_crowd_control(base, mission, st, slot, pre_x, pre_y, post_x, post_y, post_z);
         }
 
-        /* Wall/obstacle stop detection */
         int wall_stopped = 0;
         if (expected_step > 0.03f && fwd_move < expected_step * 0.22f) {
             slot->stall_frames++;
@@ -704,8 +786,6 @@ static void handle_update_dynamics(SpartanCall *call) {
         }
 
         if (wall_stopped || slot->travelled >= slot->target_dist - 0.02f || slot->elapsed >= 0.55f) {
-            WF32(agent, 0x9244, wall_stopped ? 0.0f : F32(agent, 0x9244) * 0.25f);
-            WF32(agent, 0x9248, wall_stopped ? 0.0f : F32(agent, 0x9248) * 0.25f);
             slot->travelled = slot->target_dist;
             if (slot->pending_reaction == 0) slot->active = 0;
         }
@@ -722,10 +802,11 @@ static void handle_mission_open(SpartanCall *call) {
 void spartan_kick(SpartanCall *call) {
     switch (call->op) {
     case 0: handle_on_kick(call); break;
-    case 1: handle_get_action_speed(call); break;
+    case 1: handle_speed_store(call); break;
     case 2: handle_update_kicking(call); break;
     case 3: handle_update_dynamics(call); break;
     case 4: handle_mission_open(call); break;
+    case 5: handle_pre_integrate(call); break;
     default: break;
     }
 }
