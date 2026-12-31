@@ -117,9 +117,9 @@ Keep a copy of the exact supported WSE2 installation separately. The installer c
 
 ## Max Stats
 
-Enable **Max Stats** in setup. Ask a recruited companion to show their skills. Click **Max Stats** at the bottom center of their character sheet, then **Done**. **Reset Changes** restores the sheet as it was when opened, undoing manual allocations made since opening it.
+Enable **Max Stats** in setup. Ask a companion, steward, lord or other non-player hero to show their skills. The button appears on the character sheet when the dialogue opens one. Click **Max Stats** at the bottom center of their character sheet, then **Done**. **Reset Changes** restores the sheet as it was when opened, undoing manual allocations made since opening it.
 
-The button raises attributes to 63, visible skills to their module caps and all seven weapon proficiencies to 699. Higher values stay intact. Level, XP, unspent points, current health, equipment and other troops are untouched. Changes persist when you save. The guard requires a hero in the player party with a trp_npc ID prefix, as used by Pendor Enhanced. Other modules may use different IDs.
+The button raises attributes to 63, visible skills to their module caps and all seven weapon proficiencies to 699. Higher values stay intact. Level, XP, unspent points, current health, equipment and other troops are untouched. Changes persist when you save. This applies to individual heroes in single-player, including those outside your party. Player and shared regular troop sheets are excluded. It adds no new dialogue choices.
 
 ## Quest markers
 

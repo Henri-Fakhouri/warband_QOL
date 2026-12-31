@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "f8a57156c7d7a0e56185743918ab9fc5d0f3001a62880a3721f2f63f2b37b582";
+    public const string OutputHash = "ef5accfdcd9285e52ab56f8d88734437aeb547ef31b9436671b2d7d693964c97";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string LegacyF7Hash = "f8a57156c7d7a0e56185743918ab9fc5d0f3001a62880a3721f2f63f2b37b582";
     const string LegacyCampaignHash = "831005d9efdbbf98c169b07e3532859883c43caac84b1de3e4f5744af6dee59a";
     const string Legacy14Hash = "2665853bb94351fe66739cd52c672af61b15068d629288b17554415372f222a2";
     const string LegacyHash = "c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
@@ -64,7 +65,7 @@ static partial class Package {
                 if (len == CurrentSize) {
                     Configure(image, All);
                     string hash = Hash(image);
-                    if (hash == OutputHash || hash == LegacyCampaignHash) return history ? previous : mask;
+                    if (hash == OutputHash || hash == LegacyF7Hash || hash == LegacyCampaignHash) return history ? previous : mask;
                     if (mask <= 16383 && previous <= 16383) {
                         Configure(image, 16383);
                         if (Hash(image) == Legacy14Hash) return history ? previous : mask;
@@ -621,8 +622,8 @@ class Setup : Form {
         Choice(7, "Enable F5 to F10 hotkeys", 26, 402);
         Heading("Cheats", 362, 347);
         Choice(4, "Cheat XP   /   F7 with Upgrade All", 362, 372);
-        Choice(9, "Max Stats   /   companions only", 362, 402);
-        Place(new Label(), "XP and Max Stats need buttons and persist.", 363, 432, 315, 23).Font = new Font("Segoe UI", 9);
+        Choice(9, "Max Stats   /   NPC heroes", 362, 402);
+        Place(new Label(), "Max Stats changes persist when saved.", 363, 432, 315, 23).Font = new Font("Segoe UI", 9);
         Choice(10, "Multi Hit \u2014 Hit multiple enemies per melee swing", 26, 454);
         options[10].Width = 425;
         Place(new Label(), "Player only, single-player", 462, 459, 206, 23).Font = new Font("Segoe UI", 9);

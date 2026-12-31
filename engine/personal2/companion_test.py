@@ -36,11 +36,14 @@ def tick():
  invoke(call_at(0x7e0f0+0xf7),base+0x6c1aa0)
 invoke(call_at(0x7afb0+0x2eec),window)
 before=u.mem_read(troops,4*0xa28)
-for ptr,val in [(game+0x42c,2),(army+28+8,1),(army+28+4,3),(window+0x514,0),(text,0),(base+0x859f02,1)]:
+for ptr,val in [(game+0x42c,2),(window+20,4),(window+20,1),(window+0x514,0),
+                (t+0x128,0),(base+0x859f02,1),(base+0x859f00,0),
+                (base+0x6dca10+0x4f68,1),(base+0x76c1c0+0x59,1),
+                (base+0x6c1aa8,0x19e000),(0x19e000,0)]:
  old=get(ptr)
  put(ptr,val)
  tick()
- assert not get(state+40,8)
+ assert not get(state+40,8),hex(ptr)
  put(ptr,old)
 tick()
 assert u.mem_read(troops,len(before))==before
@@ -58,4 +61,23 @@ tick()
 assert u.mem_read(troops,len(before))==expected
 invoke(0x828b0,window)
 assert u.mem_read(troops,len(before))==before
-print('PASS: companion gates, native click, exact attributes/skills/proficiencies, level/XP preserved, repeat and reset')
+# Actual hero flags from Pendor. No party membership, companion prefix or party pointer.
+write(0,[row(0)])
+for name,flags in [(b'trp_castle_16_seneschal',36880),(b'trp_town_1_seneschal_chest',4112),
+                   (b'trp_knight_1_1',16),(b'trp_village_1_elder',36880)]:
+ put(t+0x128,flags)
+ put(t+0xf4,len(name))
+ u.mem_write(text,name+bytes(1))
+ invoke(call_at(0x7afb0+0x2eec),window)
+ assert not get(state+40,8)
+ original=bytes(u.mem_read(troops,4*0xa28))
+ tick()
+ assert u.mem_read(troops,len(original))==original
+ click(5)
+ tick()
+ updated=bytearray(original)
+ updated[a+0x140:a+0x184]=expected[a+0x140:a+0x184]
+ assert u.mem_read(troops,len(original))==updated,name
+ invoke(0x828b0,window)
+ assert u.mem_read(troops,len(original))==original,name
+print('PASS: companion, castle and town stewards, lord, village elder, player/shared troop and MP guards, click and reset')
