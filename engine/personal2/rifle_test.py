@@ -318,6 +318,8 @@ def test_module_patcher():
         for fn in ('module.ini', 'sounds.txt', 'particle_systems.txt', 'actions.txt', 'item_kinds1.txt', 'menus.txt'):
             shutil.copy2(src_mod / fn, mod / fn)
 
+        if rifle_module.detect_rifle_module_state(mod) != 'absent':
+            rifle_module.uninstall_rifle_module(mod, save_compatible=False)
         orig_items = int((mod / 'item_kinds1.txt').read_text(encoding='latin1').splitlines()[1].strip())
         assert rifle_module.detect_rifle_module_state(mod) == 'absent'
 

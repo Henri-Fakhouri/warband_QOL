@@ -134,6 +134,13 @@ def install(pe, data):
             raise RuntimeError(f'Rifle hook site mismatch at {hex(site)}')
         data[pos:pos + 5] = assemble(f'call {dest}', site)
 
+    # Set rglConfig::ItemRequirement::iAttributeMusket (RVA 0x690270) from -1 to 0 (ca_strength)
+    # so muskets with difficulty(30) properly display and enforce 'Requires Strength: 30'.
+    attr_off = pe.get_offset_from_rva(0x690270)
+    if data[attr_off:attr_off + 4] != b'\xff\xff\xff\xff':
+        raise RuntimeError('Unexpected iAttributeMusket value at 0x690270')
+    data[attr_off:attr_off + 4] = b'\x00\x00\x00\x00'
+
     header = (
         asm_tick.ljust(64, b'\x90')
         + asm_reset.ljust(48, b'\x90')
