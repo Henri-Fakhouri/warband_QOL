@@ -15,8 +15,8 @@ $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
-$choices=0..9 | ForEach-Object {$form.Controls["option$_"]}
-if($choices.Count -ne 10 -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices=0..10 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 11 -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
 $choices[4].Checked=$true
 $choices[9].Checked=$true
 $choices[6].Checked=$false
@@ -55,6 +55,20 @@ $click.Invoke($apply,@([EventArgs]::Empty))
 if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 495){throw 'Undo failed'}
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
+$click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Select all'}),@([EventArgs]::Empty))
+if(@($choices | Where-Object {$_.Checked}).Count -ne 11){throw 'Select all failed'}
+$click.Invoke($apply,@([EventArgs]::Empty))
+foreach($choice in $choices){$choice.Checked=$false}
+$choices[10].Checked=$true
+$click.Invoke($apply,@([EventArgs]::Empty))
+if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 1024){throw 'Multi Hit alone failed'}
+$click.Invoke($undo,@([EventArgs]::Empty))
+if(!$choices[10].Checked -or !$choices[6].Checked){throw 'Multi Hit history failed'}
+$click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventArgs]::Empty))
+if($choices[10].Checked){throw 'Multi Hit in Defaults'}
+$click.Invoke($apply,@([EventArgs]::Empty))
+if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 1024){throw 'Lost bit 10'}
+'PASS: Multi Hit alone, Select all, history and Defaults'
 $love=$form.Controls['love']
 if($love.Enabled){throw 'Missing town menu accepted'}
 $build=$form.Controls['oneDay']

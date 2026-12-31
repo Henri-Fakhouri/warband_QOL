@@ -1,12 +1,12 @@
 # Warband QoL Tracker
 
-[Download the Windows installer](https://github.com/Henri-Fakhouri/warband_QOL/raw/refs/heads/main/dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
+[Download the Windows installer](dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose from eight tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+Choose from nine tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
 
-If you have the earlier Tracker build, close the game and use its original installer to uninstall that copy first. Keep your existing shortcut. Both versions use the same executable name.
+Close Warband. Setup recognizes the previous ten-bit Tracker release and keeps your existing selections and shortcut. Choose Multi Hit and click **Apply changes** to upgrade. If Setup reports an unrecognized older copy, use that version’s installer to remove it first.
 
 1. Keep the original `mb_warband_wse2_x64.exe` in the game folder. Setup requires that exact build and write access to the folder.
 2. Run `WarbandQoL-Setup.exe` on Windows x64 with .NET Framework 4.8. The installer is unsigned and runs offline. No SDK or Python is required.
@@ -18,6 +18,21 @@ If you have the earlier Tracker build, close the game and use its original insta
 Setup adds one file to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
 To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. Setup leaves save data alone. Settings and one previous selection live inside the executable. The Pendor options are independent of tracker presets and Previous settings.
+
+### Multi Hit — Hit multiple enemies per melee swing
+
+This optional single-player combat cheat is off in **Defaults** and on in **Select all**. It works automatically, even with both buttons and hotkeys off. Use the Tracker executable. No changes to Pendor files, character stats or campaign initialization are needed for Multi Hit. Existing saves are expected to work. Live play has not been verified.
+
+WSE2 decides which targets the blade contacts. Right, left and overhead swings qualify on foot and horseback, including one- and two-handed swords, axes, maces, swing-capable polearms and other weapons using those attack types. Thrusts and missiles keep their original behavior. The enhancement adds no target cap or damage penalty. Reach, timing, armor, scenery, shield and weapon blocks, and native crush-through rules still matter. Distinct enemies can take different damage. Native horse collisions can also occur. The option never grants a horse the ability to cleave.
+
+The attacker must be the current living, player-controlled human agent. A spectator camera grants nothing. A replacement qualifies once the engine assigns both player identity and player control. Modules with their own multihit settings keep those settings outside eligible swings.
+
+**Quick battle check**
+
+1. Enable **Multi Hit**, click **Install** or **Apply changes**, select Pendor Enhanced and click **Play**. Load a separate save of your current campaign and turn on damage reports.
+2. On open ground, swing a long sword sideways through two or more closely spaced unshielded enemies. Check for separate damage events on distinct targets during one release. Watch a soldier behind you or beyond the tip as a control.
+3. Repeat with a second swing, then try a thrust, a raised shield, a wall and a mounted pass. Check that the same target takes at most one weapon hit per swing. Animation alone is insufficient evidence.
+4. Exit Warband, clear **Multi Hit**, apply and relaunch. Repeat the encounter to compare with normal single-hit combat. **Uninstall** removes the entire Tracker copy and reverts recognized Pendor edits.
 
 ### Make them love you
 

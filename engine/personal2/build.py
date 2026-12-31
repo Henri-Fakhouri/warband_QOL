@@ -44,6 +44,8 @@ def build():
   require(data[pos:pos+5]==native(f'call {orig}',site))
   data[pos:pos+5]=native(f'call {dest}',site)
  extra=extra.ljust(4096,b'\0')+wrapper.ljust(32,b'\x90')+reset.ljust(32,b'\x90')+body
+ from features.multihit import install as multihit
+ extra+=multihit(pe,data,entry+8192+len(extra))
  require(len(extra)<=12288)
  extra=extra.ljust(12288,b'\0')
  h=pe.sections[-1].get_file_offset()+40

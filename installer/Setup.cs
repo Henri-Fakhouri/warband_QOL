@@ -10,15 +10,16 @@ static class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
+    public const string OutputHash = "78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c";
     static string Hash(byte[] bytes) {
         using (var h=SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
     }
-    public const int Defaults=495;
+    const string LegacyHash="c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee";
+    public const int Defaults=495, All=2047, Tools=All & ~192;
     const int MaskOffset=7571968+0xf00, Checksum=416;
     public static bool Valid(int mask) {
-        return mask>=0 && mask<=1023 && (mask&831)!=0 &&
+        return mask>=0 && mask<=All && (mask&Package.Tools)!=0 &&
             ((mask&528)==0 || (mask&64)!=0) && ((mask&15)==0 || (mask&192)!=0);
     }
     static void Configure(byte[] image,int mask,int previous=0) {
@@ -44,8 +45,12 @@ static class Package {
             uint saved=BitConverter.ToUInt32(image,Checksum);
             Configure(image,mask,previous);
             if((previous==0 || Valid(previous)) && Valid(mask) && saved==BitConverter.ToUInt32(image,Checksum)){
-                Configure(image,1023);
+                Configure(image,All);
                 if(Hash(image)==OutputHash)return history ? previous : mask;
+                if(mask<=1023 && previous<=1023){
+                    Configure(image,1023);
+                    if(Hash(image)==LegacyHash)return history ? previous : mask;
+                }
             }
         }
         throw new IOException("Unrecognized tracker executable. Nothing overwritten or removed.");
@@ -353,7 +358,7 @@ class Setup : Form {
         status.Text=message;
         status.ForeColor=ok?Color.FromArgb(32,92,70):Color.FromArgb(148,52,32);
     }
-    CheckBox[] options=new CheckBox[10];
+    CheckBox[] options=new CheckBox[11];
     CheckBox build=new CheckBox();
     CheckBox love=new CheckBox();
     CheckBox personal=new CheckBox();
@@ -366,18 +371,18 @@ class Setup : Form {
     Label count=new Label();
     int Mask() {
         int mask=0;
-        for(int i=0;i<10;i++)if(options[i].Checked) mask|=1<<i;
+        for(int i=0;i<options.Length;i++)if(options[i].Checked) mask|=1<<i;
         return mask;
     }
     void UpdateChoices() {
         int mask=Mask();
         bool changed=SelectedMenus()!=menuState;
-        count.Text=(options.Take(6).Count(c=>c.Checked)+(options[8].Checked?1:0)+(options[9].Checked?1:0))+" of 8 tracker tools";
+        count.Text=(options.Take(6).Count(c=>c.Checked)+options.Skip(8).Count(c=>c.Checked))+" of 9 tracker tools";
         install.Enabled=ready && Package.Valid(mask) && (mask!=current || changed);
         play.Enabled=shortcut.Enabled=ready && mask==current && !changed;
         undo.Enabled=ready && previous>0;
         if(!ready)return;
-        if((mask&831)==0) Report("Select at least one feature to install.",false);
+        if((mask&Package.Tools)==0) Report("Select at least one feature to install.",false);
         else if(!Package.Valid(mask)) Report("Enable buttons or hotkeys for the selected actions.",false);
         else if(changed) Report("Setup will back up each affected Pendor file before applying changes.",true);
         else if(current==mask) Report("Installed. Choose Play or add an optional desktop shortcut.",true);
@@ -385,7 +390,7 @@ class Setup : Form {
     }
     void SelectMask(int mask) {
         loading=true;
-        for(int i=0;i<10;i++)options[i].Checked=(mask&(1<<i))!=0;
+        for(int i=0;i<options.Length;i++)options[i].Checked=(mask&(1<<i))!=0;
         loading=false;
         UpdateChoices();
     }
@@ -451,7 +456,7 @@ class Setup : Form {
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
         BackColor=Color.FromArgb(249,247,241);
-        ClientSize=new Size(694,675);
+        ClientSize=new Size(694,707);
         AutoScroll=true;
         Place(new Label(),"Warband QoL",24,14,340,42).Font=new Font("Georgia",21,FontStyle.Bold);
         Place(new Label(),"Warband 1.174   /   WSE2 x64 1.1.5.9",392,25,280,25).TextAlign=ContentAlignment.TopRight;
@@ -462,7 +467,7 @@ class Setup : Form {
         Place(modules,"",154,108,514,30).DropDownStyle=ComboBoxStyle.DropDownList;
         Place(undo,"Previous settings",173,154,163,32);
         Place(count,"",26,161,145,26).Font=new Font(Font,FontStyle.Bold);
-        Place(new Button(),"Select all",344,154,100,32).Click+=delegate {SelectMask(1023);};
+        Place(new Button(),"Select all",344,154,100,32).Click+=delegate {SelectMask(Package.All);};
         Place(new Button(),"Clear all",452,154,100,32).Click+=delegate {SelectMask(192);};
         Place(new Button(),"Defaults",560,154,108,32).Click+=delegate {SelectMask(Package.Defaults);};
         Heading("Inventory and map",26,203);
@@ -481,12 +486,15 @@ class Setup : Form {
         Heading("Cheats",362,347);
         Choice(4,"Cheat XP   /   button only",362,372);
         Choice(9,"Max Stats   /   companions only",362,402);
-        Place(new Label(),"Both cheats need buttons and persist in saves.",363,432,315,23).Font=new Font("Segoe UI",9);
-        Place(build,"One-day construction and repairs",26,474,303,28);
-        Heading("Pendor Enhanced",26,453);
-        Place(love,"Fiefs   /   99 relation",362,474,306,28);
-        Place(personal,"Characters   /   99 personal relation",26,502,306,27);
-        Place(steward,"Fix stuck steward building dialogue",362,502,306,27);
+        Place(new Label(),"XP and Max Stats need buttons and persist.",363,432,315,23).Font=new Font("Segoe UI",9);
+        Choice(10,"Multi Hit \u2014 Hit multiple enemies per melee swing",26,454);
+        options[10].Width=425;
+        Place(new Label(),"Player only, single-player",462,459,206,23).Font=new Font("Segoe UI",9);
+        Place(build,"One-day construction and repairs",26,506,303,28);
+        Heading("Pendor Enhanced",26,485);
+        Place(love,"Fiefs   /   99 relation",362,506,306,28);
+        Place(personal,"Characters   /   99 personal relation",26,534,306,27);
+        Place(steward,"Fix stuck steward building dialogue",362,534,306,27);
         steward.Name="steward";
         steward.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         personal.Name="personal";
@@ -495,13 +503,13 @@ class Setup : Form {
         love.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
         build.Name="oneDay";
         build.CheckedChanged+=delegate {if(!loading)UpdateChoices();};
-        Place(status,"",26,531,642,39);
-        Place(install,"Install",26,570,168,42);
-        Place(play,"Play",204,570,131,42);
+        Place(status,"",26,563,642,39);
+        Place(install,"Install",26,602,168,42);
+        Place(play,"Play",204,602,131,42);
         install.BackColor=Color.FromArgb(33,74,63); install.ForeColor=Color.White; install.FlatStyle=FlatStyle.Flat;
-        Place(shortcut,"Add shortcut",345,570,168,42);
-        Place(remove,"Uninstall",523,570,145,42);
-        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Saved relations persist after removal.",26,622,642,46).Font=new Font("Segoe UI",9);
+        Place(shortcut,"Add shortcut",345,602,168,42);
+        Place(remove,"Uninstall",523,602,145,42);
+        Place(new Label(),"Close Warband before applying changes. Pendor changes affect all launchers. Saved relations persist after removal.",26,654,642,46).Font=new Font("Segoe UI",9);
         SelectMask(Package.Defaults);
         browse.Click+=delegate {using(var dialog=new FolderBrowserDialog()){
             dialog.ShowNewFolderButton=false;
