@@ -13,10 +13,11 @@ ASSETS_DIR = ROOT / 'assets' / 'personal_rifle'
 BASE = 0x140000000
 
 # Verified RVAs from rifle.py / rifle.c
-W_TICK  = 0x85e000
-W_RESET = 0x85e040
-W_SPAWN = 0x85e070
-W_DMG   = 0x85e0c0
+W_TICK   = 0x85e000
+W_RESET  = 0x85e040
+W_SPAWN  = 0x85e070
+W_DMG    = 0x85e0c0
+W_RELOAD = 0x85e180
 RIFLE_STATE = 0x85ac00
 MASK_HI = 0x859f02
 RELOAD_KEY = 0x859f04
@@ -97,9 +98,11 @@ def test_unicorn_native():
         mu.mem_write(ag + 0xc, struct.pack('<I', idx))
         mu.mem_write(ag + 0x30, struct.pack('<I', 1))  # m_status = 1 (as_alive, verified in mbAgent::isAlive)
 
-    # Player wields rifle in slot 0 (full 6), cartridges in slot 1 (full 120)
+    # Player wields rifle in slot 0 (full 6), cartridges in slot 1 (full 120), rifle meta-mesh present
     PLAYER = PAGE0
+    RIFLE_MESH = HEAP + 0x4f000
     mu.mem_write(PLAYER + 0xa78, struct.pack('<I', 0))
+    mu.mem_write(PLAYER + 0x938, struct.pack('<Q', RIFLE_MESH))
     mu.mem_write(PLAYER + 0xa1c + 0, struct.pack('<II', 1, 0))  # rifle: kind=1, used=0 -> 6
     mu.mem_write(PLAYER + 0xa1c + 8, struct.pack('<II', 2, 0))  # ammo:  kind=2, used=0 -> 120
     mu.mem_write(PLAYER + 0xa1c + 16, struct.pack('<II', 0, 0)) # sword: kind=0
@@ -109,17 +112,20 @@ def test_unicorn_native():
     mu.mem_write(POPUP + 0x164, struct.pack('<ff', 1.333, 0.75))
 
     # Stubs for engine calls intercepted by hooks
-    events = {'sounds': [], 'hud_text': None, 'hud_visible': False, 'spawn_calls': 0, 'dmg_orig_calls': 0}
+    events = {'sounds': [], 'actions': [], 'prog': [], 'bolt': [], 'hud_text': None, 'hud_visible': False, 'spawn_calls': 0, 'dmg_orig_calls': 0}
     key_clicks = set()
     relations = {(0, 1): -1, (0, 2): 1}
 
     stubs = {
         BASE + 0x267c80: 'updateControls',
         BASE + 0x62490:  'spawnMissile',
+        BASE + 0x61e90:  'updateReload',
         BASE + 0x1780d0: 'calcDamage',
         BASE + 0x170520: 'getRelation',
         BASE + 0x57730:  'playSound',
         BASE + 0x2c2c0:  'setAction',
+        BASE + 0x2cd70:  'setActionProg',
+        BASE + 0x3219e0: 'setVtxTime',
         BASE + 0x306f70: 'isKeyClicked',
         BASE + 0x371f70: 'strInit',
         BASE + 0x385a70: 'makeText',
@@ -154,6 +160,24 @@ def test_unicorn_native():
         elif name == 'playSound':
             snd_id = uc.reg_read(x86.UC_X86_REG_R8) & 0xffffffff
             events['sounds'].append(snd_names[snd_id] if snd_id < len(snd_names) else snd_id)
+        elif name == 'setAction':
+            ag = uc.reg_read(x86.UC_X86_REG_RCX)
+            ch = struct.unpack('<i', struct.pack('<I', uc.reg_read(x86.UC_X86_REG_RDX) & 0xffffffff))[0]
+            act = struct.unpack('<i', struct.pack('<I', uc.reg_read(x86.UC_X86_REG_R8) & 0xffffffff))[0]
+            events['actions'].append((ch, act))
+            if ch == 1:
+                uc.mem_write(ag + 0x878, struct.pack('<i', act))
+            uc.reg_write(x86.UC_X86_REG_RAX, 1)
+        elif name == 'setActionProg':
+            ch = uc.reg_read(x86.UC_X86_REG_RDX) & 0xffffffff
+            pr = struct.unpack('<f', struct.pack('<I', uc.reg_read(x86.UC_X86_REG_XMM2) & 0xffffffff))[0]
+            events['prog'].append((ch, round(pr, 2)))
+        elif name == 'setVtxTime':
+            t = struct.unpack('<f', struct.pack('<I', uc.reg_read(x86.UC_X86_REG_XMM1) & 0xffffffff))[0]
+            events['bolt'].append(t)
+        elif name == 'updateReload':
+            ag = uc.reg_read(x86.UC_X86_REG_RCX)
+            uc.mem_write(ag + 0x911c, struct.pack('<i', 199))  # stock sets reload_musket (199)
         elif name == 'isKeyClicked':
             sc = uc.reg_read(x86.UC_X86_REG_RDX) & 0xffffffff
             uc.reg_write(x86.UC_X86_REG_RAX, 1 if sc in key_clicks else 0)
@@ -252,12 +276,28 @@ def test_unicorn_native():
     assert events['hud_text'] == '4 / 120', events['hud_text']
 
     events['sounds'].clear()
+    events['actions'].clear()
+    events['prog'].clear()
     key_clicks.add(20)  # DIK_T
     call_tick(0.05)
     key_clicks.clear()
     assert events['sounds'] == ['snd_qol_rifle_mag_out']
+    # Verify exact mbAgent::setAction ABI: channel=1 FIRST, action=196 (reload_pistol) SECOND!
+    assert (1, 196) in events['actions'], events['actions']
+    assert len(events['prog']) >= 1 and events['prog'][0][0] == 1, events['prog']
     assert '[RELOAD]' in events['hud_text']
     assert call_spawn(PLAYER) == -1  # firing blocked while reloading!
+    # Verify bolt cycling vertex animation fired (1.0 on shot, 2.0 on close)
+    assert 1.0 in events['bolt'] and 2.0 in events['bolt'], events['bolt']
+
+    # Verify updateReloadAction hook overrides native ramrod (199) -> non-ramrod (196)
+    sp = STACK + 0x10000
+    mu.mem_write(sp, struct.pack('<Q', RET_TRAP))
+    mu.reg_write(x86.UC_X86_REG_RSP, sp)
+    mu.reg_write(x86.UC_X86_REG_RCX, PLAYER)
+    mu.reg_write(x86.UC_X86_REG_RDX, ITEMS + 1 * 0x770)
+    mu.emu_start(BASE + W_RELOAD, RET_TRAP)
+    assert struct.unpack('<i', mu.mem_read(PLAYER + 0x911c, 4))[0] == 196
 
     # Advance 2.5s -> mag_in, reload_done, mag=6 / 118 (unused rounds preserved!)
     for _ in range(52):

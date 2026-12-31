@@ -20,14 +20,18 @@ typedef struct {float x,y;} Vec;
 #define FIRE_INTERVAL      0.333f  /* ~3 shots/second */
 #define RELOAD_DURATION    2.500f  /* 2.5 seconds */
 #define CASING_DELAY       0.450f  /* brass casing clink delay */
+#define BOLT_CYCLE_TIME    0.095f  /* bolt retraction duration */
 #define LETHAL_DAMAGE      10000.0f
 #define ACT_RELOAD_RIFLE   196     /* reload_pistol: hand-at-receiver reload (no ramrod) */
 
 typedef void (*UpdateControlsFn)(Ptr,float,float);
+typedef void (*UpdateReloadFn)(Ptr,Ptr);
 typedef void (*CalcDamageFn)(Ptr,Ptr,Ptr,float*,unsigned char*,int,int,Ptr,unsigned char);
 typedef int  (*SpawnMissileFn)(Ptr);
 typedef void (*PlaySoundFn)(Ptr,unsigned char,int,unsigned char);
 typedef unsigned char (*SetActionFn)(Ptr,int,int);
+typedef void (*SetActionProgFn)(Ptr,int,float);
+typedef void (*SetVtxTimeFn)(Ptr,float);
 typedef int  (*GetRelationFn)(Ptr,int,int);
 typedef unsigned char (*KeyFn)(Ptr,int);
 typedef void (*StrInitFn)(Ptr,const char*);
@@ -55,6 +59,8 @@ typedef struct {
     float fireCooldown;
     float casingTimer;
     int casingPending;
+    float boltTimer;
+    int boltPending;
     int lastHudMag;
     int lastHudRes;
     int lastHudRel;
@@ -168,6 +174,14 @@ static void play_agent_snd(Ptr base, Ptr ag, int sndId){
         FN(0x57730, PlaySoundFn)(ag, 0, sndId, 0);
 }
 
+static void set_bolt_frame(Ptr base, Ptr ag, float frameTime){
+    if(!ag) return;
+    int slot = I(ag, 0xa78);
+    if(slot < 0 || slot > 3) return;
+    Ptr mesh = P(ag, 0x938 + slot * 8);
+    if(mesh) FN(0x3219e0, SetVtxTimeFn)(mesh, frameTime);
+}
+
 static int append_int(char *buf, int pos, int v){
     char tmp[12];
     int n = 0;
@@ -234,14 +248,15 @@ static void start_reload(Ptr base, Ptr ag, RifleState *st){
     st->reloadTimer = 0.0f;
     st->reloadStage = 1;
     if(ag){
+        /* Verified ABI: mbAgent::setAction(ag, channel=1, actionNo=196) — channel FIRST! */
         I(ag, 0x911c) = ACT_RELOAD_RIFLE;
-        FN(0x2c2c0, SetActionFn)(ag, ACT_RELOAD_RIFLE, 1);
+        I(ag, 0x90d4) = 5; /* native aa_reloading state */
+        FN(0x2c2c0, SetActionFn)(ag, 1, ACT_RELOAD_RIFLE);
     }
     play_agent_snd(base, ag, st->sndMagOut);
 }
 
-/* Hook 1: Wraps mbTacticalWindow::updateControls (RVA 0x267c80, called at 0x255f39).
-   Win64 args: RCX=win, XMM1=dt, XMM2=a2, R9=base (supplied by wrapper). */
+/* Hook 1: Wraps mbTacticalWindow::updateControls (RVA 0x267c80, called at 0x255f39). */
 static void do_tick(Ptr win, float dt, float a2, Ptr base){
     RifleState *st = (RifleState*)(base + RIFLE_STATE_RVA);
     UpdateControlsFn orig = FN(0x267c80, UpdateControlsFn);
@@ -261,7 +276,9 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
         st->reloadTimer = 0.0f;
         st->fireCooldown = 0.0f;
         st->casingPending = 0;
+        st->boltPending = 0;
         st->magInit = 0;
+        st->reserveRestorePending = 0;
     }
 
     resolve_ids(base, st);
@@ -279,6 +296,13 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
             st->casingPending = 0;
             if(player && I(player, 0x30) == 1)
                 play_agent_snd(base, player, st->sndCasing);
+        }
+    }
+    if(st->boltPending){
+        st->boltTimer -= dt;
+        if(st->boltTimer <= 0.0f){
+            st->boltPending = 0;
+            if(wielding) set_bolt_frame(base, player, 2.0f);
         }
     }
 
@@ -314,8 +338,6 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
     if(!st->reloading){
         set_item_ammo(base, rifleItem, mag);
     }
-    /* Keep reload action pointed at non-ramrod hand-at-receiver reload */
-    I(player, 0x911c) = ACT_RELOAD_RIFLE;
 
     Ptr in = base + 0x6dbd10;
     int relKey = (int)base[RELOAD_KEY_RVA];
@@ -335,11 +357,22 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
 
     if(st->reloading){
         st->reloadTimer += dt;
-        if(st->reloadStage < 2 && st->reloadTimer >= 1.45f){
+        /* Keep upper-body reload animation smoothly synchronized across full 2.5s duration */
+        float prog = st->reloadTimer / RELOAD_DURATION;
+        if(prog < 0.0f) prog = 0.0f;
+        if(prog > 0.99f) prog = 0.99f;
+        I(player, 0x911c) = ACT_RELOAD_RIFLE;
+        I(player, 0x90d4) = 5;
+        if(I(player, 0x878) != ACT_RELOAD_RIFLE){
+            FN(0x2c2c0, SetActionFn)(player, 1, ACT_RELOAD_RIFLE);
+        }
+        FN(0x2cd70, SetActionProgFn)(player, 1, prog);
+
+        if(st->reloadStage < 2 && st->reloadTimer >= 1.35f){
             play_agent_snd(base, player, st->sndMagIn);
             st->reloadStage = 2;
         }
-        if(st->reloadStage < 3 && st->reloadTimer >= 2.35f){
+        if(st->reloadStage < 3 && st->reloadTimer >= 2.25f){
             play_agent_snd(base, player, st->sndReloadDone);
             st->reloadStage = 3;
         }
@@ -355,6 +388,8 @@ static void do_tick(Ptr win, float dt, float a2, Ptr base){
             st->reloading = 0;
             st->reloadTimer = 0.0f;
             st->reloadStage = 0;
+            I(player, 0x90d4) = 0;
+            FN(0x2c2c0, SetActionFn)(player, 1, -1);
             mag = st->magCount;
         }
     }
@@ -395,12 +430,15 @@ static int do_spawn(Ptr agent, Ptr base){
         st->fireCooldown = FIRE_INTERVAL;
         st->casingPending = 1;
         st->casingTimer = CASING_DELAY;
+        /* Mechanical bolt cycling vertex animation */
+        set_bolt_frame(base, agent, 1.0f);
+        st->boltPending = 1;
+        st->boltTimer = BOLT_CYCLE_TIME;
     }
     return res;
 }
 
-/* Hook 3: Post-hook for mbMission::calculateDamage (RVA 0x1780d0).
-   Called after stock calculateDamage with (mission, missile, damagePtr, attackerNo, victimNo, base). */
+/* Hook 3: Post-hook for mbMission::calculateDamage (RVA 0x1780d0). */
 static void do_damage_post(Ptr mission, Ptr missile, float *damage, int attackerNo, int victimNo, Ptr base){
     if(!rifle_enabled(base) || !mission || !missile || !damage) return;
     RifleState *st = (RifleState*)(base + RIFLE_STATE_RVA);
@@ -418,8 +456,21 @@ static void do_damage_post(Ptr mission, Ptr missile, float *damage, int attacker
     *damage = LETHAL_DAMAGE;
 }
 
-/* Single freestanding entry point with 3 opcodes (0=tick, 1=spawn, 2=damage_post)
-   so Zig lld-link keeps all 3 handlers live in one compact .text section. */
+/* Hook 4: Wraps mbAgent::updateReloadAction (RVA 0x61e90, called at 0x4ea1d).
+   Prevents native musket ramrod reload (199) from replacing our non-ramrod reload (196). */
+static void do_update_reload(Ptr agent, Ptr itemKind, Ptr base){
+    FN(0x61e90, UpdateReloadFn)(agent, itemKind);
+    if(!rifle_enabled(base) || !agent) return;
+    RifleState *st = (RifleState*)(base + RIFLE_STATE_RVA);
+    resolve_ids(base, st);
+    Ptr mission = P(base, 0x697e48);
+    Ptr player = mission ? get_agent(mission, I(mission, 0xc0)) : 0;
+    if(agent == player && is_wielding_rifle(agent, st->rifleItemNo)){
+        I(agent, 0x911c) = ACT_RELOAD_RIFLE;
+    }
+}
+
+/* Single freestanding entry point with 4 opcodes (0=tick, 1=spawn, 2=damage_post, 3=update_reload). */
 long long rifle(int op, U a1, U a2, U a3, U a4, U a5, U a6){
     if(op == 0){
         union { U u; float f; } f1 = {a2}, f2 = {a3};
@@ -431,6 +482,10 @@ long long rifle(int op, U a1, U a2, U a3, U a4, U a5, U a6){
     }
     if(op == 2){
         do_damage_post((Ptr)a1, (Ptr)a2, (float*)a3, (int)a4, (int)a5, (Ptr)a6);
+        return 0;
+    }
+    if(op == 3){
+        do_update_reload((Ptr)a1, (Ptr)a2, (Ptr)a3);
         return 0;
     }
     return 0;

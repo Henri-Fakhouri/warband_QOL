@@ -14,6 +14,9 @@ ORIG_WINDOW_CLEAR = 0x38fc80
 SITE_SPAWN_MISSILE = 0x4f977
 ORIG_SPAWN_MISSILE = 0x62490
 
+SITE_UPDATE_RELOAD = 0x4ea1d
+ORIG_UPDATE_RELOAD = 0x61e90
+
 ORIG_CALC_DAMAGE = 0x1780d0
 SITES_CALC_DAMAGE = [
     0x174a20,  # Shield hit inside mbMission::checkAttackCollision
@@ -24,11 +27,9 @@ SITES_CALC_DAMAGE = [
 
 def install(pe, data):
     offset, body = compile_native('rifle')
-    entry = RIFLE_START + 384 + offset
+    entry = RIFLE_START + 464 + offset
 
     # 1. Tactical updateControls wrapper (RCX=win, XMM1=dt, XMM2=a2)
-    # First instruction is 7-byte LEA so RIP == w_tick + 7 -> R10 == image base.
-    # 0 pushes + sub rsp, 56 (+8 ret = 64, 16-byte aligned).
     w_tick = RIFLE_START
     asm_tick = assemble(f"""
         lea r10, [rip - {w_tick + 7}]
@@ -45,7 +46,7 @@ def install(pe, data):
         ret
     """, w_tick)
 
-    # 2. Tactical open reset wrapper (clears RifleState.popup & hudWidget before rglWindowManager::clear)
+    # 2. Tactical open reset wrapper
     w_reset = RIFLE_START + 64
     asm_reset = assemble(f"""
         lea rax, [rip - {w_reset + 7}]
@@ -71,10 +72,7 @@ def install(pe, data):
         ret
     """, w_spawn)
 
-    # 4. calculateDamage wrapper (9-arg Win64 void):
-    # First instruction is 7-byte LEA -> R10 == image base.
-    # 6 pushes (48) + sub rsp, 88 (+8 ret = 144, 16-byte aligned).
-    # Caller's rsp_entry == rsp + 136 -> stack args at +176, +184, +192, +200, +208.
+    # 4. calculateDamage wrapper (9-arg Win64 void)
     w_dmg = RIFLE_START + 192
     asm_dmg = assemble(f"""
         lea r10, [rip - {w_dmg + 7}]
@@ -118,14 +116,33 @@ def install(pe, data):
         ret
     """, w_dmg)
 
-    assert len(asm_tick) <= 64 and len(asm_reset) <= 48 and len(asm_spawn) <= 80 and len(asm_dmg) <= 192, (
-        len(asm_tick), len(asm_reset), len(asm_spawn), len(asm_dmg)
+    # 5. updateReloadAction wrapper (RCX=agent, RDX=itemKind) -> rifle(3, agent, itemKind, base, 0, 0, 0)
+    w_reload = RIFLE_START + 384
+    asm_reload = assemble(f"""
+        lea r10, [rip - {w_reload + 7}]
+        sub rsp, 56
+        mov r8, rdx
+        mov rdx, rcx
+        mov r9, r10
+        mov qword ptr [rsp + 32], 0
+        mov qword ptr [rsp + 40], 0
+        mov qword ptr [rsp + 48], 0
+        mov ecx, 3
+        call {entry}
+        add rsp, 56
+        ret
+    """, w_reload)
+
+    assert (len(asm_tick) <= 64 and len(asm_reset) <= 48 and len(asm_spawn) <= 80
+            and len(asm_dmg) <= 192 and len(asm_reload) <= 80), (
+        len(asm_tick), len(asm_reset), len(asm_spawn), len(asm_dmg), len(asm_reload)
     )
 
     sites = [
         (SITE_TACTICAL_CONTROLS, ORIG_TACTICAL_CONTROLS, w_tick),
         (SITE_TACTICAL_OPEN_CLEAR, ORIG_WINDOW_CLEAR, w_reset),
         (SITE_SPAWN_MISSILE, ORIG_SPAWN_MISSILE, w_spawn),
+        (SITE_UPDATE_RELOAD, ORIG_UPDATE_RELOAD, w_reload),
     ] + [(s, ORIG_CALC_DAMAGE, w_dmg) for s in SITES_CALC_DAMAGE]
 
     for site, orig, dest in sites:
@@ -148,8 +165,9 @@ def install(pe, data):
         + asm_reset.ljust(48, b'\x90')
         + asm_spawn.ljust(80, b'\x90')
         + asm_dmg.ljust(192, b'\x90')
+        + asm_reload.ljust(80, b'\x90')
     )
-    assert len(header) == 384
+    assert len(header) == 464
     block = header + body
     if len(block) > 8192:
         raise RuntimeError(f'Rifle native block too large: {len(block)}')
