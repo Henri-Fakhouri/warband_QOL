@@ -316,10 +316,11 @@ def _rifle_item_block(snd_shot_idx, psys_flash_idx, psys_smoke_idx, psys_casing_
         f'722 2 2 5 '
         f'1969 3 {TAG_PSYS | psys_casing_idx} 2 1 '
     )
-    # Flags: itp_type_musket(17) | itp_two_handed(0x100) | itp_primary(0x1000) | itp_unique(0x40000) | itp_can_penetrate_shield(0x1000000) = 17043729
+    # Flags: itp_type_musket(0x11) | itp_two_handed(0x200000) | itp_primary(0x400000) | itp_can_penetrate_shield(0x1000000) = 23068689
+    # weapon_length=0 matches itm_arquebus_1 & crossbows so carry_crossbow_back sits flush on the back.
     # Capabilities: 555393482752 (itcf_shoot_musket | itcf_reload_musket | itcf_carry_crossbow_back)
     return [
-        f' {ITEM_RIFLE} Personal_Hunting_Rifle Personal_Hunting_Rifle 2  qol_hunting_rifle 0  qol_hunting_rifle_inv 1152921504606846976  17043729 555393482752 1 0 3.600000 0 0 0 99 30 0 115 260 95 6 380 0',
+        f' {ITEM_RIFLE} Personal_Hunting_Rifle Personal_Hunting_Rifle 2  qol_hunting_rifle 0  qol_hunting_rifle_inv 1152921504606846976  23068689 555393482752 1 0 3.600000 0 0 0 99 30 0 115 260 0 6 380 0',
         ' 0',
         '1',
         trig,
@@ -328,9 +329,9 @@ def _rifle_item_block(snd_shot_idx, psys_flash_idx, psys_smoke_idx, psys_casing_
 
 
 def _ammo_item_block():
-    # Flags: itp_type_bullets(18) | itp_unique(0x40000) | itp_can_penetrate_shield(0x1000000) = 17039378
+    # Flags: 16810002 (0x1008012 = itp_type_bullets | itp_default_ammo | itp_can_penetrate_shield, non-merchandise, abundance=0)
     return [
-        f' {ITEM_AMMO} Rifle_Cartridges Rifle_Cartridges 3  qol_rifle_cartridge 0  qol_rifle_bullet_fly 2305843009213693952  qol_rifle_cartridge 1152921504606846976  17039378 0 1 0 1.200000 0 0 0 0 0 0 0 0 5 120 286 0',
+        f' {ITEM_AMMO} Rifle_Cartridges Rifle_Cartridges 3  qol_rifle_cartridge 0  qol_rifle_bullet_fly 2305843009213693952  qol_rifle_cartridge 1152921504606846976  16810002 0 1 0 1.200000 0 0 0 0 0 0 0 0 5 120 286 0',
         ' 0',
         '0',
         '',

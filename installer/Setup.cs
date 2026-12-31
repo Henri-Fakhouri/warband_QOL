@@ -345,8 +345,8 @@ static class Package {
             long tagSnd=1152921504606846976L, tagPsys=1008806316530991104L;
             string trig=string.Format("-51.000000  8 600 1 {0} 700 2 2 1 721 2 1 90 1969 3 {1} 1 12 1969 3 {2} 1 10 721 2 2 12 722 2 2 5 1969 3 {3} 2 1 ",
                 tagSnd|(uint)snd["snd_qol_rifle_shot"],tagPsys|(uint)psys["psys_qol_rifle_flash"],tagPsys|(uint)psys["psys_qol_rifle_smoke"],tagPsys|(uint)psys["psys_qol_rifle_casing"]);
-            var rBlk=new List<string>{" "+RifleItemId+" Personal_Hunting_Rifle Personal_Hunting_Rifle 2  qol_hunting_rifle 0  qol_hunting_rifle_inv 1152921504606846976  17043729 555393482752 1 0 3.600000 0 0 0 99 30 0 115 260 95 6 380 0"," 0","1",trig,""};
-            var aBlk=new List<string>{" "+AmmoItemId+" Rifle_Cartridges Rifle_Cartridges 3  qol_rifle_cartridge 0  qol_rifle_bullet_fly 2305843009213693952  qol_rifle_cartridge 1152921504606846976  17039378 0 1 0 1.200000 0 0 0 0 0 0 0 0 5 120 286 0"," 0","0",""};
+            var rBlk=new List<string>{" "+RifleItemId+" Personal_Hunting_Rifle Personal_Hunting_Rifle 2  qol_hunting_rifle 0  qol_hunting_rifle_inv 1152921504606846976  23068689 555393482752 1 0 3.600000 0 0 0 99 30 0 115 260 0 6 380 0"," 0","1",trig,""};
+            var aBlk=new List<string>{" "+AmmoItemId+" Rifle_Cartridges Rifle_Cartridges 3  qol_rifle_cartridge 0  qol_rifle_bullet_fly 2305843009213693952  qol_rifle_cartridge 1152921504606846976  16810002 0 1 0 1.200000 0 0 0 0 0 0 0 0 5 120 286 0"," 0","0",""};
             if(rifleIdx>=0) blocks[rifleIdx]=rBlk; else { rifleIdx=blocks.Count; blocks.Add(rBlk); }
             if(ammoIdx>=0) blocks[ammoIdx]=aBlk; else { ammoIdx=blocks.Count; blocks.Add(aBlk); }
         } else if(saveCompatible) {

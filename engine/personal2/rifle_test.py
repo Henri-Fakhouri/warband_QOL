@@ -322,7 +322,21 @@ def test_unicorn_native():
     assert struct.unpack('<i', mu.mem_read(out_attr, 4))[0] == 0
     assert struct.unpack('<i', mu.mem_read(out_skill, 4))[0] == -1
 
-    print('PASS: Unicorn native rifle tests (firing, 6-round mag, partial/empty reload, interruption, HUD, instant-kill guards, STR requirement)')
+    # 10. mbAgent::getHandForItem (0x599f0) with exact rifle flags (23068689) returns 0 (right hand) both dismounted & mounted
+    mu.mem_write(ITEMS + 1 * 0x770 + 0x6c0, struct.pack('<Q', 23068689))
+    for horse_no in (-1, 1):
+        mu.mem_write(PLAYER + 0x110, struct.pack('<i', horse_no))
+        sp = STACK + 0x10000
+        mu.mem_write(sp, struct.pack('<Q', RET_TRAP))
+        mu.reg_write(x86.UC_X86_REG_RSP, sp)
+        mu.reg_write(x86.UC_X86_REG_RCX, PLAYER)
+        mu.reg_write(x86.UC_X86_REG_RDX, 0)  # slot 0 = rifle
+        mu.reg_write(x86.UC_X86_REG_R8, 0)
+        mu.emu_start(BASE + 0x599f0, RET_TRAP)
+        hand = struct.unpack('<i', struct.pack('<I', mu.reg_read(x86.UC_X86_REG_RAX) & 0xffffffff))[0]
+        assert hand == 0, f'Expected right hand (0) for horse_no={horse_no}, got {hand}'
+
+    print('PASS: Unicorn native rifle tests (firing, 6-round mag, partial/empty reload, interruption, HUD, instant-kill guards, STR requirement, wieldable mounted & dismounted)')
 
 
 def test_module_patcher():
