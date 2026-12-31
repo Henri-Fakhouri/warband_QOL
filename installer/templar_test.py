@@ -1,11 +1,12 @@
-"""Exercise the actual installer in a disposable module, plus BRF and menu checks."""
+"""Exercise the actual installer in a disposable module: Templar, Rifle, and Warband QoL Camp submenu."""
 import shutil, subprocess, sys, tempfile
 from pathlib import Path
 from templar import Reader, compile_recipe, sha, ITEMS
 
-game=Path(sys.argv[1]).resolve()
-source=game/'Modules/Pendor Enhanced'
-setup=Path(__file__).resolve().parents[1]/'dist/WarbandQoL-Setup.exe'
+game = Path(sys.argv[1]).resolve()
+source = game / 'Modules/Pendor Enhanced'
+setup = Path(__file__).resolve().parents[1] / 'dist/WarbandQoL-Setup.exe'
+
 
 def apply(selection, failure=False):
     code = """
@@ -25,119 +26,189 @@ if($m -eq 0){
 }
 """
     import os
-    result=subprocess.run(['powershell.exe','-NoProfile','-Command',code],
+    result = subprocess.run(
+        ['powershell.exe', '-NoProfile', '-Command', code],
         env=dict(os.environ, QA_SETUP=str(setup), QA_GAME=str(folder), QA_MASK=str(selection)),
-        capture_output=True,timeout=60)
-    assert bool(result.returncode)==failure,result.stderr
+        capture_output=True, timeout=60,
+    )
+    assert bool(result.returncode) == failure, result.stderr.decode('utf-8', 'replace')
 
-def inspect():
-    r=Reader((mod/'Resource/qolt_order.brf').read_bytes())
-    assert r.name()=='rfver ' and r.num()==1
-    assert r.name()=='texture' and r.num()==4
+
+def inspect(expect_rifle=False):
+    r = Reader((mod / 'Resource/qolt_order.brf').read_bytes())
+    assert r.name() == 'rfver ' and r.num() == 1
+    assert r.name() == 'texture' and r.num() == 4
     for _ in range(4):
-        tex=r.name()
-        assert r.num()==0xaa000
-        d=Reader((mod/'Textures'/tex).read_bytes())
-        assert d.read(4)==b'DDS ' and d.num()==124
+        tex = r.name()
+        assert r.num() == 0xaa000
+        d = Reader((mod / 'Textures' / tex).read_bytes())
+        assert d.read(4) == b'DDS ' and d.num() == 124
         d.num()
-        n=d.num()
-        assert n==d.num() and n in (512,1024)
-        assert len(d.getvalue())==128+4*sum(4**i for i in range(n.bit_length()))
-    assert r.name()=='material' and r.num()==4
+        n = d.num()
+        assert n == d.num() and n in (512, 1024)
+        assert len(d.getvalue()) == 128 + 4 * sum(4 ** i for i in range(n.bit_length()))
+    assert r.name() == 'material' and r.num() == 4
     for _ in range(4):
-        name=r.name()
+        name = r.name()
         r.num()
-        assert r.name().startswith('specular_shader') and name==r.name()
+        assert r.name().startswith('specular_shader') and name == r.name()
         for _ in range(4):
-            ref=r.name()
-            assert ref=='none' or any((p/'Textures'/(ref+'.dds')).exists() for p in (game,source))
+            ref = r.name()
+            assert ref == 'none' or any((p / 'Textures' / (ref + '.dds')).exists() for p in (game, source))
         r.read(16)
-    assert r.name()=='mesh' and r.num()==44
-    data=r.getvalue()
-    meshes=set()
+    assert r.name() == 'mesh' and r.num() == 44
+    data = r.getvalue()
+    meshes = set()
     for _ in range(44):
-        start=r.tell()
-        name=r.name()
+        start = r.tell()
+        name = r.name()
         assert name.startswith('qolt_') and name not in meshes
         meshes.add(name)
-        part=Reader(data[start:])
-        flags,mat,offset,n,rig,frames,vert,nv,face,nf,end=part.mesh(name)
-        if name in ('qolt_surcoat','qolt_warhorse'):
-            assert rig>0
+        part = Reader(data[start:])
+        flags, mat, offset, n, rig, frames, vert, nv, face, nf, end = part.mesh(name)
+        if name in ('qolt_surcoat', 'qolt_warhorse'):
+            assert rig > 0
         import struct
-        assert max(struct.unpack_from('<%dI'%(nf*3),data,start+face+4))<nv
+        assert max(struct.unpack_from('<%dI' % (nf * 3), data, start + face + 4)) < nv
         for i in range(nv):
-            assert struct.unpack_from('<I',data,start+vert+4+i*(41 if flags&65536 else 28))[0]<n
-        r.seek(start+end)
-    assert r.name()=='end' and not r.read()
-    rows=items.read_bytes().splitlines()
-    assert rows[1]==b'1661'
-    assert sha(items.read_bytes().split(b' itm_qolt_great_helm ')[0].replace(b'1661\r\n itm_no_item',b'1651\r\n itm_no_item'))=='c447d0bbdbac93608466651319df8849c1cde9fef8b45bea2248121f28ca8573'
-    tail=[l.decode().split() for l in rows if l.startswith(b' itm_qolt_')]
-    assert len(tail)==10
-    for fields,definition in zip(tail,ITEMS):
-        flags=int(fields[-17])
-        assert fields[4] in meshes and flags&4096 and not flags&65536
-        assert fields[-13:]==definition[-1].split() and fields[-12]=='0'
-        assert int(fields[-8])==(8 if fields[1]=='Templar_Warhorse' else 30)
-        assert all(0<=int(x)<=1023 for x in fields[-2:])
-    assert (mod/'module.ini').read_bytes().count(b'load_mod_resource = qolt_order')==1
-    lines=menu.read_text('latin1').splitlines()
-    index=next(i for i,s in enumerate(lines) if s.startswith('menu_camp '))
-    assert lines[index].endswith(' 15') and lines[index+1].count('mno_')==15
-    tokens=iter(lines[index+1].split())
+            assert struct.unpack_from('<I', data, start + vert + 4 + i * (41 if flags & 65536 else 28))[0] < n
+        r.seek(start + end)
+    assert r.name() == 'end' and not r.read()
+
+    rows = items.read_bytes().splitlines()
+    expected_item_count = b'1663' if expect_rifle else b'1661'
+    assert rows[1] == expected_item_count, rows[1]
+    assert sha(items.read_bytes().split(b' itm_qolt_great_helm ')[0].replace(
+        expected_item_count + b'\r\n itm_no_item', b'1651\r\n itm_no_item'
+    )) == 'c447d0bbdbac93608466651319df8849c1cde9fef8b45bea2248121f28ca8573'
+    tail = [l.decode().split() for l in rows if l.startswith(b' itm_qolt_')]
+    assert len(tail) == 10
+    for fields, definition in zip(tail, ITEMS):
+        flags = int(fields[-17])
+        assert fields[4] in meshes and flags & 4096 and not flags & 65536
+        assert fields[-13:] == definition[-1].split() and fields[-12] == '0'
+        assert int(fields[-8]) == (8 if fields[1] == 'Templar_Warhorse' else 30)
+        assert all(0 <= int(x) <= 1023 for x in fields[-2:])
+    assert (mod / 'module.ini').read_bytes().count(b'load_mod_resource = qolt_order') == 1
+
+    # Verify menu_camp has ONLY ONE Warband QoL submenu entry (13 + 1 = 14) and zero direct clutter!
+    lines = menu.read_text('latin1').splitlines()
+    assert int(lines[1].strip()) == 320, f"Expected 320 menus, got {lines[1]}"
+    camp_idx = next(i for i, s in enumerate(lines) if s.startswith('menu_camp '))
+    assert lines[camp_idx].endswith(' 14') and lines[camp_idx + 1].count('mno_') == 14
+    assert 'mno_qol_menu ' in lines[camp_idx + 1]
+    assert 'mno_qolt_' not in lines[camp_idx + 1] and 'mno_qol_rifle_' not in lines[camp_idx + 1]
+
+    # Verify dedicated menu_warband_qol submenu at tail (menu ID 319 -> tag 864691128455135551)
+    qol_idx = next(i for i, s in enumerate(lines) if s.startswith('menu_warband_qol '))
+    qol_tag = 864691128455135232 + 319
+    camp_tag = 864691128455135232 + 27
+    expected_sub_opts = 5 if expect_rifle else 3
+    assert lines[qol_idx].endswith(f' {expected_sub_opts}'), lines[qol_idx]
+    assert lines[qol_idx + 1].count('mno_') == expected_sub_opts
+    assert f'1 2060 1 {qol_tag}' in lines[camp_idx + 1]
+
+    tokens = iter(lines[qol_idx + 1].split())
     def operations():
-        ops=[]
+        ops = []
         for _ in range(int(next(tokens))):
-            op=int(next(tokens))
-            ops.append((op,[int(next(tokens)) for _ in range(int(next(tokens)))]))
+            op = int(next(tokens))
+            ops.append((op, [int(next(tokens)) for _ in range(int(next(tokens)))]))
         return ops
-    player=360287970189639680
-    ids=list(range(288230376151711744+1651,288230376151711744+1661))
-    for label in ('claim','space'):
-        assert next(tokens)=='mno_qolt_'+label
-        conditions=operations()
+
+    player = 360287970189639680
+    ids = list(range(288230376151711744 + 1651, 288230376151711744 + 1661))
+    for label in ('claim', 'space'):
+        assert next(tokens) == 'mno_qolt_' + label
+        conditions = operations()
         next(tokens)
-        actions=operations()
-        assert next(tokens)=='.'
-        assert conditions[0]==(2147484195,[ids[0],799,314159])
-        assert conditions[1:21:2]==[(2147483798,[i]) for i in ids]
-        assert conditions[2:21:2]==[(2147483799,[player,i]) for i in ids]
-        assert conditions[21][0]==2167 and conditions[21][1][1]==player
-        op,args=conditions[22]
-        assert args==[conditions[21][1][0],10] and op==(30 if label=='claim' else 2147483678)
-        if label=='claim':
-            assert actions==[(1530,[player,i,0]) for i in ids]+[(507,[ids[0],799,314159]),(2040,[])]
+        actions = operations()
+        assert next(tokens) == '.'
+        assert conditions[0] == (2147484195, [ids[0], 799, 314159])
+        assert conditions[1:21:2] == [(2147483798, [i]) for i in ids]
+        assert conditions[2:21:2] == [(2147483799, [player, i]) for i in ids]
+        assert conditions[21][0] == 2167 and conditions[21][1][1] == player
+        op, args = conditions[22]
+        assert args == [conditions[21][1][0], 10] and op == (30 if label == 'claim' else 2147483678)
+        if label == 'claim':
+            assert actions == [(1530, [player, i, 0]) for i in ids] + [(507, [ids[0], 799, 314159]), (2060, [qol_tag])]
         else:
-            assert actions==[(2040,[])]
+            assert actions == [(2040, [])]
+
+    if expect_rifle:
+        itm_r = 288230376151711744 + 1661
+        itm_a = 288230376151711744 + 1662
+        assert next(tokens) == 'mno_qol_rifle_claim'
+        r_cond = operations()
+        next(tokens)
+        r_act = operations()
+        assert next(tokens) == '.'
+        assert r_act == [(1530, [player, itm_r, 0]), (1530, [player, itm_a, 0]), (2060, [qol_tag])]
+        assert next(tokens) == 'mno_qol_rifle_remove'
+        operations()
+        next(tokens)
+        rm_act = operations()
+        assert next(tokens) == '.'
+        assert rm_act[-1] == (2060, [qol_tag])
+
+    assert next(tokens) == 'mno_qol_back'
+    assert operations() == []
+    next(tokens)
+    assert operations() == [(2060, [camp_tag])]
+    assert next(tokens) == '.'
+
 
 with tempfile.TemporaryDirectory() as tmp:
-    folder=Path(tmp)
-    recipe=folder/'recipe'
-    compile_recipe(game,recipe)
-    mod=folder/'Modules/Pendor Enhanced'
-    for f in ['module.ini','item_kinds1.txt','menus.txt']+[l.split()[1] for l in recipe.read_text().splitlines() if l.startswith('source ')]:
-        (mod/f).parent.mkdir(exist_ok=True,parents=True)
-        shutil.copyfile(source/f,mod/f)
-    exe='mb_warband_wse2_x64.exe'
-    shutil.copyfile(game/exe,folder/exe)
-    items=mod/'item_kinds1.txt'
-    menu=mod/'menus.txt'
-    original=items.read_bytes()
-    items.write_bytes(original+b'X')
-    apply(2048,True)
+    folder = Path(tmp)
+    recipe = folder / 'recipe'
+    compile_recipe(game, recipe)
+    mod = folder / 'Modules/Pendor Enhanced'
+    extra_files = ['module.ini', 'item_kinds1.txt', 'menus.txt', 'sounds.txt', 'particle_systems.txt']
+    for f in extra_files + [l.split()[1] for l in recipe.read_text().splitlines() if l.startswith('source ')]:
+        (mod / f).parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(source / f, mod / f)
+    exe = 'mb_warband_wse2_x64.exe'
+    shutil.copyfile(game / exe, folder / exe)
+    items = mod / 'item_kinds1.txt'
+    menu = mod / 'menus.txt'
+    orig_menu_hash = sha(menu.read_bytes())
+
+    # Integrity refusal on tampered items
+    original = items.read_bytes()
+    items.write_bytes(original + b'X')
+    apply(2048, True)
     items.write_bytes(original)
+
+    # Templar alone -> submenu with Templar + Back
     apply(2048)
-    inspect()
-    files=[items,mod/'module.ini',mod/'Resource/qolt_order.brf',*mod.glob('Textures/qolt*.dds')]
-    hashes=[sha(p.read_bytes()) for p in files]
-    apply(4095)
-    apply(2047)
-    assert b'mno_qolt_' not in menu.read_bytes()
-    apply(4095)
-    inspect()
+    inspect(expect_rifle=False)
+    templar_files = [mod / 'Resource/qolt_order.brf', *mod.glob('Textures/qolt*.dds')]
+    templar_hashes = [sha(p.read_bytes()) for p in templar_files]
+
+    # Enable ALL 14 bits (16383 = Templar + Spartan Kick + Personal Hunting Rifle + Multi Hit + all QoL)
+    apply(16383)
+    inspect(expect_rifle=True)
+    assert (mod / 'Resource/warband_qol_rifle.brf').exists()
+    assert (mod / 'Sounds/qol_spartan_kick.wav').exists()
+    assert (mod / 'Sounds/qol_rifle_shot.wav').exists()
+
+    # Disable both Templar and Rifle (keep Multi Hit + defaults = 1519) -> submenu cleanly removed!
+    apply(1519)
+    assert sha(menu.read_bytes()) == orig_menu_hash, "menus.txt should restore byte-for-byte when Templar & Rifle are off"
+    assert b'menu_warband_qol' not in menu.read_bytes()
+    assert b'mno_qol_menu' not in menu.read_bytes()
+
+    # Re-enable ALL (16383) -> exact same IDs (1651..1660 Templar, 1661..1662 Rifle) & clean submenu!
+    apply(16383)
+    inspect(expect_rifle=True)
+
+    # Uninstall -> removes submenu cleanly, reverts recognized edits, preserves save-compatible items & Templar assets
     apply(0)
-    assert b'mno_qolt_' not in menu.read_bytes()
-    assert hashes==[sha(p.read_bytes()) for p in files]
-    assert sha((folder/exe).read_bytes())==sha((game/exe).read_bytes())
-    print('PASS: integrity refusal, standalone and combined settings, history, 44 meshes, maps, stats, claim guards, disable/re-enable, retained save dependencies')
+    raw_menu = menu.read_bytes()
+    assert b'menu_warband_qol' not in raw_menu and b'mno_qol_menu' not in raw_menu
+    assert b'mno_qolt_' not in raw_menu and b'mno_qol_rifle_' not in raw_menu
+    assert templar_hashes == [sha(p.read_bytes()) for p in templar_files]
+    assert not (mod / 'Resource/warband_qol_rifle.brf').exists()
+    assert not (mod / 'Sounds/qol_spartan_kick.wav').exists()
+    assert sha((folder / exe).read_bytes()) == sha((game / exe).read_bytes())
+    print('PASS: Templar + Rifle + Spartan Kick integration, Warband QoL Camp submenu, integrity refusal, save-compatible uninstall & byte-identical menu restore')

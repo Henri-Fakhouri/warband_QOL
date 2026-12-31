@@ -2,11 +2,11 @@
 
 [Download the Windows installer](dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose from eleven tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+Choose from twelve tracker features, three optional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
 
 ## Install or change features
 
-Close Warband. Setup recognizes the previous Tracker, Multi Hit and Templar releases and keeps your existing selections and shortcut. Choose the options you want and click **Apply changes** to upgrade. If Setup reports an unrecognized older copy, use that version’s installer to remove it first.
+Close Warband. Setup recognizes the previous Tracker, Multi Hit, Templar, Spartan Kick and Personal Hunting Rifle releases and keeps your existing selections and shortcut. Choose the options you want and click **Apply changes** to upgrade. If Setup reports an unrecognized older copy, use that version’s installer to remove it first.
 
 1. Keep the original `mb_warband_wse2_x64.exe` in the game folder. Setup requires that exact build and write access to the folder.
 2. Run `WarbandQoL-Setup.exe` on Windows x64 with .NET Framework 4.8. The installer is unsigned and runs offline. No SDK or Python is required.
@@ -21,7 +21,7 @@ To change features, close the tracker game and reopen setup. **Apply changes** u
 
 ### Knight Templar Equipment
 
-This optional Pendor Enhanced cheat is off in **Defaults**. **Select all** includes it. Enable **Knight Templar Equipment**, click **Install** or **Apply changes**, then launch Pendor Enhanced with Tracker. Free **10 backpack slots** and select **Camp → Claim Knight Templar Equipment**. Equip the pieces manually. The claim is once per campaign, including if you give away, sell or discard the gear. There is no reclaim. No gold, faction, quest or automatic attribute changes are involved.
+This optional Pendor Enhanced cheat is off in **Defaults**. **Select all** includes it. Enable **Knight Templar Equipment**, click **Install** or **Apply changes**, then launch Pendor Enhanced with Tracker. Free **10 backpack slots** and select **Camp → Warband QoL... → Claim Knight Templar Equipment**. Equip the pieces manually. The claim is once per campaign, including if you give away, sell or discard the gear. There is no reclaim. No gold, faction, quest or automatic attribute changes are involved.
 
 | Piece | Base statistics | Requirement |
 | --- | --- | --- |
@@ -153,6 +153,29 @@ Release Ctrl, Shift and the mouse buttons before using hotkeys. Leave heroes and
 ## Removal and saves
 
 Run the installer again, select the same game folder and choose **Uninstall**. Setup removes the verified tracker executable and reverts recognized Pendor edits. You can delete any optional desktop shortcuts manually. Alternatively, keep using your original launcher.
+
+### Personal Hunting Rifle (Optional Cheat)
+
+Enable **Personal Hunting Rifle — Exclusive semi-automatic cheat weapon** in setup (off by default) and click **Install** or **Apply changes**. The installer deploys the CC0 rifle meshes, DDS textures, WAV sounds and save-safe Pendor Enhanced edits (`item_kinds1.txt`, `menus.txt`, `sounds.txt`, `particle_systems.txt`, `module.ini`) with timestamped `.qol-*.bak` backups, while keeping `actions.txt` and the original `mb_warband_wse2_x64.exe` untouched.
+
+**Obtaining the rifle in an existing campaign:**
+1. Open **Camp → Warband QoL...** on the world map with at least 2 free inventory slots.
+2. Select **Acquire Personal Hunting Rifle**. This grants 1× **Personal Hunting Rifle** (STR 30 requirement, 6-round magazine, mounted & dismounted) and 1× **Rifle Cartridges** (120 reserve rounds). It does not appear in shops, loot tables, tournaments or NPC inventories.
+
+**Controls and gameplay:**
+- **Left-click**: Fires one round per click (~3 shots/sec max cadence) with recoil, muzzle flash, light smoke, visible brass casing ejection, gunshot/cycling audio and delayed casing clink.
+- **T** (default reload key): Manually reloads the 6-round magazine (~2.5 s), preserving unused rounds during partial reloads. `R` is preserved for the native first/third-person camera toggle, and `V` was avoided because Pendor Enhanced binds `V` to ranged combat triggers in `mission_templates.txt`.
+- **Auto-reload**: Clicking fire on an empty magazine plays a dry-fire click and automatically reloads if reserve cartridges remain.
+- **Native HUD**: Displays `6 / 120` (and `[RELOAD]` while reloading) at the bottom-right only while the rifle is equipped.
+- **Combat cheat (player-only, single-player only)**: Valid hostile combatants die in one hit through the native damage pipeline (preserving hit location, death animations, ragdolls, blood, kill attribution, XP, firearm proficiency and quest progression). Hostile shields shatter immediately with native effects and the same shot lethally strikes the bearer; terrain and scene obstacles continue to block shots normally.
+
+**Safe removal and save compatibility:**
+1. Before disabling or uninstalling the rifle, open **Camp → Warband QoL...** and select **Safely Remove Personal Hunting Rifle** to strip the rifle and cartridges from your inventory and equipment, then save your game.
+2. Unchecking the rifle or clicking **Uninstall** uses **save-compatible removal by default**: it removes the custom assets, camp menu entries and resource registration, and replaces the two appended `item_kinds1.txt` entries with inert `invalid_item` placeholders so existing item counts and indices never shift.
+
+**Known limitations and manual in-game validation:**
+- Automated offline tests verify the compiled x64 machine code (Unicorn emulation of firing, 6-round magazine accounting, partial/empty reload, interruption, HUD updates, multiplayer/player-only/hostile damage guards), BRF byte layout, module patcher, and installer UI. Visual alignment (hand positioning, 1st/3rd-person/mounted framing, casing trajectory, muzzle flash, smoke, audio sync and live Pendor combat) must be confirmed in-game by loading an existing Pendor Enhanced save, acquiring the rifle from Camp, firing/reloading mounted and dismounted, testing against ordinary and heavily armoured Pendor troops and shielded enemies, and verifying save-compatible removal.
+- See [ASSET_LICENSES.md](ASSET_LICENSES.md) for full CC0 asset licences and attribution.
 
 The installer never edits saves. In-game actions, including XP gains and money spent, persist when you save. Keep a separate save before trying new features.
 

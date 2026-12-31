@@ -15,8 +15,8 @@ $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
-$choices=0..12 | ForEach-Object {$form.Controls["option$_"]}
-if($choices.Count -ne 13 -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices=0..13 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 14 -or $choices[13].Checked -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
 $choices[4].Checked=$true
 $choices[9].Checked=$true
 $choices[6].Checked=$false
@@ -56,8 +56,9 @@ if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($nu
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
 $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Select all'}),@([EventArgs]::Empty))
-if(@($choices | Where-Object {$_.Checked}).Count -ne 13){throw 'Select all failed'}
-$choices[11].Checked=$false # this fixture has no asset files
+if(@($choices | Where-Object {$_.Checked}).Count -ne 14){throw 'Select all failed'}
+$choices[11].Checked=$false # this minimal fixture has no Pendor asset files
+$choices[13].Checked=$false
 $click.Invoke($apply,@([EventArgs]::Empty))
 foreach($choice in $choices){$choice.Checked=$false}
 $choices[10].Checked=$true
@@ -66,10 +67,11 @@ if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 1024){thr
 $click.Invoke($undo,@([EventArgs]::Empty))
 if(!$choices[10].Checked -or !$choices[6].Checked){throw 'Multi Hit history failed'}
 $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventArgs]::Empty))
-if($choices[10].Checked -or $choices[12].Checked){throw 'Combat cheat in Defaults'}
+if($choices[10].Checked -or $choices[11].Checked -or $choices[12].Checked -or $choices[13].Checked){throw 'Combat/equipment cheat in Defaults'}
 $click.Invoke($apply,@([EventArgs]::Empty))
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 1024){throw 'Lost bit 10'}
-'PASS: Multi Hit alone, Select all, history and Defaults'
+'PASS: Multi Hit alone, Select all (14 options), history and Defaults'
+
 # Verify Spartan Kick standalone (4096), combined with Multi Hit (5120), sounds.txt round-trip & restore
 $soundsSrc=Join-Path $Game 'Modules\Pendor Enhanced\sounds.txt'
 $soundsDst=Join-Path $module 'sounds.txt'
@@ -95,6 +97,7 @@ if(Test-Path -LiteralPath $soundsSrc){
     if(Test-Path -LiteralPath (Join-Path $module 'Sounds')){Remove-Item -LiteralPath (Join-Path $module 'Sounds')}
     'PASS: Spartan Kick alone, combined with Multi Hit, history, and byte-identical sounds.txt round-trip'
 }
+
 $love=$form.Controls['love']
 if($love.Enabled){throw 'Missing town menu accepted'}
 $build=$form.Controls['oneDay']
@@ -119,11 +122,11 @@ if(Test-Path -LiteralPath $source){
             foreach($id in @(122,157)){
                 $kind=if($id -eq 122){4}else{3}
                 $row=2+2*$id
-                $choices=$lines[$row+1]
-                if([int]($lines[$row].Split(' ')[-1]) -ne [regex]::Matches($choices,'mno_').Count){throw 'Menu count mismatch'}
+                $choicesText=$lines[$row+1]
+                if([int]($lines[$row].Split(' ')[-1]) -ne [regex]::Matches($choicesText,'mno_').Count){throw 'Menu count mismatch'}
                 $target=[long]864691128455135232+$id
                 $action="541 3 144115188075856143 0 $kind  CHEAT_:_Make_them_love_you  2 501 3 144115188075856143 26 99 2060 1 $target  ."
-                if($choices.Contains($action) -ne $enabled){throw 'Wrong relation action'}
+                if($choicesText.Contains($action) -ne $enabled){throw 'Wrong relation action'}
             }
             if($detect.Invoke($null,[string[]]@($dir)) -ne $initial){throw 'Construction changed'}
         }
@@ -188,7 +191,6 @@ if(Test-Path -LiteralPath (Join-Path $inputFolder 'conversation.txt')){
     $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
     if((Get-FileHash $conversation).Hash -ne $plain){throw 'Failed to restore dialogue'}
     $pack.GetMethod('Install').Invoke($null,[string[]]@($dir))
-    # Exercise the affected 4303-entry edition, both alone and with character choices.
     if($plain -eq 'f2790fa028c1c90a9f3fa129bbe7a7d54bf55522d12502870e590ed6c9ed5be2'){
         $encoding=[Text.Encoding]::GetEncoding(28591)
         $base=[IO.File]::ReadAllText($conversation,$encoding)

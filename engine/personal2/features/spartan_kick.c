@@ -794,7 +794,8 @@ static void handle_update_dynamics(SpartanCall *call) {
 
 static void handle_mission_open(SpartanCall *call) {
     Ptr base = call->base;
-    zero_mem(base + RVA_STATE, sizeof(SpartanState));
+    /* Clear both SpartanState (0x85ac00) and RifleState (0x85ae00) on mission open */
+    zero_mem(base + RVA_STATE, 0x400u);
     typedef void (*WmClearFn)(Ptr);
     ((WmClearFn)(base + RVA_WM_CLEAR))(call->agent);
 }

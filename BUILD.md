@@ -11,9 +11,9 @@ Keep the installer, its checksum and this source tree. No original game executab
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Tracker template with all options on | `a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac` |
+| Tracker template with all options on | `2665853bb94351fe66739cd52c672af61b15068d629288b17554415372f222a2` |
 
-A fresh default installation (optional cheats off) has SHA-256 1573db2c5320cd8352198fff5c890d5cfc6e2ca5a46dd6f79a2ef50598b3e0a3. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on companion sheets. Bit 10 (0x04 at RVA 0x859f02) enables Multi Hit. Bit 11 (0x08 at RVA 0x859f02) manages Templar acquisition. Bit 12 (0x10 at RVA 0x859f02) enables Spartan Kick. The all-on mask is 8191, Defaults stays 495. The previous Templar template (690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f, 7,588,352 bytes) accepts twelve bits, the earlier Multi Hit template (78af6b28cb1357e4878bed097102b67ee35f6a72e66845b8dc98dc96c1c9253c) accepts eleven bits, and older ten-bit installs normalize to c9c0b23ea3c14cfd5d85233b61c0d7cf5145e414974eecda761c078bb7e2e7ee. A settings change upgrades any recognized copy atomically. Disabled handlers remain in the binary but cannot be triggered through the normal controls.
+A fresh default installation (optional cheats off) has SHA-256 `47edfc977b70660f77ceef9aeb326fed597a4cde6621a397b456542751adda09`. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Byte `0x859f04` holds the Personal Hunting Rifle DirectInput reload key scancode (default `20` / `T`). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template (`mask = 16383`) without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on companion sheets. Bit 10 (`0x04` at RVA `0x859f02`) enables Multi Hit. Bit 11 (`0x08`) manages Knight Templar Equipment. Bit 12 (`0x10`) enables Spartan Kick. Bit 13 (`0x20`) enables the Personal Hunting Rifle (`engine/personal2/features/rifle.c` at `.qcode` `0x860000`, state at `.qstate` `0x85ae00`). The all-on mask is `16383`, Defaults stays `495`. Legacy upgrades are preserved for 13-bit Spartan Kick (`a27a57fe…`, 7,596,544 bytes), legacy standalone Rifle (`7701188d…`, 7,596,544 bytes), 12-bit Templar (`690c5fc1…`, 7,588,352 bytes), 11-bit Multi Hit (`78af6b28…`) and 10-bit base (`c9c0b23e…`). Equipment cheats (Templar & Rifle) are consolidated into a dedicated `menu_warband_qol` submenu accessed via a single **Camp → Warband QoL...** entry (`installer/QolMenu.cs`). Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 
@@ -38,6 +38,7 @@ try {
     & $python "$root\engine\personal2\tracker_test.py"
     & $python "$root\engine\personal2\companion_test.py"
     & $python "$root\engine\personal2\spartan_kick_test.py"
+    & $python "$root\engine\personal2\rifle_test.py"
 } finally { Pop-Location }
 ```
 
