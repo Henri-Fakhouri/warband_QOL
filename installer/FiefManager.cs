@@ -50,9 +50,11 @@ static partial class Package {
             if (!text.StartsWith(head62, StringComparison.Ordinal))
                 throw new IOException("Unexpected presentations.txt header with Fief Manager entry.");
             string suffix = text.Substring(marker);
-            // 8af682c used a different refresh trigger. Preserve any unknown edits.
-            if (suffix != LoadFiefPresentation() && Hash(Bytes.GetBytes(suffix)) !=
-                "419c2f189eae1b32fa4b20ffacc10d2b964370cd4ba7ce2e0f6165c2835ab3d6")
+            // 8af682c and 9725c84 used earlier presentation blocks. Preserve any unknown edits.
+            string sufHash = Hash(Bytes.GetBytes(suffix));
+            if (suffix != LoadFiefPresentation() &&
+                sufHash != "419c2f189eae1b32fa4b20ffacc10d2b964370cd4ba7ce2e0f6165c2835ab3d6" &&
+                sufHash != "e2a9a03a252fcff87361ad5c65418122077dbe344b703c018956a3303e8ea7df")
                 throw new IOException("Modified Fief Manager block in presentations.txt. Back up your edits and restore the original block first.");
             clean = head61 + text.Substring(head62.Length, marker - head62.Length);
         }
