@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "70acd5741916a30af06d662a5cfe306b9ca8073770cd8e01bc26ff955a1fd032";
+    public const string OutputHash = "adfcfc3a29613a289b76a115ecaf276bf3b0dac4bff5c246c952a66def5cbc5b";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string Legacy18Hash = "70acd5741916a30af06d662a5cfe306b9ca8073770cd8e01bc26ff955a1fd032";
     const string Legacy17Hash = "ac3fe117863a666b6c8b58374163bc69eb3b84e195172085fa416e9313a21e40";
     const string LegacyExchangeHash = "b89a2c4b94eb6ef84f0cb9d5d70ad655ffd73607ac776655b2c8860dcf66ade8";
     const string LegacyHeroHash = "ef5accfdcd9285e52ab56f8d88734437aeb547ef31b9436671b2d7d693964c97";
@@ -26,9 +27,9 @@ static partial class Package {
     const string Legacy12Hash = "690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
     const string Legacy13Hash = "a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac";
     const string LegacyRifleHash = "7701188d4be5936042c13f9db16d712bd671e36608848f961ed237574b9c3265";
-    public const int Exchange = 65536, LordCapture = 131072, Defaults = 495 | Exchange, All = 262143, Tools = All & ~192;
+    public const int Exchange = 65536, LordCapture = 131072, Defaults = 495 | Exchange, All = 524287, Tools = All & ~192;
     const int MaskOffset = 7571968 + 0xf00, Checksum = 416;
-    const long CurrentSize = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
+    const long CurrentSize = 7621120, Legacy18Size = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
 
     public static bool Valid(int mask) {
         return mask >= 0 && mask <= All && (mask & Package.Tools) != 0 &&
@@ -60,7 +61,7 @@ static partial class Package {
     static int ReadSelection(string path, bool history) {
         if (!File.Exists(path)) return -1;
         long len = new FileInfo(path).Length;
-        if ((len == CurrentSize || len == Legacy13Size || len == LegacySize) &&
+        if ((len == CurrentSize || len == Legacy18Size || len == Legacy13Size || len == LegacySize) &&
             (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0) {
             byte[] image = File.ReadAllBytes(path);
             int mask = image[MaskOffset] + 256 * image[MaskOffset + 2] + 65536 * image[MaskOffset + 5];
@@ -71,6 +72,11 @@ static partial class Package {
                 if (len == CurrentSize) {
                     Configure(image, All);
                     if (Hash(image) == OutputHash) return history ? previous : mask;
+                } else if (len == Legacy18Size) {
+                    if (mask <= 262143 && previous <= 262143) {
+                        Configure(image, 262143);
+                        if (Hash(image) == Legacy18Hash) return history ? previous : mask;
+                    }
                     if (mask <= 131071 && previous <= 131071) {
                         Configure(image, 131071);
                         string hash = Hash(image);
@@ -156,7 +162,7 @@ static partial class Package {
     }
 
     public const string Enhanced = "Pendor Enhanced";
-    public const int EnhancedOnly = 256 | Templar | Rifle | Sell | Volunteers;
+    public const int EnhancedOnly = 256 | Templar | Rifle | Sell | Volunteers | FiefManager;
 
     public static string Tracker(string folder, string module) {
         if (!Modules(folder).Contains(module)) throw new IOException("Choose an installed module.");
@@ -219,12 +225,14 @@ static partial class Package {
         bool templarWasOn = prior >= 0 && (prior & Templar) != 0, templarOn = (mask & Templar) != 0;
         bool spartanWasOn = prior >= 0 && (prior & Spartan) != 0, spartanOn = (mask & Spartan) != 0;
         bool rifleWasOn = prior >= 0 && (prior & Rifle) != 0, rifleOn = (mask & Rifle) != 0;
+        bool fiefWasOn = prior >= 0 && (prior & FiefManager) != 0, fiefOn = (mask & FiefManager) != 0;
 
         if (prior == mask && !NeedsUpgrade(dest)) {
             if (!enhanced) return;
             if (templarOn) SetOrder(folder, true);
             if (rifleOn) SetRifle(folder, true, true);
             if (spartanOn) SetSpartanSound(folder, true);
+            if (fiefOn) SetFiefManager(folder, true);
             if (templarOn || rifleOn || (mask & (Sell | Volunteers)) != 0) SyncQolMenu(folder, templarOn, rifleOn, mask);
             return;
         }
@@ -254,11 +262,17 @@ static partial class Package {
                 try {
                     if (spartanOn || spartanWasOn) SetSpartanSound(folder, spartanOn);
                     try {
-                        if (templarOn || templarWasOn || rifleOn || rifleWasOn || ((mask | Math.Max(prior,0)) & (Sell | Volunteers)) != 0)
-                            SyncQolMenu(folder, templarOn, rifleOn, mask);
-                        CommitTracker(tmp, dest, prior);
+                        if (fiefOn || fiefWasOn) SetFiefManager(folder, fiefOn);
+                        try {
+                            if (templarOn || templarWasOn || rifleOn || rifleWasOn || ((mask | Math.Max(prior,0)) & (Sell | Volunteers)) != 0)
+                                SyncQolMenu(folder, templarOn, rifleOn, mask);
+                            CommitTracker(tmp, dest, prior);
+                        } catch {
+                            if (prior != mask) SyncQolMenu(folder, templarWasOn, rifleWasOn, Math.Max(0, prior));
+                            if (fiefWasOn != fiefOn) SetFiefManager(folder, fiefWasOn);
+                            throw;
+                        }
                     } catch {
-                        if (prior != mask) SyncQolMenu(folder, templarWasOn, rifleWasOn, Math.Max(0, prior));
                         if (spartanWasOn != spartanOn) SetSpartanSound(folder, spartanWasOn);
                         throw;
                     }
@@ -503,6 +517,7 @@ static partial class Package {
             SyncQolMenu(folder, false, false);
             SetOrder(folder, false);
             SetSpartanSound(folder, false);
+            SetFiefManager(folder, false);
             SetRifle(folder, false, true);
             File.Delete(dest);
         } catch {
@@ -568,7 +583,7 @@ partial class Setup : Form {
         status.ForeColor = ok ? Color.FromArgb(32, 92, 70) : Color.FromArgb(148, 52, 32);
     }
 
-    CheckBox[] options = new CheckBox[18];
+    CheckBox[] options = new CheckBox[19];
     CheckBox build = new Setting();
     CheckBox love = new Setting();
     CheckBox personal = new Setting();

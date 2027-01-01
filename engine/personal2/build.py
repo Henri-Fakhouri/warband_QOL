@@ -59,8 +59,11 @@ def build():
  require(len(extra)==26624)
  from features.lord_capture import install as lord_capture
  extra+=lord_capture(pe,data)
- require(len(extra)<=28672)
- extra=extra.ljust(28672,b'\0')
+ require(len(extra)==29696)
+ from features.fief_manager import install as fief_manager
+ extra+=fief_manager(pe,data)
+ require(len(extra)<=45056)
+ extra=extra.ljust(45056,b'\0')
  h=pe.sections[-1].get_file_offset()+40
  require(h+120<=pe.OPTIONAL_HEADER.SizeOfHeaders and not any(data[h:h+120]))
  require(len(data)%512==0 and len(payload)<4096)
@@ -69,7 +72,7 @@ def build():
  struct.pack_into('<H',data,pe.FILE_HEADER.get_field_absolute_offset('NumberOfSections'),len(pe.sections)+3)
  struct.pack_into('<8sIIIIIIHHI',data,h+40,b'.qstate',4096,entry+4096,0,0,0,0,0,0,0xc0000080)
  struct.pack_into('<8sIIIIIIHHI',data,h+80,b'.qcode',len(extra),entry+8192,len(extra),len(data)+size,0,0,0,0,0x60000020)
- for field,amount in [('SizeOfUninitializedData',4096),('SizeOfImage',36864),('SizeOfCode',size+len(extra))]:
+ for field,amount in [('SizeOfUninitializedData',4096),('SizeOfImage',53248),('SizeOfCode',size+len(extra))]:
   struct.pack_into('<I',data,pe.OPTIONAL_HEADER.get_field_absolute_offset(field),getattr(pe.OPTIONAL_HEADER,field)+amount)
  off=pe.get_offset_from_rva(hook)
  data[off:off+5]=call(entry)

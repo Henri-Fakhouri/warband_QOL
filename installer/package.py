@@ -7,7 +7,7 @@ ENGINE = ROOT / 'engine' / 'personal2'
 RIFLE_ASSETS = ROOT / 'assets' / 'personal_rifle'
 SPARTAN_WAV = ROOT / 'assets' / 'spartan_kick' / 'Sounds' / 'qol_spartan_kick.wav'
 DIST = ROOT / 'dist'
-EXPECTED_OUT_HASH = '70acd5741916a30af06d662a5cfe306b9ca8073770cd8e01bc26ff955a1fd032'
+EXPECTED_OUT_HASH = 'adfcfc3a29613a289b76a115ecaf276bf3b0dac4bff5c246c952a66def5cbc5b'
 
 
 def delta(original, result):
@@ -61,6 +61,9 @@ def compile_setup(game):
         compile_recipe(game, Path(work) / 'order')
         (Path(work) / 'spartan_kick.wav').write_bytes(SPARTAN_WAV.read_bytes())
         pack_rifle_assets(Path(work) / 'rifle.assets')
+        sys.path.insert(0, str(ENGINE))
+        from fief_presentation import render_presentation
+        (Path(work) / 'fief_manager.prsnt').write_bytes(render_presentation().encode('latin1'))
         patch = Path(work) / 'qol.delta'
         with patch.open('wb') as f:
             for offset, block in delta(src, out):
@@ -72,6 +75,7 @@ def compile_setup(game):
             '/resource:order,order',
             '/resource:spartan_kick.wav,spartan_kick.wav',
             '/resource:rifle.assets,rifle.assets',
+            '/resource:fief_manager.prsnt,fief_manager.prsnt',
             '/resource:qol.delta,qol.delta',
             '/out:' + str(exe),
             str(ROOT / 'installer' / 'Discovery.cs'),
@@ -81,6 +85,7 @@ def compile_setup(game):
             str(ROOT / 'installer' / 'Heraldry.cs'),
             str(ROOT / 'installer' / 'Spartan.cs'),
             str(ROOT / 'installer' / 'Rifle.cs'),
+            str(ROOT / 'installer' / 'FiefManager.cs'),
             str(ROOT / 'installer' / 'QolMenu.cs'),
             str(ROOT / 'installer' / 'Setup.cs'),
         ], cwd=work, check=True)

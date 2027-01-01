@@ -59,6 +59,8 @@ def install(pe, data):
         je slow
         cmp rcx, qword ptr [rax + {CAPTURE_STATE + 48}]
         je slow
+        cmp rcx, qword ptr [rax + 0x85a840]
+        je slow
     resume:
         {ORIG_EXEC_PROLOGUE}
         jmp {SITE_EXEC_PROLOGUE + 5}
@@ -110,6 +112,6 @@ def install(pe, data):
     )
     assert len(header) == 256
     block = header + body
-    if len(block) > 2048:
+    if len(block) > 3072:
         raise RuntimeError(f'Lord capture native block too large: {len(block)}')
-    return block.ljust(2048, b'\0')
+    return block.ljust(3072, b'\0')

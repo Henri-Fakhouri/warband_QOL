@@ -263,6 +263,7 @@ partial class Setup {
         Row(0,R,368,16,"Garrison transfers","Adds Give Troops, Give Prisoners, Take Troops and Take Prisoners to two-way exchanges. Each moves all eligible regular units in that group. Heroes stay put.");
         Group(0,"Pendor Enhanced",R,416);
         ModuleRow(0,R,452,steward,"steward","Repair steward dialogue","Repair the blocked construction conversation in supported Pendor versions. This affects all launchers of that module.");
+        Row(0,R,486,18,"Fief & build queue manager","Pendor Enhanced. Talk to your Steward to manage all owned fiefs in one screen, pay upfront to queue up to 16 upgrades per fief, reorder or cancel the waiting queue for a 100% refund, and auto-advance builds every 12 hours.");
         Group(1,"Equipment cheats",L,231);
         Row(1,L,266,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Companions can wear the gear. Item IDs stay registered for saves.");
         Row(1,L,300,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");

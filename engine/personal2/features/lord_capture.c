@@ -2,6 +2,9 @@
 #include <stdint.h>
 
 #define STATE_RVA         0x85a800u
+#define FIEF_STATE_RVA    0x85a840u
+#define FIEF_DISPATCH_RVA 0x862400u
+#define QOLF_MAGIC        0x514f4c46LL
 #define MASK_EXT_RVA      0x859f05u
 #define MASK_LORD_CAPTURE 0x02u /* Bit 17 */
 #define NET_MODE_RVA      (0x6dca10u + 0x4f68u)
@@ -139,6 +142,9 @@ uint64_t lord_capture(uint32_t mode, void *block, void *arg3, uint32_t arg4, uin
                 st->tv_stmt  = stmt;
                 st->tv_orig  = stmt_arg(stmt, 1);
             }
+        } else if (str_eq(name, "menu_center_improve") || str_eq(name, "center_improve")) {
+            typedef uint64_t (*fief_fn)(uint32_t, uint64_t, uint64_t, uint64_t, uint8_t *);
+            ((fief_fn)(base + FIEF_DISPATCH_RVA))(6, (uint64_t)(uintptr_t)block, (uint64_t)(uintptr_t)name, 0, base);
         }
         return 0;
     }
@@ -159,6 +165,20 @@ uint64_t lord_capture(uint32_t mode, void *block, void *arg3, uint32_t arg4, uin
     }
 
     if (mode == 2) {
+        typedef uint64_t (*fief_fn)(uint32_t, uint64_t, uint64_t, uint64_t, uint8_t *);
+        void *steward_blk = *(void **)(base + FIEF_STATE_RVA);
+        if (block == steward_blk) {
+            return ((fief_fn)(base + FIEF_DISPATCH_RVA))(4, (uint64_t)(uintptr_t)block, 0, 0, base);
+        }
+        if (block == st->cf_block && arg4 >= 2 && arg3) {
+            int64_t *params = (int64_t *)arg3;
+            if (params[0] == QOLF_MAGIC) {
+                uint64_t a1 = arg4 >= 3 ? (uint64_t)params[2] : 0;
+                uint64_t a2 = arg4 >= 4 ? (uint64_t)params[3] : 0;
+                return ((fief_fn)(base + FIEF_DISPATCH_RVA))(5, (uint64_t)params[1], a1, a2, base);
+            }
+        }
+
         int active = ((*(uint8_t *)(base + MASK_EXT_RVA) & MASK_LORD_CAPTURE) != 0) &&
                      (*(uint32_t *)(base + NET_MODE_RVA) == 0);
 

@@ -22,7 +22,7 @@ Screenshots show a configured Pendor Enhanced installation. Fresh installations 
 | --- | --- |
 | General single-player tools | Loot All, Ctrl + drag, Upgrade All, Recruit All, Capture All, garrison transfers, Cheat XP, Max Stats, Multi Hit and Always capture lords |
 | Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
-| Pendor Enhanced only | Quest markers, Knight Templar equipment, rifle, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
+| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
 
 Choose **Game module** first. Greyed-out options are unavailable for that module. Hover over **(?)** for the reason. Switching modules reloads the saved selection, so apply any changes before switching.
 
@@ -46,6 +46,17 @@ To change features, close the tracker game and reopen setup. **Apply changes** u
 ### Garrison transfers
 
 Enable **QoL → Garrison transfers** and **Show in-game buttons**. Existing installations retain their earlier selections, so check the new option when upgrading. Each click moves the chosen group immediately, including wounded soldiers. Heroes, companions and troops locked against transfer stay put. Each click stops after at most 8,192 actions. Post-battle recruitment and capture still have their own buttons.
+
+### Fief & build queue manager (Pendor Enhanced)
+
+Enable **QoL → Pendor Enhanced → Fief & build queue manager** (off in **Defaults**). Talk to any of your **Stewards** and select *"I want to build a fief improvement."* to open a unified native dashboard covering all towns, castles, and villages you own without getting kicked back to the world map.
+
+- **All fiefs in one screen:** Filter by **All**, **Idle**, or **Repairs**, or click **Next Idle** to jump straight to the next fief with nothing building.
+- **Upfront build queues (up to 16 per fief):** Clicking an upgrade starts it immediately if the fief is idle, or pays upfront into per-slot escrow and appends it to that fief's waiting queue. Use **[Up]** to reorder waiting items, **Queue All** to schedule all affordable upgrades on the current fief, or **Repair All Fiefs** to repair damaged buildings across all holdings.
+- **Cancel waiting queue for a 100% refund:** Clicking **Cancel Queue** leaves the active build in progress untouched, clears the entire waiting queue, and refunds **100%** of the exact escrowed denars paid.
+- **Automatic 12-hour queue progression:** When an active build finishes, the next queued upgrade starts automatically (respecting vanilla duration or **One-day construction**). Looted villages pause their queue until recovered; if an enemy conquers a fief, its waiting queue is automatically cancelled and refunded 100%.
+- **Full Steward skill visibility:** Switch to **Locked** to see exact missing Steward skills (or Prospecting mineral vein requirements) for every locked improvement, and **Built** to review completed improvements.
+- **Save-compatible & reversible:** Stores queues in unused high party slots (`400..436`) and only appends `prsnt_qol_fief_manager` to `presentations.txt` (zero edits to `scripts.txt`, `conversation.txt`, or `simple_triggers.txt`), restoring `presentations.txt` byte-for-byte on disable/uninstall.
 
 ### Always capture lords
 

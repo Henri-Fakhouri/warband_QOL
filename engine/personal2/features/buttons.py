@@ -103,5 +103,5 @@ def install(pe,data,entry,payload):
   blob+=struct.pack('<16sfff4x',name.encode(),x,y,.04)
  # Bits 0..4 follow buttons, 5 sweep, 6 buttons, 7 keyboard, 8..15 high byte, +4 rifle reload key (DIK_T=20), +5/+6 exchange bit and history.
  assert len(blob)<=0xf00
- return blob.ljust(0xf00,b'\0')+b'\xff\0\xff\0\x14\x03\0'
+ return blob.ljust(0xf00,b'\0')+b'\xff\0\xff\0\x14\x07\0'
 
