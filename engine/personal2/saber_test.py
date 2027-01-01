@@ -23,7 +23,7 @@ def agent(i):
 put(base+0x697e48,m,8)
 put(base+0x697e30,table,8)
 put(base+0x697e74,1664)
-put(m+12,17)
+put(m+12,20)
 put(m+40,m+512,8)
 put(m+512,page,8)
 put(m+520,agent(16),8)
@@ -39,14 +39,14 @@ put(page+0x2a0,2)
 for i,(x,y,z) in enumerate([(0,0,0),(4,0,0),(-4,0,0),(0,4,0),(0,-4,0),
                             (4.8,0,0),(4.81,0,0),(3.5,3.5,0),(0,0,4),(1,0,0),
                             (-1,0,0),(0,1,0),(0,-1,0),(1,-1,0),(0,0,0),
-                            (0,1,1.3),(1,-1,0)]):
+                            (0,1,1.3),(1,-1,0),(0,0,0),(1,0,0),(0,1,0)]):
     a=agent(i)
     put(a+8,i!=11)
     put(a+12,i)
     put(a+0x30,4 if i==12 else 1)
-    put(a+0x28,int(i==13))
-    put(a+0xa7c,1 if i in (2,4,9) else -1)
-    put(a+0x110,13 if i==15 else -1)
+    put(a+0x28,int(i in (13,17,18,19)))
+    put(a+0xa7c,1 if i in (2,4,9,13) else -1)
+    put(a+0x110,17 if i==0 else (13 if i==15 else -1))
     u.mem_write(a+0x3c,struct.pack("<fff",x,y,z))
 
 events=[]
@@ -63,7 +63,7 @@ def callback(cpu,pc,size,ctx):
         events.append("clear")
     elif addr==0x170520:
         assert (rcx,rdx)==(m,0)
-        cpu.reg_write(UC_X86_REG_RAX,{9:1,10:0}.get(r8,-1))
+        cpu.reg_write(UC_X86_REG_RAX,{9:1,10:0,18:1,19:0}.get(r8,-1))
     elif addr==0x5bf50:
         i=(rcx-page)//0x9640
         assert rdx>=9999
@@ -74,6 +74,7 @@ def callback(cpu,pc,size,ctx):
         assert (rcx,rdx)==(m,0)
         hit=cpu.mem_read(r9,144)
         assert struct.unpack_from("<i",hit,8)[0]==0
+        assert struct.unpack_from("<i",hit,0x3c)[0]==(0 if r8==13 else 8)
         assert struct.unpack_from("<f",hit,68)[0]>=9999
         assert struct.unpack_from("<ii",hit,80)==(1,1663)
         events.append(("hit",r8))
@@ -101,7 +102,7 @@ def run(site):
     return events[:]
 
 
-expected=["clear",("hit",1),("shield",2),("hit",2),("hit",3),("shield",4),("hit",4)]
+expected=["clear",("hit",13),("hit",1),("shield",2),("hit",2),("hit",3),("shield",4),("hit",4)]
 expected += [("hit",i) for i in (5,14,15,16)]
 for mask in (16,31):
     put(base+0x859f05,mask,1)
