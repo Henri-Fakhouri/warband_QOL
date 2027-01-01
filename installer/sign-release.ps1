@@ -1,10 +1,21 @@
 # Run from the source checkout after testing dist. Never put signing keys here.
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [Parameter(Mandatory=$true)][ValidatePattern('^[0-9A-Fa-f]{40}$')][string]$Thumbprint,
+    [ValidatePattern('^[0-9A-Fa-f]{40}$')][string]$Thumbprint,
     [string]$SignTool,
     [switch]$MachineStore
 )
+if (!$Thumbprint) {
+    $available = @(Get-ChildItem Cert:\CurrentUser\My,Cert:\LocalMachine\My -CodeSigningCert |
+        Where-Object { $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) })
+    if (!$available.Count) {
+        Write-Warning 'No unexpired code-signing certificate with a private key was found. Connect your signing token or set up your certificate provider first. See docs\signing.md. Nothing was signed.'
+    } else {
+        $available | Select-Object Subject,Thumbprint,NotAfter,PSParentPath | Format-List
+        Write-Warning 'Choose your publisher certificate above and run the script with -Thumbprint followed by its 40-character ID. Add -MachineStore for LocalMachine. Nothing was signed.'
+    }
+    return
+}
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $source=Join-Path $root 'dist\WarbandQol.exe'
