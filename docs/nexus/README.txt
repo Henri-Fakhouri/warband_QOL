@@ -1,4 +1,4 @@
-Warband QoL v1.1.0
+Warband QoL v1.1.1
 Single-player utility for Mount & Blade: Warband
 
 REQUIREMENTS

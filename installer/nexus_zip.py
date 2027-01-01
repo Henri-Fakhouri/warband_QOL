@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 root = Path(__file__).resolve().parents[1]
 dist = root / 'dist'
 docs = root / 'docs' / 'nexus'
-version = '1.1.0'
+version = '1.1.1'
 out = root / 'release' / 'nexus'
 out.mkdir(parents=True, exist_ok=True)
 exe = 'WarbandQol.exe'

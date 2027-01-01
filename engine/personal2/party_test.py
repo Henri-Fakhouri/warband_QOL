@@ -40,7 +40,7 @@ def info():
    t=rows(n)[ix][1]
    if t==8 and not n:flags[:2]=[2,0]
    elif t!=7:
-    if n or get(window+8)==1:flags[3]=0
+    if n or get(window+8) in (1,6):flags[3]=0
     else:flags[:2]=[0 if get(troops+t*0xa28+off) else 3 for off in (0x138,0x13c)]
  for k,f in enumerate(flags):put(widget+(k+1)*0x400+0x174,f)
 def remove():

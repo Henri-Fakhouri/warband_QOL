@@ -9,8 +9,9 @@ STATE=0x85a000
 buttons=[('Loot All',.363,.030),('Upgrade All',.0345,.026),
          ('Recruit All',.0345,.026),('Capture All',.181,.026),('Cheat XP',.181,.026),
          ('Max Stats',.43,.011),
-         ('Give Troops',.300,.026),('Give Prisoners',.433,.026),
-         ('Take Troops',.0345,.026),('Take Prisoners',.167,.026)]
+         # Almerra Castle mode 6: the free footer ends before Reset at x=.365.
+         ('Give Troops',.190,.047),('Give Prisoners',.190,.004),
+         ('Take Troops',.0345,.047),('Take Prisoners',.0345,.004)]
 def asm(src,rva):
  return bytes(keystone.Ks(keystone.KS_ARCH_X86,keystone.KS_MODE_64).asm(src,rva)[0])
 def install(pe,data,entry,payload):

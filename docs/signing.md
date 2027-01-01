@@ -27,7 +27,7 @@ Only proceed after successful verification. If signing fails, archive the failed
 
 ## GitHub Releases
 
-1. Push the tested source commit. Open [New release](https://github.com/Henri-Fakhouri/warband_QOL/releases/new) and target that commit with the new tag `v1.1.0`. Keep the existing v1.0.0 tag.
-2. Use **Warband QoL v1.1.0** as the title and paste the [release notes](release-notes.md). Save a draft.
-3. Attach only **release\v1.1.0\WarbandQol.exe** and **release\v1.1.0\SHA256SUMS**. The checksum in dist belongs to the unsigned build.
+1. Push the tested source commit. Open [New release](https://github.com/Henri-Fakhouri/warband_QOL/releases/new) and target that commit with the new tag `v1.1.1`. Keep the existing v1.0.0 tag.
+2. Use **Warband QoL v1.1.1** as the title and paste the [release notes](release-notes.md). Save a draft.
+3. Attach only **release\v1.1.1\WarbandQol.exe** and **release\v1.1.1\SHA256SUMS**. The checksum in dist belongs to the unsigned build.
 4. Verify the draft attachments, version and target before publishing. See [GitHub's release guide](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository).

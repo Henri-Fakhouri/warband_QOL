@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.1
+
+- Show all four garrison transfer buttons in the Manage Garrison screen used by Almerra Castle. Keep them in two rows to the left of Reset.
+- Preserve v1.1.0 settings and previous selections during the upgrade.
+
 ## v1.1.0 · Release candidate
 
 ### Installer

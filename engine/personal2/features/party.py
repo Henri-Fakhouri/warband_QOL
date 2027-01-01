@@ -50,7 +50,10 @@ def source(entry):
  jmp input
  check_battle:
  cmp dword ptr [rsi+8],1
+ je two_way
+ cmp dword ptr [rsi+8],6
  jne battle_results
+ two_way:
  cmp dword ptr [rsi+0x61c8],2
  jne normal
  cmp dword ptr [rbx+0x6dca10+0x4f68],0
@@ -216,7 +219,10 @@ def source(entry):
  jmp scan
  exchange:
  cmp dword ptr [rsi+8],1
+ je two_way_restart
+ cmp dword ptr [rsi+8],6
  jne finish
+ two_way_restart:
  cmp dword ptr [rsi+0x61c8],2
  jne finish
  movzx r13d,byte ptr [rsp+0x48]

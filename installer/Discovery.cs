@@ -6,8 +6,8 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Warband QoL")]
 [assembly: System.Reflection.AssemblyProduct("Warband QoL")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.1.0")]
 
 static partial class Package {
     // Discovery is advisory. Installation always rechecks the full input hash.

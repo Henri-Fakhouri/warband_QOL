@@ -1,4 +1,4 @@
-# Warband QoL v1.1.0
+# Warband QoL v1.1.1
 
 Download **WarbandQol.exe** under **Assets**. The optional **SHA256SUMS** file lets you verify the download. GitHub's automatic source archives are for developers.
 
@@ -18,6 +18,6 @@ Close Warband, run the installer, check the game folder, choose the module and c
 
 **Compatibility and saves**
 
-Native and Prophesy of Pendor 3.9.5 passed startup checks. Individual features may behave differently in other mods. Back up your campaign before using equipment or campaign edits. Pendor Enhanced edits affect other launchers using that module. Uninstalling cannot reverse saved gameplay changes. Follow the [equipment removal instructions](https://github.com/Henri-Fakhouri/warband_QOL/blob/v1.1.0/README.md#removal-and-saves) before removing the mod.
+Native and Prophesy of Pendor 3.9.5 passed startup checks. Individual features may behave differently in other mods. Back up your campaign before using equipment or campaign edits. Pendor Enhanced edits affect other launchers using that module. Uninstalling cannot reverse saved gameplay changes. Follow the [equipment removal instructions](https://github.com/Henri-Fakhouri/warband_QOL/blob/v1.1.1/README.md#removal-and-saves) before removing the mod.
 
-[Controls and screenshots](https://github.com/Henri-Fakhouri/warband_QOL/blob/v1.1.0/README.md) · [Changelog](https://github.com/Henri-Fakhouri/warband_QOL/blob/v1.1.0/CHANGELOG.md) · [Report a bug](https://github.com/Henri-Fakhouri/warband_QOL/issues)
+[Controls and screenshots](https://github.com/Henri-Fakhouri/warband_QOL/blob/v1.1.1/README.md) · [Changelog](https://github.com/Henri-Fakhouri/warband_QOL/blob/v1.1.1/CHANGELOG.md) · [Report a bug](https://github.com/Henri-Fakhouri/warband_QOL/issues)
