@@ -1,8 +1,22 @@
-# Warband QoL Tracker
+# Warband QoL
 
-[Download the Windows installer](dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
+Spend less time moving items and troops. Take battlefield loot, promote your party and transfer a garrison in a few clicks. Gameplay cheats are optional and off by default.
 
-For Mount & Blade: Warband 1.174 on Windows with **WSE2 x64 1.1.5.9**. Native and other single-player modules can use the engine tools without installing Pendor. Compatibility with every mod has not been tested.
+[GitHub Releases](https://github.com/Henri-Fakhouri/warband_QOL/releases) · [Controls](#controls) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Build and test](BUILD.md)
+
+**Download `WarbandQol.exe` from the Assets section of a release.** The source archives are for developers. The repository's [unsigned build](dist/WarbandQol.exe) has a [separate checksum](dist/SHA256SUMS).
+
+## Requirements and compatibility
+
+- Windows x64, .NET Framework 4.8 and Mount & Blade: Warband 1.174.
+- **[Warband Script Enhancer 2](https://forums.taleworlds.com/index.php?threads/warband-script-enhancer-2.384882/) x64 1.1.5.9**, installed separately. Setup checks the original executable by SHA-256. A different build, even one with the same version label, may fail verification. Setup never downloads or installs WSE2.
+- Single-player only. Native and Prophesy of Pendor 3.9.5 passed startup checks. Development and gameplay testing focused on Pendor Enhanced. Other modules may change how individual features work.
+
+| QoL | Cheats |
+| --- | --- |
+| [![Quality of life options](docs/qolTab.png)](docs/qolTab.png) | [![Optional cheats](docs/cheatsTab.png)](docs/cheatsTab.png) |
+
+Screenshots show a configured Pendor Enhanced installation. Fresh installations start with cheats off.
 
 | Availability | Features |
 | --- | --- |
@@ -17,8 +31,8 @@ Choose **Game module** first. Greyed-out options are unavailable for that module
 Close Warband. Setup recognizes the previous Tracker, Multi Hit, Templar, Spartan Kick and Personal Hunting Rifle releases and keeps your existing selections and shortcut. Choose the options you want and click **Apply changes** to upgrade. If Setup reports an unrecognized older copy, use that version’s installer to remove it first.
 
 1. Keep the original `mb_warband_wse2_x64.exe` in the game folder. Setup requires that exact build and write access to the folder.
-2. Run `WarbandQoL-Setup.exe` on Windows x64 with .NET Framework 4.8. The installer is unsigned and runs offline. No SDK or Python is required.
-3. Choose the game folder and launch module. Check the features you want and click **Install**.
+2. Run `WarbandQol.exe` from any writable folder. Setup runs offline. No SDK or Python is required.
+3. Check the detected folder and select **Game module**. Use **Browse** if needed. Confirm the green WSE2 indicator, choose features and click **Install**. Back up your campaign before enabling equipment or campaign edits.
 4. Choose **Play** to start the selected module and close setup. **Add shortcut** is optional. It creates a desktop shortcut for the selected module.
 
 Use **QoL** for everyday tools and **Cheats** for equipment, combat and campaign options. Hover over or click any **(?)** for details.
@@ -164,7 +178,10 @@ Between frames the handler traces a straight line. At low frame rates a sharp tu
 
 | Screen | Button | Key | Effect |
 | --- | --- | --- | --- |
+| Inventory | Quick item transfer | Ctrl + left drag | Move items across the transfer screen. Items on the discard side are lost when you leave. |
+| World map | Quest markers | F5 / F6 | Cycle through quest givers and objectives in Pendor Enhanced. |
 | Party | Cheat XP + Upgrade All | F7 | Grants one round of XP, then buys available promotions. Requires both options and hotkeys. |
+| Combat | Personal hunting rifle | T | Reload the equipped rifle in Pendor Enhanced. |
 | Party | Upgrade All | Click only | Spends available gold immediately. Randomly chooses between enabled promotion paths for each soldier. |
 | Loot | Loot All | F8 | Moves loot into free backpack slots, including off-screen items. |
 | Battle results | Recruit All | F9 | Recruits rescued regular soldiers up to party capacity. |
@@ -205,6 +222,19 @@ Enable **Personal Hunting Rifle** in setup (off by default) and click **Install*
 - See [ASSET_LICENSES.md](ASSET_LICENSES.md) for full CC0 asset licences and attribution.
 
 The installer never edits saves. In-game actions, including XP gains and money spent, persist when you save. Keep a separate save before trying new features.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Folder missing or incorrect | Setup checks registered Windows and GOG installs, Steam libraries and common paths. Browse to the folder containing `Modules` and the original WSE2 executable. |
+| WSE2 missing or version rejected | Click the WSE2 indicator for the project page. Check for the exact x64 1.1.5.9 build. Renaming another executable will fail the hash check. |
+| No modules listed | Check that the selected folder contains `Modules\Native\module.ini` or another module with its own `module.ini`. |
+| Wrong module starts | Select the module, apply any changes, then use **Play** or recreate the desktop shortcut with **Add shortcut**. |
+| Apply fails | Close Warband, check write access and confirm that the original files match the supported versions. Leave unrecognized files in place. |
+| Windows warns about the download | Compare `Get-FileHash .\WarbandQol.exe -Algorithm SHA256` with the checksum attached to the same release. Check the publisher under Properties → Digital Signatures for signed releases. Stop if verification fails. |
+
+For [bug reports](https://github.com/Henri-Fakhouri/warband_QOL/issues), include your Warband and WSE2 versions, module version, enabled options and steps to reproduce. Remove personal paths from screenshots and logs.
 
 ## Project
 

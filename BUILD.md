@@ -2,6 +2,8 @@
 
 Keep the installer, its checksum and this source tree. No original game executables, debug symbols, saves, assets, local shortcuts or settings belong in Git.
 
+See the [signing and publishing guide](docs/signing.md) for the release workflow.
+
 ## Installer artwork
 
 Setup reads the local Warband font texture and metrics for titles when available and falls back to Georgia. The original helmet artwork is generated from source. To regenerate the checked-in icon from the repository root, run these PowerShell commands before packaging.

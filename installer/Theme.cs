@@ -13,6 +13,12 @@ partial class Setup {
         ShowAlways=true, IsBalloon=false, UseAnimation=false, UseFading=false };
     readonly List<Control>[] pages = {new List<Control>(),new List<Control>()};
     readonly Button[] tabs = new Button[2];
+    readonly LinkLabel compatibility = new LinkLabel();
+    const string WsePage = "https://forums.taleworlds.com/index.php?threads/warband-script-enhancer-2.384882/";
+    void Compatibility(string text, bool ok) {
+        compatibility.Text = text;
+        compatibility.LinkColor = compatibility.VisitedLinkColor = ok ? Green : Russet;
+    }
     int page;
     const int CanvasW=880, CanvasH=716;
     static void Diamond(Graphics g,int x,int y,int r,Brush b) {
@@ -221,6 +227,18 @@ partial class Setup {
         Place(count,"",569,35,277,36).TextAlign=ContentAlignment.MiddleRight;
         count.BackColor=Color.Transparent;count.Font=new Font("Georgia",13,FontStyle.Bold);count.ForeColor=Russet;
         Caption("GAME FOLDER",31,108,210);Caption("GAME MODULE",569,108,240);
+        Place(compatibility,"",211,106,242,22);
+        compatibility.Name="compatibility";
+        compatibility.Font=new Font("Segoe UI",8.5f,FontStyle.Bold);
+        compatibility.BackColor=Color.Transparent;
+        compatibility.TextAlign=ContentAlignment.MiddleRight;
+        compatibility.LinkBehavior=LinkBehavior.HoverUnderline;
+        compatibility.Cursor=Cursors.Hand;
+        hints.SetToolTip(compatibility,"Open the WSE2 project page. Setup requires the original x64 1.1.5.9 build and never installs WSE2.");
+        compatibility.LinkClicked+=delegate {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(WsePage){UseShellExecute=true}); }
+            catch(Exception e) { Report(e.Message,false); }
+        };
         Place(folder,"",31,131,422,30);folder.BackColor=Cream;folder.ForeColor=Ink;
         folder.Font=new Font("Segoe UI",10);
         var browse=ActionButton(new Button(),"Browse...",462,129,91,30,Cream);
@@ -234,7 +252,7 @@ partial class Setup {
         Group(0,"Inventory & map",L,231);
         Row(0,L,266,0,"Loot all","Take battlefield loot until your backpack fills. Includes items below the visible rows.","F8");
         Row(0,L,300,5,"Quick item transfer","Hold Ctrl and drag with the left mouse button to transfer items. In inventory, items left on the discard side are lost when you leave.","Ctrl + drag");
-        Row(0,L,334,8,"Quest markers","Toggle quest givers with F5 and destinations with F6 on the world map. Uses Pendor Enhanced quest IDs.","F5 / F6");
+        Row(0,L,334,8,"Quest markers","Cycle through quest givers with F5 and destinations with F6 on the world map. Uses Pendor Enhanced quest IDs.","F5 / F6");
         Group(0,"Controls",L,399);
         Row(0,L,435,6,"Show in-game buttons","Show clickable buttons. Garrison transfers and Max Stats need this setting.");
         Row(0,L,469,7,"Enable hotkeys","Enable F5 to F10 for selected tools. F7 runs Cheat XP followed by Upgrade All when both are enabled.");

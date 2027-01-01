@@ -633,11 +633,24 @@ partial class Setup : Form {
         ready = false;
         modules.Items.Clear();
         RefreshModule();
+        Compatibility("Choose game folder",false);
         try {
-            path = Path.GetFullPath(folder.Text.Trim().Trim('"'));
+            string input=folder.Text.Trim().Trim('"');
+            if (input.Length==0 || !Directory.Exists(input)) {
+                Report("Browse to the Warband folder containing the game executable and Modules folder.",false);
+                return;
+            }
+            path = Path.GetFullPath(input);
             script.Load(path);
             Invalidate(true);
+            if (!File.Exists(Path.Combine(path,Package.Stock))) {
+                Compatibility("WSE2 x64 missing",false);
+                Report("Choose the game folder containing " + Package.Stock + ". Click the WSE2 link above for help.",false);
+                return;
+            }
+            Compatibility("Check WSE2 x64 version",false);
             Package.Verify(path);
+            Compatibility("WSE2 x64 1.1.5.9 verified",true);
             modules.Items.AddRange(Package.Modules(path));
             if (modules.Items.Count == 0) { Report("No modules found. Check the Modules folder.", false); return; }
             int pick = modules.FindStringExact(Package.Enhanced);
@@ -732,9 +745,9 @@ partial class Setup : Form {
             if (MessageBox.Show(!Enhanced ? "Remove the Tracker for " + Module + " only? Delete its shortcuts manually." : "Remove " + Package.Output + " and revert recognized Pendor edits?\nSave-compatible item definitions stay registered for existing saves.\nDelete its desktop shortcuts manually.", "Uninstall tracker copy", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             try { Package.RemoveModule(path,Module); RefreshModule(); Report("Tracker executable removed. You can delete its desktop shortcuts.", true); } catch (Exception e) { Report(e.Message, false); }
         };
-        string[] candidates = { Application.StartupPath, Environment.CurrentDirectory, @"C:\Games\Mount and Blade - Warband",
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Steam\steamapps\common\MountBlade Warband") };
-        folder.Text = candidates.FirstOrDefault(x => File.Exists(Path.Combine(x, Package.Stock))) ?? Application.StartupPath;
+        string detected = Package.Discover(Application.StartupPath, Environment.CurrentDirectory);
+        if (detected == null) RefreshFolder();
+        else folder.Text = detected;
     }
 
     [STAThread]

@@ -5,7 +5,7 @@ from templar import Reader, compile_recipe, sha, ITEMS, LEGACY_BANNER
 
 game = Path(sys.argv[1]).resolve()
 source = game / 'Modules/Pendor Enhanced'
-setup = Path(__file__).resolve().parents[1] / 'dist/WarbandQoL-Setup.exe'
+setup = Path(__file__).resolve().parents[1] / 'dist/WarbandQol.exe'
 
 
 def apply(selection, failure=False):

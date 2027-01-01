@@ -55,7 +55,7 @@ def compile_setup(game):
         raise FileNotFoundError(f'Missing Spartan Kick WAV asset: {SPARTAN_WAV}')
     compiler = Path(os.environ['WINDIR']) / 'Microsoft.NET' / 'Framework64' / 'v4.0.30319' / 'csc.exe'
     DIST.mkdir(exist_ok=True)
-    exe = DIST / 'WarbandQoL-Setup.exe'
+    exe = DIST / 'WarbandQol.exe'
     with tempfile.TemporaryDirectory() as work:
         from templar import compile_recipe
         compile_recipe(game, Path(work) / 'order')
@@ -74,6 +74,7 @@ def compile_setup(game):
             '/resource:rifle.assets,rifle.assets',
             '/resource:qol.delta,qol.delta',
             '/out:' + str(exe),
+            str(ROOT / 'installer' / 'Discovery.cs'),
             str(ROOT / 'installer' / 'Theme.cs'),
             str(ROOT / 'installer' / 'WarbandFont.cs'),
             str(ROOT / 'installer' / 'Order.cs'),

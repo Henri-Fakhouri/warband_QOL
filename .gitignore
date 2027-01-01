@@ -1,5 +1,8 @@
 *.exe
-!dist/WarbandQoL-Setup.exe
+!dist/WarbandQol.exe
+/release/
+*.pfx
+*.p12
 *.dll
 *.pdb
 *.lnk

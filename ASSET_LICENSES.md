@@ -1,6 +1,6 @@
 # Asset Licences and Attribution
 
-All third-party assets redistributed in `assets/personal_rifle/` and embedded in `dist/WarbandQoL-Setup.exe` are released under **CC0 1.0 Universal (Public Domain)** and were adapted specifically for Mount & Blade: Warband 1.174 + WSE2 x64 1.1.5.9. No proprietary assets from other games are included.
+All third-party assets redistributed in `assets/personal_rifle/` and embedded in `dist/WarbandQol.exe` are released under **CC0 1.0 Universal (Public Domain)** and were adapted specifically for Mount & Blade: Warband 1.174 + WSE2 x64 1.1.5.9. No proprietary assets from other games are included.
 
 ## 3D Models and Textures
 

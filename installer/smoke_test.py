@@ -8,7 +8,7 @@ output = 'mb_warband_wse2_x64_QoL_Tracker.exe'
 
 
 def check(cmd, ok=True, module=None):
-    r = subprocess.run([str(DIST / 'WarbandQoL-Setup.exe'), cmd, str(game)] + ([module] if module else []), timeout=30)
+    r = subprocess.run([str(DIST / 'WarbandQol.exe'), cmd, str(game)] + ([module] if module else []), timeout=30)
     assert r.returncode == (0 if ok else 1), (cmd, r.returncode)
 
 

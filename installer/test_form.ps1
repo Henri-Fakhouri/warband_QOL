@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Game)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms
-$exe=Join-Path $PSScriptRoot '..\dist\WarbandQoL-Setup.exe'
+$exe=Join-Path $PSScriptRoot '..\dist\WarbandQol.exe'
 $asm=[Reflection.Assembly]::LoadFile((Resolve-Path $exe).Path)
 $dir=Join-Path ([IO.Path]::GetTempPath()) ('Warband QoL '+[guid]::NewGuid().ToString())
 $module=Join-Path $dir 'Modules\Pendor Enhanced'
@@ -15,7 +15,33 @@ $actionFile=Join-Path $module 'actions.txt'
 @('442'; foreach($i in 0..441){if($anim.ContainsKey($i)){" $($anim[$i]) 0 0 1";' 0.1 test 0 1'}else{' unused 0 0 0'}}) | Set-Content -Encoding ASCII $actionFile
 $form=[Activator]::CreateInstance($asm.GetType('Setup'))
 $box=$form.Controls | Where-Object {$_ -is [Windows.Forms.TextBox]}
+$packageType=$asm.GetType('Package')
+$library=Join-Path $dir 'Second library'
+$apps=Join-Path $library 'steamapps'
+$candidate=Join-Path $apps 'common\Warband custom'
+$index=Join-Path $dir 'steamapps'
+New-Item -ItemType Directory -Path $candidate,$index | Out-Null
+(' "path"  "'+$library.Replace('\','\\')+'"') | Set-Content -Encoding ASCII (Join-Path $index 'libraryfolders.vdf')
+'"installdir" "Warband custom"' | Set-Content -Encoding ASCII (Join-Path $apps 'appmanifest_48700.acf')
+$found=$packageType.GetMethod('SteamPaths').Invoke($null,[string[]]@($dir))
+if($found -notcontains $candidate){throw 'Missed Steam library or custom manifest'}
+$box.Text=$candidate
+$badge=$form.Controls['compatibility']
+if($badge.Text -notlike '*missing*'){throw 'Missing WSE2 not reported'}
+$bad=Join-Path $candidate 'mb_warband_wse2_x64.exe'
+Copy-Item $stock $bad
+$stream=[IO.File]::OpenWrite($bad)
+try{$stream.WriteByte(0)}finally{$stream.Dispose()}
+$box.Text=''
+$box.Text=$candidate
+if($badge.Text -notlike 'Check*' -or ($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Accepted modified WSE2'}
+$best=$packageType.GetMethod('BestFolder').Invoke($null,(,[string[]]@($candidate,$dir)))
+if($best -ne $dir){throw 'Failed to prefer compatible WSE2'}
+Remove-Item -LiteralPath $bad,(Join-Path $index 'libraryfolders.vdf'),(Join-Path $apps 'appmanifest_48700.acf')
+Remove-Item -LiteralPath $candidate,(Join-Path $apps 'common'),$apps,$library,$index
 $box.Text=$dir
+if($badge.Text -notlike '*verified*'){throw 'Supported WSE2 not detected'}
+'PASS: Steam library, custom game path, missing and modified WSE2, compatible folder priority'
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
