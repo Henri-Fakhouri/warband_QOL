@@ -8,7 +8,16 @@ static partial class Package {
     public const int Saber = 1048576;
     const string SaberId = "itm_qol_lightsaber";
     const string SaberLoad = "\r\nload_mod_resource = qol_arc_blade\r\n";
-    const string SaberBlock = " " + SaberId + " Lightsaber Lightsaber 1  qol_arc_blade 0  137443151875 9223635954298781951 1 0 1.2 0 0 0 0 30 0 125 0 240 0 506 250\r\n 0\r\n0\r\n\r\n";
+    // A single mesh cannot double as the persistent belt scabbard of a drawn sword.
+    // Clear the carry location and show-holster bits, leaving all attacks untouched.
+    const string SaberBlock = " " + SaberId + " Lightsaber Lightsaber 1  qol_arc_blade 0  137443151875 9223635919670608127 1 0 1.2 0 0 0 0 30 0 125 0 240 0 506 250\r\n 0\r\n0\r\n\r\n";
+
+    static readonly string LegacySaberBlock = SaberBlock.Replace("9223635919670608127", "9223635954298781951");
+
+    public static bool NeedsSaberUpgrade(string folder) {
+        string file = Path.Combine(PendorDir(folder),"item_kinds1.txt");
+        return File.Exists(file) && File.ReadAllText(file,Bytes).Contains(LegacySaberBlock);
+    }
 
     // Keep every existing numeric item ID regardless of equipment installation order.
     static List<string> EquipmentIds(string text) {
@@ -22,7 +31,7 @@ static partial class Package {
         if (Hash(Bytes.GetBytes(clean)) != ItemHash || extra.Distinct().Count()!=extra.Count ||
             extra.Any(id => !id.StartsWith("itm_qolt_",StringComparison.Ordinal) && id!=SaberId && id!=RifleItemId && id!=AmmoItemId))
             throw new IOException("Unsupported Pendor item table. Existing equipment was left intact.");
-        if (ids.Contains(SaberId) && !text.Contains(SaberBlock))
+        if (ids.Contains(SaberId) && !text.Contains(SaberBlock) && !text.Contains(LegacySaberBlock))
             throw new IOException("Modified Lightsaber item. Restore its original entry first.");
         return ids;
     }
@@ -55,6 +64,8 @@ static partial class Package {
             string next = items.Replace("version 3\r\n"+ids.Count+"\r\n","version 3\r\n"+(ids.Count+1)+"\r\n")+SaberBlock;
             EquipmentIds(next);
             WriteModFile(file,next);
+        } else if (items.Contains(LegacySaberBlock)) {
+            WriteModFile(file,items.Replace(LegacySaberBlock,SaberBlock));
         }
     }
 

@@ -316,6 +316,14 @@ with tempfile.TemporaryDirectory() as tmp:
     assert ids_now() == old_ids+[b'itm_qol_lightsaber']
     saber_row = next(row for row in items.read_bytes().splitlines() if row.startswith(b' itm_qol_lightsaber '))
     assert saber_row.split()[-4] == b'240'
+    caps = saber_row.split()[7]
+    assert int(caps) == (9223635954298781951 & ~0xff0000000)
+    fixed = items.read_bytes()
+    legacy = fixed.replace(saber_row, saber_row.replace(caps,b'9223635954298781951'))
+    assert legacy != fixed
+    items.write_bytes(legacy)
+    apply(131071 | saber)
+    assert items.read_bytes() == fixed
     assert menu.read_bytes().count(b'mno_qol_saber_claim') == 1
     assert b'mno_qol_saber_remove' in menu.read_bytes()
     assert str(288230376151711744+len(old_ids)).encode() in menu.read_bytes()

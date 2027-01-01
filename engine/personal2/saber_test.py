@@ -118,3 +118,51 @@ for addr,val,n in [(base+0x859f05,15,1),(base+0x6e1978,1,4),(page+0x2a0,1,4),
 invalidate=True
 assert run(0x4e351)==[e for e in expected if e not in (("hit",2),("hit",4))]
 print("PASS: saber release, rear and side hits, radius, shield break, paged agents, allies, mounts, contact bypass and fallback")
+
+# Reproduce the old belt override in WSE2 updateItemMetaMeshes. Only the renderer
+# is stubbed. WSE2 chooses the attachment bone and processes the carry flags.
+from pathlib import Path
+src = (Path(__file__).resolve().parents[2]/"installer"/"Saber.cs").read_text()
+row = next(line for line in src.splitlines() if " Lightsaber Lightsaber 1 " in line)
+flags,caps = map(int,row.split("qol_arc_blade 0")[1].split()[:2])
+mesh = 0x210000
+put(page+0xab0,mesh+512,8)
+put(mesh+512+0x108,mesh+1024,8)
+put(page+0xa7c,-1)
+put(page+0x878,-1)
+put(page+0x880,-1)
+put(item+0x6c0,flags,8)
+attachments=[]
+
+
+def on_attach(cpu,pc,size,ctx):
+    assert cpu.reg_read(UC_X86_REG_R8)==mesh
+    attachments.append(cpu.reg_read(UC_X86_REG_EDX))
+
+
+u.hook_add(UC_HOOK_CODE,on_attach,begin=base+0x36ec70,end=base+0x36ec70)
+for site in (0x2ea22,0x2ea32,0x2ea4d,0x2ea91,0x2ec46,0x2ec67):
+    offset=struct.unpack("<i",u.mem_read(base+site+1,4))[0]
+    u.mem_write(base+site+5+offset,b"\xc3")
+
+
+def draw(slot,cap,held=True):
+    attachments.clear()
+    for j in range(4):
+        put(page+0xa1c+j*8,1663 if slot==j else -1)
+        put(page+0x938+j*8,mesh if slot==j else 0,8)
+    put(page+0xa78,slot if held else -1)
+    put(item+0x6c8,cap,8)
+    u.reg_write(UC_X86_REG_RCX,page)
+    u.reg_write(UC_X86_REG_RSP,stack-8)
+    u.emu_start(base+0x2e770,base+0x2ecca,count=3000)
+    assert u.reg_read(UC_X86_REG_RIP)==base+0x2ecca
+    return attachments[:]
+
+
+legacy=draw(3,9223635954298781951)
+assert len(legacy)==2 and legacy[0]==19 and legacy[1]!=19, legacy
+for slot in range(4):
+    assert draw(slot,caps)==[19],attachments
+    assert draw(slot,caps,False)==[]
+print("PASS: original bones",legacy,"fixed right hand only in all four slots, hidden when sheathed")

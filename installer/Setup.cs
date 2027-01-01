@@ -714,6 +714,7 @@ partial class Setup : Form {
             current = Package.Installed(dest);
             allowed = Package.Allowed(path,Module);
             upgrade = current >= 0 && (Package.NeedsUpgrade(dest) ||
+                (Enhanced && (current & Package.Saber) != 0 && Package.NeedsSaberUpgrade(path)) ||
                 (Enhanced && (current & Package.Templar) != 0 && Package.NeedsBannerUpgrade(path)));
             previous = current >= 0 ? Package.Previous(dest) : 0;
             remove.Enabled = current >= 0;
