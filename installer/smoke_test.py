@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='Warband QoL ') as tmp:
     initial = sha(src)
     check('--verify')
     check('--install')
-    assert sha(dst) == '42c81916cd734165e35737c643beec8fbfd1abd1b03ef6721ecaaf43c0ca3e8e'
+    assert sha(dst) == 'e54bd4ef9ebc1d2a45c66a43c85bfb0a01dde5ab4db6707c81df67a8e19771dc'
     assert dst.read_bytes()[7571968 + 0xf05] == 1  # Bit 16 Exchange on, Bits 17/18 off by default.
     check('--install')
     assert set(game.iterdir()) == {src, dst}

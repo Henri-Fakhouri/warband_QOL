@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "47818388b061462aff463ad5c1d1affee05b8b9d2428b04b7dc3b6157b65dbb9";
+    public const string OutputHash = "d41fc8e18224d56a31bcbe1ac0a6482d68bff932cf3f23ddd6d10b27e39c15ea";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string Legacy22bHash = "47818388b061462aff463ad5c1d1affee05b8b9d2428b04b7dc3b6157b65dbb9";
     const string Legacy22aHash = "446ef9b9c55d123c6987fe25ecb6a886a4467a6f33e261433764d3bb45c4b481";
     const string Legacy21Hash = "02a09b503aed2b04762cb92b674e7b96da79a56cb563a46e17fc13ea354aefc7";
     const string Legacy19dHash = "3d6586c2e1eb070e6c1c982fe84473fd247711c3bcedb40d28aeb0100c970fea";
@@ -33,9 +34,9 @@ static partial class Package {
     const string Legacy12Hash = "690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
     const string Legacy13Hash = "a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac";
     const string LegacyRifleHash = "7701188d4be5936042c13f9db16d712bd671e36608848f961ed237574b9c3265";
-    public const int Exchange = 65536, LordCapture = 131072, AutoBattle = 2097152, Defaults = 495 | Exchange, All = 4194303, Tools = All & ~192;
+    public const int Exchange = 65536, LordCapture = 131072, AutoBattle = 2097152, Sprint = 4194304, Defaults = 495 | Exchange, All = 8388607, Tools = All & ~192;
     const int MaskOffset = 7571968 + 0xf00, Checksum = 416;
-    const long CurrentSize = 7629312, Legacy21Size = 7625216, Legacy20Size = 7621120, Legacy18Size = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
+    const long CurrentSize = 7633408, Legacy22Size = 7629312, Legacy21Size = 7625216, Legacy20Size = 7621120, Legacy18Size = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
 
     public static bool Valid(int mask) {
         return mask >= 0 && mask <= All && (mask & Package.Tools) != 0 &&
@@ -67,7 +68,7 @@ static partial class Package {
     static int ReadSelection(string path, bool history) {
         if (!File.Exists(path)) return -1;
         long len = new FileInfo(path).Length;
-        if ((len == CurrentSize || len == Legacy21Size || len == Legacy20Size || len == Legacy18Size || len == Legacy13Size || len == LegacySize) &&
+        if ((len == CurrentSize || len == Legacy22Size || len == Legacy21Size || len == Legacy20Size || len == Legacy18Size || len == Legacy13Size || len == LegacySize) &&
             (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0) {
             byte[] image = File.ReadAllBytes(path);
             int mask = image[MaskOffset] + 256 * image[MaskOffset + 2] + 65536 * image[MaskOffset + 5];
@@ -77,8 +78,11 @@ static partial class Package {
             if ((previous == 0 || Valid(previous)) && Valid(mask) && saved == BitConverter.ToUInt32(image, Checksum)) {
                 if (len == CurrentSize) {
                     Configure(image, All);
+                    if (Hash(image) == OutputHash) return history ? previous : mask;
+                } else if (len == Legacy22Size && mask <= 4194303 && previous <= 4194303) {
+                    Configure(image, 4194303);
                     string normalized = Hash(image);
-                    if (normalized == OutputHash || normalized == Legacy22aHash) return history ? previous : mask;
+                    if (normalized == Legacy22bHash || normalized == Legacy22aHash) return history ? previous : mask;
                 } else if (len == Legacy21Size && mask <= 2097151 && previous <= 2097151) {
                     Configure(image, 2097151);
                     if (Hash(image) == Legacy21Hash) return history ? previous : mask;
@@ -606,7 +610,7 @@ partial class Setup : Form {
         status.ForeColor = ok ? Color.FromArgb(32, 92, 70) : Color.FromArgb(148, 52, 32);
     }
 
-    CheckBox[] options = new CheckBox[22];
+    CheckBox[] options = new CheckBox[23];
     CheckBox build = new Setting();
     CheckBox love = new Setting();
     CheckBox personal = new Setting();

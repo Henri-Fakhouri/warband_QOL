@@ -258,6 +258,7 @@ partial class Setup {
         Group(0,"Controls",L,399);
         Row(0,L,435,6,"Show in-game buttons","Show clickable buttons. Garrison transfers and Max Stats need this setting.");
         Row(0,L,469,7,"Enable hotkeys","Enable F5 to F10 for selected tools. F7 runs Cheat XP followed by Upgrade All when both are enabled.");
+        Row(0,L,503,22,"Sprint on foot","Hold Left or Right Alt while moving forward on foot to sprint smoothly (1.55x to 1.85x with Athletics, no stamina). Works in all single-player modules.","Alt");
         Group(0,"Party & garrison",R,231);
         Row(0,R,266,1,"Upgrade all","Buy available promotions with your gold. Where both paths are available, the choice is random. F7 also grants XP if Cheat XP is enabled.");
         Row(0,R,300,2,"Recruit rescued troops","Recruit rescued regular soldiers after a battle up to your party limit.","F9");
