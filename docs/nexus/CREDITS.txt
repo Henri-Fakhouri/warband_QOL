@@ -1,7 +1,6 @@
 CREDITS AND SOURCES
 
-Warband QoL by Henri-Fakhouri
-https://github.com/Henri-Fakhouri/warband_QOL
+Warband QoL project
 
 Mount & Blade: Warband by TaleWorlds Entertainment
 https://www.taleworlds.com/en/Games/Warband
@@ -42,5 +41,5 @@ https://creativecommons.org/publicdomain/zero/1.0/
 AI DISCLOSURE
 
 AI tools including OpenAI Codex and Gemini generated substantial portions of the
-code and installer UI. Henri directed development and tested gameplay. Codex
-drafted the documentation and Nexus description.
+code and installer UI. The mod author directed development and tested gameplay.
+Codex drafted the documentation and Nexus description.

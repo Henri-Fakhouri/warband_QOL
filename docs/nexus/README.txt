@@ -45,6 +45,6 @@ delete these manually. Keep newer saves paired with the extended module. For a
 full rollback restore both the pre-install module and the matching older save.
 
 SUPPORT
-https://github.com/Henri-Fakhouri/warband_QOL/issues
+Report issues on the Warband QoL mod page on Nexus Mods.
 Include module name and version, WSE2 version, enabled options and steps to
 reproduce the issue. Remove personal information from screenshots and logs.
