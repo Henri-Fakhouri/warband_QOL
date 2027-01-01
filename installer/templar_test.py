@@ -1,7 +1,7 @@
 """Exercise the actual installer in a disposable module: Templar, Rifle, and Warband QoL Camp submenu."""
 import shutil, subprocess, sys, tempfile
 from pathlib import Path
-from templar import Reader, compile_recipe, sha, ITEMS
+from templar import Reader, compile_recipe, sha, ITEMS, LEGACY_BANNER
 
 game = Path(sys.argv[1]).resolve()
 source = game / 'Modules/Pendor Enhanced'
@@ -117,6 +117,14 @@ def inspect(expect_rifle=False):
     )) == 'c447d0bbdbac93608466651319df8849c1cde9fef8b45bea2248121f28ca8573'
     tail = [l.decode().split() for l in rows if l.startswith(b' itm_qolt_')]
     assert len(tail) == 10
+    lance, banner = tail[7], tail[9]
+    assert lance[0] == 'itm_qolt_lance' and lance[-2:] == ['406','0']
+    assert int(lance[-17]) & (1 << 31) and int(lance[-16]) == 27021597965549824
+    assert banner[0] == 'itm_qolt_banner' and banner[-2:] == ['406','150']
+    flags, caps = map(int,banner[-17:-15])
+    assert flags & 255 == 4 and not flags & ((1 << 28) | (1 << 31))
+    assert caps & 0xf00 == 0xf00 and caps & (1 << 52)  # thrust, overhead, both sides, horseback
+    assert banner[-4] == '240' and banner[-6] == '100'
     for fields, definition in zip(tail, ITEMS):
         flags = int(fields[-17])
         assert fields[4] in meshes and flags & 4096 and not flags & 65536
@@ -234,15 +242,28 @@ with tempfile.TemporaryDirectory() as tmp:
     apply(1519)
     assert sha(menu.read_bytes()) == orig_menu_hash
 
+    def migrate_banner(mask):
+        updated = items.read_bytes()
+        banner = next(line for line in updated.splitlines() if line.startswith(b' itm_qolt_banner '))
+        legacy = updated.replace(banner, LEGACY_BANNER)
+        assert legacy != updated
+        items.write_bytes(legacy)
+        apply(mask)
+        assert items.read_bytes() == updated
+        apply(mask)
+        assert items.read_bytes() == updated
+
     # Templar alone -> submenu with Templar + Back
     apply(2048)
     inspect(expect_rifle=False)
+    migrate_banner(2048)
     templar_files = [mod / 'Resource/qolt_order.brf', *mod.glob('Textures/qolt*.dds')]
     templar_hashes = [sha(p.read_bytes()) for p in templar_files]
 
     # Enable ALL 16 bits (65535 = Templar + Spartan Kick + Personal Hunting Rifle + Multi Hit + all QoL)
     apply(65535)
     inspect(expect_rifle=True)
+    migrate_banner(65535)
     rifle = mod / 'Resource/warband_qol_rifle.brf'
     assert rifle.read_bytes() == (setup.parents[1] / 'assets/personal_rifle/Resource' / rifle.name).read_bytes()
     # Read the material independently of the asset generator. Warband expects four floats.

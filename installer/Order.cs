@@ -11,6 +11,14 @@ static partial class Package {
     const string CampHash = "5382f65f08eee534d7e19b60d3e67e001004dd0a155d0c511e4b1d154ebddc26";
     const string Load = "\r\nload_mod_resource = qolt_order\r\n";
 
+    // The old Banner was a second Great Lance. Only migrate the exact shipped row.
+    const string LegacyBanner = " itm_qolt_banner Templar_Banner Templar_Banner 1  qolt_banner 0  2251939538817028 27021597965549824 1 0 3.5 0 0 0 0 30 0 100 0 240 0 406 0\r\n";
+
+    public static bool NeedsBannerUpgrade(string folder) {
+        string file = Path.Combine(PendorDir(folder), "item_kinds1.txt");
+        return File.Exists(file) && Bytes.GetString(File.ReadAllBytes(file)).Contains(LegacyBanner);
+    }
+
     static string Recipe() {
         using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("order")))
             return reader.ReadToEnd();
@@ -97,11 +105,13 @@ static partial class Package {
         string oldItems = Bytes.GetString(File.ReadAllBytes(items));
         string rifleTail = "";
         int rifleItems = 0;
-        string baseItems = oldItems;
-        int rPos = oldItems.IndexOf(" " + RifleItemId + " ", StringComparison.Ordinal);
+        string banner = tail.Split('\n').Single(l => l.StartsWith(" itm_qolt_banner ", StringComparison.Ordinal)) + "\n";
+        string migrated = oldItems.Replace(LegacyBanner, banner);
+        string baseItems = migrated;
+        int rPos = migrated.IndexOf(" " + RifleItemId + " ", StringComparison.Ordinal);
         if (rPos >= 0) {
-            rifleTail = oldItems.Substring(rPos);
-            baseItems = oldItems.Substring(0, rPos);
+            rifleTail = migrated.Substring(rPos);
+            baseItems = migrated.Substring(0, rPos);
             rifleItems = rifleTail.Contains(" " + AmmoItemId + " ") ? 2 : 1;
             int totalBefore = int.Parse(oldItems.Split('\n')[1].Trim());
             baseItems = baseItems.Replace("version 3\r\n" + totalBefore + "\r\n", "version 3\r\n" + (totalBefore - rifleItems) + "\r\n");
@@ -134,7 +144,11 @@ static partial class Package {
             string nextIni = config + Load + (hadRifleIni ? "\r\n" + RifleResLine + "\r\n" : "");
             ReplaceModule(ini, Bytes.GetBytes(oldIni), Bytes.GetBytes(nextIni));
         }
-        if (!hadOrderItems) {
+        if (hadOrderItems && migrated != oldItems) {
+            // Validate the entire Templar tail above, then preserve all surrounding bytes.
+            Check(rifleTail == "" || !rifleTail.Contains(" itm_qolt_banner "), "rifle tail");
+            ReplaceModule(items, Bytes.GetBytes(oldItems), Bytes.GetBytes(migrated));
+        } else if (!hadOrderItems) {
             int newTotal = 1661 + rifleItems;
             string nextItems = clean.Replace("version 3\r\n1651\r\n", "version 3\r\n" + newTotal + "\r\n") + tail + rifleTail;
             ReplaceModule(items, Bytes.GetBytes(oldItems), Bytes.GetBytes(nextItems));

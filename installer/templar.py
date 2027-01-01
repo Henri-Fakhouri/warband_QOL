@@ -59,8 +59,10 @@ ITEMS = [
  ('Greatsword','hyren3','PegasusArmory_POP','sword_two_handed_b','2 0 0 0 0 30 45056 115 0 140 0 406 200'),
  ('Lance','lance_knight_short_wood1','FLC_equipment','great_lance','3.5 0 0 0 0 30 0 100 0 240 0 406 0'),
  ('Warhorse','caparisoned_horse_white','pop_horses','white_hunter','0 0 0 100 0 8 500 60 60 0 0 80 0'),
- ('Banner','lance_knight_short_wood1','FLC_equipment','great_lance','3.5 0 0 0 0 30 0 100 0 240 0 406 0'),
+ # Keep the banner mesh and ID. Inherit native foot and mounted polearm slashes.
+ ('Banner','lance_knight_short_wood1','FLC_equipment','hafted_blade_b','3.5 0 0 0 0 30 0 100 0 240 0 406 150'),
 ]
+LEGACY_BANNER = b' itm_qolt_banner Templar_Banner Templar_Banner 1  qolt_banner 0  2251939538817028 27021597965549824 1 0 3.5 0 0 0 0 30 0 100 0 240 0 406 0'
 ART = {
  'surcoat': ('pop_materials','surcoat_21'),
  'shield': ('pop_shields','shield_heater_snouz_19'),
@@ -152,7 +154,9 @@ def compile_recipe(game, dest):
             flags |= 1<<37  # itp_no_pick_up_from_ground
         text.append(f' itm_qolt_{key} Templar_{label} Templar_{label} {names}  {flags} {row[idx+1]} 1 0 {stats}\n 0\n0\n\n')
     if original!=items:
-        assert original[len(items):]==''.join(text).replace('\n','\r\n').encode('ascii')
+        tail = ''.join(text).replace('\n','\r\n').encode('ascii')
+        banner = next(line for line in tail.splitlines() if line.startswith(b' itm_qolt_banner '))
+        assert original[len(items):] in (tail, tail.replace(banner, LEGACY_BANNER))
     literal(string('rfver ')+u(1)+string('texture')+u(len(ART)))
     for key in ART:
         literal(string('qolt_'+key+'.dds')+u(0xaa000))

@@ -39,10 +39,11 @@ Enable **Knight Templar Equipment** in the installer. In Pendor Enhanced, open *
 | Shield | 10,000 HP, 100 resistance, 120 speed, 2 weight | Strength 30 in Tracker |
 | Longsword | One or two hands, 150 cut, 120 pierce, 120 speed, 115 reach | Strength 30 |
 | Greatsword | Two hands, 200 cut, 150 pierce, 115 speed, 140 reach | Strength 30 |
-| Lance and Banner | Couchable, 150 pierce, 100 speed, 240 reach | Strength 30 |
+| Lance | Couchable, 150 pierce, 100 speed, 240 reach | Strength 30 |
+| Banner | 150 cut on swings, 150 pierce on thrusts, 100 speed, 240 reach | Strength 30 |
 | Warhorse | 500 HP, 100 armor, 60 speed, 60 maneuver, 80 charge | Riding 8 |
 
-The banner is a second usable lance with a larger standard. It leaves the map banner and faction heraldry alone. One ivory and crimson design is supplied. The cloth pennants are rigid. Both swords use normal combat and work with the independent Multi Hit setting. Base damage is subject to Warband combat calculations.
+Use the **Templar Banner** with both hands for sweeping attacks. It uses Pendor’s Hafted Blade moves, including mounted slashes. With Multi Hit enabled, swings can hit multiple enemies. Use the **Templar Lance** for couching. Existing banners update on restart after applying the installer, with no new claim required. It leaves the map banner and faction heraldry alone. One ivory and crimson design is supplied. The cloth pennants are rigid. Both swords use normal combat and work with the independent Multi Hit setting. Base damage is subject to Warband combat calculations.
 
 The installer generates four DDS textures and a BRF from verified local Pendor resources. The Camp entry affects all launchers of that module. Use **Tracker** for the shield's Strength check. Other executables can interpret the shield as requiring Shield 30. The items stay outside the original item pools.
 

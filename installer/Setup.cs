@@ -556,7 +556,8 @@ class Setup : Form {
             path = Path.GetFullPath(folder.Text.Trim().Trim('"'));
             int prior = Package.Installed(Path.Combine(path, Package.Output));
             current = prior;
-            upgrade = prior >= 0 && Package.NeedsUpgrade(Path.Combine(path, Package.Output));
+            upgrade = prior >= 0 && (Package.NeedsUpgrade(Path.Combine(path, Package.Output)) ||
+                ((prior & Package.Templar) != 0 && Package.NeedsBannerUpgrade(path)));
             previous = prior >= 0 ? Package.Previous(Path.Combine(path, Package.Output)) : 0;
             remove.Enabled = prior >= 0;
             if (remove.Enabled) install.Text = "Apply changes";
