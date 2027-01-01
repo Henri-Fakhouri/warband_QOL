@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "dd83c99006917cbf4153be02480307f1033f21d0801b661272791f5e7e8a3494";
+    public const string OutputHash = "46957e9cc1be85af9d509056da5713415363fc35b6d2030e170bc12265056f27";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string Legacy23cHash = "dd83c99006917cbf4153be02480307f1033f21d0801b661272791f5e7e8a3494";
     const string Legacy23bHash = "54efa14d19e0ed6e3b293259edf8da45e2e0ae1de2aa95c65edce445445045fd";
     const string Legacy23aHash = "d41fc8e18224d56a31bcbe1ac0a6482d68bff932cf3f23ddd6d10b27e39c15ea";
     const string Legacy22bHash = "47818388b061462aff463ad5c1d1affee05b8b9d2428b04b7dc3b6157b65dbb9";
@@ -38,7 +39,7 @@ static partial class Package {
     const string LegacyRifleHash = "7701188d4be5936042c13f9db16d712bd671e36608848f961ed237574b9c3265";
     public const int Exchange = 65536, LordCapture = 131072, AutoBattle = 2097152, Sprint = 4194304, Defaults = 495 | Exchange, All = 8388607, Tools = All & ~192;
     const int MaskOffset = 7571968 + 0xf00, Checksum = 416;
-    const long CurrentSize = 7633408, Legacy22Size = 7629312, Legacy21Size = 7625216, Legacy20Size = 7621120, Legacy18Size = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
+    const long CurrentSize = 7637504, Legacy23Size = 7633408, Legacy22Size = 7629312, Legacy21Size = 7625216, Legacy20Size = 7621120, Legacy18Size = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
 
     public static bool Valid(int mask) {
         return mask >= 0 && mask <= All && (mask & Package.Tools) != 0 &&
@@ -70,7 +71,7 @@ static partial class Package {
     static int ReadSelection(string path, bool history) {
         if (!File.Exists(path)) return -1;
         long len = new FileInfo(path).Length;
-        if ((len == CurrentSize || len == Legacy22Size || len == Legacy21Size || len == Legacy20Size || len == Legacy18Size || len == Legacy13Size || len == LegacySize) &&
+        if ((len == CurrentSize || len == Legacy23Size || len == Legacy22Size || len == Legacy21Size || len == Legacy20Size || len == Legacy18Size || len == Legacy13Size || len == LegacySize) &&
             (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0) {
             byte[] image = File.ReadAllBytes(path);
             int mask = image[MaskOffset] + 256 * image[MaskOffset + 2] + 65536 * image[MaskOffset + 5];
@@ -80,8 +81,11 @@ static partial class Package {
             if ((previous == 0 || Valid(previous)) && Valid(mask) && saved == BitConverter.ToUInt32(image, Checksum)) {
                 if (len == CurrentSize) {
                     Configure(image, All);
+                    if (Hash(image) == OutputHash) return history ? previous : mask;
+                } else if (len == Legacy23Size) {
+                    Configure(image, All);
                     string normalized = Hash(image);
-                    if (normalized == OutputHash || normalized == Legacy23bHash || normalized == Legacy23aHash) return history ? previous : mask;
+                    if (normalized == Legacy23cHash || normalized == Legacy23bHash || normalized == Legacy23aHash) return history ? previous : mask;
                 } else if (len == Legacy22Size && mask <= 4194303 && previous <= 4194303) {
                     Configure(image, 4194303);
                     string normalized = Hash(image);

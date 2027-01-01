@@ -18,7 +18,7 @@ ORIG_CONV_JA    = 'ja 0x887ca'
 
 def install(pe, data):
     offset, body = compile_native('fief_manager')
-    entry = FIEF_START + 544 + offset
+    entry = FIEF_START + 576 + offset
 
     # 0. Fixed dispatch trampoline at FIEF_START (0x862000) so lord_capture.c can call fief_manager(...) directly
     w_dispatch = FIEF_START
@@ -96,7 +96,12 @@ def install(pe, data):
         lea rax, [rip - {w_texec + len(p_texec) + 7}]
         lea rdx, [rdi + 8]
         cmp rdx, qword ptr [rax + {FIEF_STATE + 32}]
+        je fire
+        cmp rdx, qword ptr [rax + 0x85a758]
+        je fire
+        cmp rdx, qword ptr [rax + 0x85a760]
         jne done
+    fire:
         mov ecx, 3
         xor r8d, r8d
         xor r9d, r9d
@@ -116,7 +121,7 @@ def install(pe, data):
     # Therefore if m_nextWindows is non-empty we pop {15, prsnt_id}; otherwise we consume
     # FiefState.pending_prsnt (FIEF_STATE + 40), set g_presentationWindow->m_presentationId (+8)
     # and m_returnWindow (+0x18 = 0xc conversation), then jump to 0x887be with edx = 0x16.
-    w_conv_prsnt = FIEF_START + 320
+    w_conv_prsnt = FIEF_START + 352
     p_conv = assemble("""
         jbe 0x8895f
         cmp edi, 15
@@ -156,7 +161,7 @@ def install(pe, data):
     """, w_conv_prsnt + len(p_conv))
 
     assert (len(asm_dispatch) <= 16 and len(asm_sent) <= 64 and len(asm_prsnt) <= 64
-            and len(asm_tread) <= 64 and len(asm_texec) <= 112 and len(asm_conv_prsnt) <= 224), (
+            and len(asm_tread) <= 64 and len(asm_texec) <= 144 and len(asm_conv_prsnt) <= 224), (
         len(asm_dispatch), len(asm_sent), len(asm_prsnt), len(asm_tread), len(asm_texec), len(asm_conv_prsnt)
     )
 
@@ -182,10 +187,10 @@ def install(pe, data):
         + asm_sent.ljust(64, b'\x90')
         + asm_prsnt.ljust(64, b'\x90')
         + asm_tread.ljust(64, b'\x90')
-        + asm_texec.ljust(112, b'\x90')
+        + asm_texec.ljust(144, b'\x90')
         + asm_conv_prsnt.ljust(224, b'\x90')
     )
-    assert len(header) == 544
+    assert len(header) == 576
     block = header + body
     if len(block) > 15360:
         raise RuntimeError(f'Fief manager native block too large: {len(block)}')

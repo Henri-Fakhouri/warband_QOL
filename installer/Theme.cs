@@ -268,7 +268,7 @@ partial class Setup {
         ModuleRow(0,R,452,steward,"steward","Repair steward dialogue","Repair the blocked construction conversation in supported Pendor versions. This affects all launchers of that module.");
         Row(0,R,486,18,"Fief & build queue manager","Pendor Enhanced. Talk to your Steward to manage all owned fiefs in one screen, pay upfront to queue up to 16 upgrades per fief, reorder or cancel the waiting queue for a 100% refund, and auto-advance builds every 12 hours.");
         Group(1,"Equipment cheats",L,231);
-        Row(1,L,264,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Companions can wear the gear. Item IDs stay registered for saves.");
+        Row(1,L,264,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Also unlocks all 10 Templar pieces in the Steward's Custom Knighthood Order wardrobe (cheap & 1-day forge), speeds up companion CKO training to companion-level stats, and grows CKO chapter garrisons daily.");
         Row(1,L,295,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");
         Row(1,L,326,20,"Lightsaber","Pendor Enhanced. Get it in Camp > Warband QoL. Polearm swings and thrusts on foot or horseback; release an attack to break shields and hit every enemy and enemy mount within 4.8 metres, including behind you. Allies and your horse are safe.");
         Group(1,"Gameplay cheats",L,358);

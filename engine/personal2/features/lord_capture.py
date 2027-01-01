@@ -63,6 +63,8 @@ def install(pe, data):
         je slow
         cmp rcx, qword ptr [rax + 0x85a6a0]
         je slow
+        cmp rcx, qword ptr [rax + 0x85a740]
+        je slow
     resume:
         {ORIG_EXEC_PROLOGUE}
         jmp {SITE_EXEC_PROLOGUE + 5}

@@ -6,6 +6,8 @@
 #define FIEF_DISPATCH_RVA 0x862400u
 #define AUTO_STATE_RVA    0x85a6a0u
 #define AUTO_DISPATCH_RVA 0x867000u
+#define CKO_STATE_RVA     0x85a740u
+#define CKO_DISPATCH_RVA  0x869000u
 #define QOLF_MAGIC        0x514f4c46LL
 #define MASK_EXT_RVA      0x859f05u
 #define MASK_LORD_CAPTURE 0x02u /* Bit 17 */
@@ -164,6 +166,9 @@ uint64_t lord_capture(uint32_t mode, void *block, void *arg3, uint32_t arg4, uin
             st->party_block = block;
         } else if (str_eq(name, "kt_party_calculate_strength")) {
             *(void **)(base + AUTO_STATE_RVA) = block;
+        } else if (str_eq(name, "prepare_dummy_and_wardrobe_for_upgrade")) {
+            typedef uint64_t (*cko_fn)(uint32_t, uint64_t, uint64_t, uint64_t, uint8_t *);
+            ((cko_fn)(base + CKO_DISPATCH_RVA))(0, (uint64_t)(uintptr_t)block, 0, 0, base);
         }
         return 0;
     }
@@ -177,6 +182,10 @@ uint64_t lord_capture(uint32_t mode, void *block, void *arg3, uint32_t arg4, uin
         void *kt_blk = *(void **)(base + AUTO_STATE_RVA);
         if (block == kt_blk) {
             return ((fief_fn)(base + AUTO_DISPATCH_RVA))(0, (uint64_t)(uintptr_t)arg3, (uint64_t)arg4, 0, base);
+        }
+        void *cko_blk = *(void **)(base + CKO_STATE_RVA);
+        if (block == cko_blk) {
+            return ((fief_fn)(base + CKO_DISPATCH_RVA))(1, (uint64_t)(uintptr_t)block, 0, 0, base);
         }
         if (block == st->cf_block && arg4 >= 2 && arg3) {
             int64_t *params = (int64_t *)arg3;

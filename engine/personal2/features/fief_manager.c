@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #define FIEF_STATE_RVA       0x85a840u
+#define CKO_DISPATCH_RVA     0x869000u
 #define MASK_EXT_RVA         0x859f05u
 #define MASK_FIEF_MANAGER    0x04u /* Bit 18 */
 #define NET_MODE_RVA         (0x6dca10u + 0x4f68u)
@@ -1018,6 +1019,8 @@ uint64_t fief_manager(uint32_t mode, uint64_t a1, uint64_t a2, uint64_t a3, uint
                 st->build_trigger_block = blk;
             }
         }
+        typedef uint64_t (*cko_fn)(uint32_t, uint64_t, uint64_t, uint64_t, uint8_t *);
+        ((cko_fn)(base + CKO_DISPATCH_RVA))(2, a1, a2, 0, base);
         return 0;
     }
 
@@ -1035,9 +1038,12 @@ uint64_t fief_manager(uint32_t mode, uint64_t a1, uint64_t a2, uint64_t a3, uint
     /* CaptureState.cf_block is registered only after the script signature matches. */
     int ready = active && st->prsnt_idx == 61 && st->build_trigger_block &&
                 st->improve_menu_block && *(void **)(base + 0x85a800u + 24);
-    if (mode == 3) { /* Post simple_trigger[76] */
+    if (mode == 3) { /* Post simple_trigger */
         if (active && (void *)a1 == st->build_trigger_block) {
             advance_queues_tick(base, st);
+        } else {
+            typedef uint64_t (*cko_fn)(uint32_t, uint64_t, uint64_t, uint64_t, uint8_t *);
+            ((cko_fn)(base + CKO_DISPATCH_RVA))(3, a1, 0, 0, base);
         }
         return 0;
     }
