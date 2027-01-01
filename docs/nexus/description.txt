@@ -1,0 +1,23 @@
+Warband QoL lets you take battlefield loot, move items with Ctrl + drag and transfer troops or prisoners in bulk. Pick the features you want for each single-player module. Cheats are optional and off by default.
+
+REQUIREMENTS
+Windows x64, .NET Framework 4.8, Warband 1.174 and the original WSE2 x64 1.1.5.9 executable. Install WSE2 separately. Pendor is optional.
+
+WHAT YOU CAN DO
+- Loot All with F8, recruit rescued troops with F9 and capture prisoners with F10.
+- Give or take troops and prisoners in two-way garrison exchanges. Heroes stay put.
+- Upgrade eligible troops in one click. Promotions cost gold. Where two upgrade paths are available, the game chooses randomly.
+- Optionally enable Cheat XP and Upgrade All together to train and promote with F7.
+- Try Multi Hit, Max Stats or Spartan Kick on modules with compatible animations.
+- In Pendor Enhanced, track quests, claim Templar equipment or a rifle, sell prisoners from camp and adjust village recruitment, construction or relations.
+
+MANUAL INSTALLATION
+1. Close Warband. Back up your campaign and module files.
+2. Extract the ZIP to a writable folder and run WarbandQol.exe.
+3. Check the game folder, choose the module and hover over (?) for details.
+4. Click Install or Apply changes, then Play. Use Add shortcut for a desktop shortcut.
+
+COMPATIBILITY AND REMOVAL
+The unsigned installer verifies the original WSE2 executable and creates a separate Tracker. It does not install WSE2. Native and Prophesy of Pendor 3.9.5 passed startup checks. Individual features have not been tested in every campaign or mod.
+
+Pendor Enhanced file edits apply across launchers. Before disabling the rifle, use Camp > Warband QoL > Safely Remove Personal Hunting Rifle and save. Close Warband and choose Uninstall for the selected module. Equipment definitions may remain to protect saves. Saved campaign changes persist. For a full rollback, restore your original module and matching pre-install save together. Read README.txt before enabling equipment.

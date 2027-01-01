@@ -1,6 +1,6 @@
 # Asset Licences and Attribution
 
-All third-party assets redistributed in `assets/personal_rifle/` and embedded in `dist/WarbandQol.exe` are released under **CC0 1.0 Universal (Public Domain)** and were adapted specifically for Mount & Blade: Warband 1.174 + WSE2 x64 1.1.5.9. No proprietary assets from other games are included.
+The rifle model, textures and reload sounds use CC0 assets. The discharge sound incorporates Vincent Sevedge's mosin.wav under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Include the [player credits](docs/nexus/CREDITS.txt) with the installer.
 
 ## 3D Models and Textures
 

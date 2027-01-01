@@ -1,0 +1,46 @@
+CREDITS AND SOURCES
+
+Warband QoL by Henri-Fakhouri
+https://github.com/Henri-Fakhouri/warband_QOL
+
+Mount & Blade: Warband by TaleWorlds Entertainment
+https://www.taleworlds.com/en/Games/Warband
+
+Warband Script Enhancer 2 (WSE2) by K700
+https://forums.taleworlds.com/index.php?threads/warband-script-enhancer-2.384882/
+
+Prophesy of Pendor by the Prophesy of Pendor team
+https://www.moddb.com/mods/saxondragon/downloads/prophesy-of-pendor-v395
+
+Pendor Enhanced by SlyCrackz
+https://www.nexusmods.com/mbwarband/mods/6594
+
+This is an unofficial single-player utility. The installer contains patch data.
+It reads the original WSE2 executable and builds a separate copy on your PC.
+Templar equipment uses resources from your local Pendor Enhanced installation.
+The game, WSE2 and Pendor modules are separate downloads.
+
+RIFLE AND AUDIO
+
+Gunshot Sounds (mosin.wav) by Vincent Sevedge, CC BY 3.0
+https://opengameart.org/content/gunshot-sounds
+https://creativecommons.org/licenses/by/3.0/
+The rifle shot was trimmed, resampled, normalized and mixed with a mechanical click.
+
+Bolt Action Rifle 7.62 by Mateusz Sadek, Poly Haven, CC0
+https://polyhaven.com/a/bolt_action_rifle_7_62
+Model and textures adapted for Warband, including magazine and casing changes.
+
+Gun Reload Sound Effects by Brian MacIntosh (BMacZero), CC0
+https://opengameart.org/content/gun-reload-sound-effects
+Gun reload sounds by SpringySpringo, CC0
+https://opengameart.org/content/gun-reload-sounds
+Clips trimmed, resampled and mixed for reload, cycling and trigger sounds.
+The Warband QoL project synthesized the casing and Spartan Kick impacts (CC0).
+https://creativecommons.org/publicdomain/zero/1.0/
+
+AI DISCLOSURE
+
+AI tools including OpenAI Codex and Gemini generated substantial portions of the
+code and installer UI. Henri directed development and tested gameplay. Codex
+drafted the documentation and Nexus description.
