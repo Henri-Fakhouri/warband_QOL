@@ -24,8 +24,10 @@ static partial class Package {
             return reader.ReadToEnd();
     }
 
-    static string TemplarMenuChoices(long qolMenuTag) {
-        const long first = 288230376151711744L + 1651;
+    static string TemplarMenuChoices(string dir,long qolMenuTag) {
+        int index = EquipmentIds(File.ReadAllText(Path.Combine(dir,"item_kinds1.txt"),Bytes)).IndexOf("itm_qolt_great_helm");
+        if (index<0) throw new IOException("Missing Templar items.");
+        long first = 288230376151711744L + index;
         const string player = "360287970189639680", local = "1224979098644774912";
         // Older saves may contain the original claim marker. Only free space matters.
         string space = "2167 2 " + local + " " + player + " ";
@@ -90,39 +92,17 @@ static partial class Package {
         // Validate module.ini while tolerating an optional trailing rifle resource line or extra blank lines.
         string oldIni = Bytes.GetString(File.ReadAllBytes(ini));
         bool hadRifleIni = oldIni.Contains(RifleResLine);
-        string withoutRifleIni = oldIni.Replace("\r\n" + RifleResLine + "\r\n", "\r\n").Replace(RifleResLine + "\r\n", "");
-        while (withoutRifleIni.EndsWith("\r\n\r\n", StringComparison.Ordinal)) {
-            string trimmed = withoutRifleIni.Substring(0, withoutRifleIni.Length - 2);
-            if (trimmed.EndsWith(Load, StringComparison.Ordinal) || Hash(Bytes.GetBytes(trimmed)) == IniHash)
-                withoutRifleIni = trimmed;
-            else break;
-        }
-        bool hadOrderIni = withoutRifleIni.EndsWith(Load, StringComparison.Ordinal);
-        string config = hadOrderIni ? withoutRifleIni.Substring(0, withoutRifleIni.Length - Load.Length) : withoutRifleIni;
+        bool hadOrderIni = oldIni.Contains(Load);
+        string config = oldIni.Replace(SaberLoad,"").Replace(Load,"")
+                              .Replace("\r\n"+RifleResLine+"\r\n","").TrimEnd('\r','\n');
         Check(Hash(Bytes.GetBytes(config)) == IniHash, "module.ini");
 
-        // Validate item_kinds1.txt while tolerating trailing Personal Hunting Rifle items (1661..1662).
         string oldItems = Bytes.GetString(File.ReadAllBytes(items));
-        string rifleTail = "";
-        int rifleItems = 0;
         string banner = tail.Split('\n').Single(l => l.StartsWith(" itm_qolt_banner ", StringComparison.Ordinal)) + "\n";
         string migrated = oldItems.Replace(LegacyBanner, banner);
-        string baseItems = migrated;
-        int rPos = migrated.IndexOf(" " + RifleItemId + " ", StringComparison.Ordinal);
-        if (rPos >= 0) {
-            rifleTail = migrated.Substring(rPos);
-            baseItems = migrated.Substring(0, rPos);
-            rifleItems = rifleTail.Contains(" " + AmmoItemId + " ") ? 2 : 1;
-            int totalBefore = int.Parse(oldItems.Split('\n')[1].Trim());
-            baseItems = baseItems.Replace("version 3\r\n" + totalBefore + "\r\n", "version 3\r\n" + (totalBefore - rifleItems) + "\r\n");
-            if (!baseItems.EndsWith(tail, StringComparison.Ordinal) && (baseItems + "\r\n").EndsWith(tail, StringComparison.Ordinal))
-                baseItems += "\r\n";
-        }
-        bool hadOrderItems = baseItems.EndsWith(tail, StringComparison.Ordinal);
-        string clean = hadOrderItems
-            ? baseItems.Substring(0, baseItems.Length - tail.Length).Replace("version 3\r\n1661\r\n", "version 3\r\n1651\r\n")
-            : baseItems;
-        Check(Hash(Bytes.GetBytes(clean)) == ItemHash, "items");
+        var ids = EquipmentIds(migrated);
+        bool hadOrderItems = ids.Contains("itm_qolt_great_helm");
+        Check(!hadOrderItems || migrated.Contains(tail), "Templar item block");
 
         var assets = Assets(dir, recipe[0]);
         foreach (var pair in assets) {
@@ -141,16 +121,14 @@ static partial class Package {
             }
         }
         if (!hadOrderIni) {
-            string nextIni = config + Load + (hadRifleIni ? "\r\n" + RifleResLine + "\r\n" : "");
+            string nextIni = config + Load + (oldIni.Contains(SaberLoad) ? SaberLoad : "") + (hadRifleIni ? "\r\n" + RifleResLine + "\r\n" : "");
             ReplaceModule(ini, Bytes.GetBytes(oldIni), Bytes.GetBytes(nextIni));
         }
         if (hadOrderItems && migrated != oldItems) {
-            // Validate the entire Templar tail above, then preserve all surrounding bytes.
-            Check(rifleTail == "" || !rifleTail.Contains(" itm_qolt_banner "), "rifle tail");
             ReplaceModule(items, Bytes.GetBytes(oldItems), Bytes.GetBytes(migrated));
         } else if (!hadOrderItems) {
-            int newTotal = 1661 + rifleItems;
-            string nextItems = clean.Replace("version 3\r\n1651\r\n", "version 3\r\n" + newTotal + "\r\n") + tail + rifleTail;
+            int newTotal = ids.Count + 10;
+            string nextItems = migrated.Replace("version 3\r\n"+ids.Count+"\r\n", "version 3\r\n" + newTotal + "\r\n") + tail;
             ReplaceModule(items, Bytes.GetBytes(oldItems), Bytes.GetBytes(nextItems));
         }
     }

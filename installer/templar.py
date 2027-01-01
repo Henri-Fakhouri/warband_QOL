@@ -101,13 +101,14 @@ def compile_recipe(game, dest):
     items = (module/'item_kinds1.txt').read_bytes()
     ini = (module/'module.ini').read_bytes()
     # Allow reproducible builds from a previously registered module.
-    for suffix in (b'\r\nload_mod_resource = warband_qol_rifle\r\n', b'\r\nload_mod_resource = qolt_order\r\n'):
-        if ini.endswith(suffix):
-            ini=ini[:-len(suffix)]
+    for name in (b'qol_arc_blade', b'warband_qol_rifle', b'qolt_order'):
+        ini = ini.replace(b'\r\nload_mod_resource = '+name+b'\r\n',b'')
     original=items
-    if b' itm_qolt_great_helm ' in items:
-        items=items[:items.index(b' itm_qolt_great_helm ')]
-        items=items.replace(b'version 3\r\n1663\r\n',b'version 3\r\n1651\r\n').replace(b'version 3\r\n1661\r\n',b'version 3\r\n1651\r\n')
+    rows=[l for l in items.splitlines() if l.startswith(b' itm_')]
+    if len(rows)>1651:
+        assert int(items.splitlines()[1])==len(rows)
+        items=items[:items.index(rows[1651])]
+        items=items.replace(b'version 3\r\n%d\r\n'%len(rows),b'version 3\r\n1651\r\n')
     assert sha(items)=='c447d0bbdbac93608466651319df8849c1cde9fef8b45bea2248121f28ca8573'
     assert sha(ini)=='4ff7ce4f8fec9cb35f18692a52aac0ce77b2b5859c5743cd9b9866f45081ce0b'
     rows = {r.split()[0]:r.split() for r in items.decode('latin1').splitlines() if r.startswith(' itm_')}
@@ -153,13 +154,10 @@ def compile_recipe(game, dest):
         if key in ('shield','greatsword','longsword','banner','lance'):
             flags |= 1<<37  # itp_no_pick_up_from_ground
         text.append(f' itm_qolt_{key} Templar_{label} Templar_{label} {names}  {flags} {row[idx+1]} 1 0 {stats}\n 0\n0\n\n')
-    if original!=items:
-        templar_tail = original[len(items):]
-        if b' itm_personal_hunting_rifle ' in templar_tail:
-            templar_tail = templar_tail[:templar_tail.index(b' itm_personal_hunting_rifle ')]
+    if b' itm_qolt_great_helm ' in original:
         tail = ''.join(text).replace('\n','\r\n').encode('ascii')
         banner = next(line for line in tail.splitlines() if line.startswith(b' itm_qolt_banner '))
-        assert templar_tail.rstrip(b'\r\n') in (tail.rstrip(b'\r\n'), tail.replace(banner, LEGACY_BANNER).rstrip(b'\r\n'))
+        assert tail.rstrip(b'\r\n') in original or tail.replace(banner, LEGACY_BANNER).rstrip(b'\r\n') in original
     literal(string('rfver ')+u(1)+string('texture')+u(len(ART)))
     for key in ART:
         literal(string('qolt_'+key+'.dds')+u(0xaa000))

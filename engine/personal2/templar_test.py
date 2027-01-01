@@ -23,7 +23,7 @@ def invoke(start,stop,rcx):
     return cpu.reg_read(UC_X86_REG_RIP)-base
 
 write(base+0x697e30,table,8)
-write(base+0x697e74,1661)
+write(base+0x697e74,1664)
 write(troop+0xe8,troop+0x600,8)
 for index in range(1650,1661):
     ptr=table+index*0x770
@@ -46,5 +46,5 @@ for index in range(1650,1661):
                 write(0x130008,0xdeadbeef)
                 invoke(0x141ab3,0x141ab9,ptr)
                 assert (cpu.reg_read(UC_X86_REG_RSP)==stack+8)==(
-                    index==1655 and mode==0 and name.startswith(b'itm_qolt_'))
+                    1655<=index<=1658 and mode==0 and name.startswith(b'itm_qolt_'))
 print('PASS: player, companion, unrelated item, shield requirement and multiplayer gates')

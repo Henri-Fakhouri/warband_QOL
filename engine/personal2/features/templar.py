@@ -33,7 +33,12 @@ def install(pe, data, start):
     hook(0x141ab3, 'mov eax,[rcx+0x6c0]', """
         add rax,1655*0x770
         cmp rax,rcx
-        jne stock
+        je check_name
+        ja stock
+        add rax,3*0x770
+        cmp rax,rcx
+        jb stock
+    check_name:
         mov rax,[rcx+0x98]
         test rax,rax
         jz stock
@@ -41,7 +46,9 @@ def install(pe, data, start):
         jne stock
         cmp dword ptr [rax+4],0x746c6f71
         jne stock
-        cmp byte ptr [rax+8],0x5f
+        cmp dword ptr [rax+8],0x6968735f
+        jne stock
+        cmp dword ptr [rax+12],0x00646c65
         je 0x141a08
     """)
     return bytes(code)

@@ -303,3 +303,47 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not (mod / 'Sounds/qol_spartan_kick.wav').exists()
     assert sha((folder / exe).read_bytes()) == sha((game / exe).read_bytes())
     print('PASS: Templar + Rifle + Spartan Kick integration, Warband QoL Camp submenu, integrity refusal, save-compatible uninstall & byte-identical menu restore')
+
+    # Install into an existing equipment save, remove, then re-enable without renumbering.
+    def ids_now():
+        return [r.split()[0] for r in items.read_bytes().splitlines() if r.startswith(b' itm_')]
+
+    saber = 1 << 20
+    old_ids = ids_now()
+    apply(131071 | saber)
+    assert ids_now() == old_ids+[b'itm_qol_lightsaber']
+    saber_row = next(row for row in items.read_bytes().splitlines() if row.startswith(b' itm_qol_lightsaber '))
+    assert saber_row.split()[-4] == b'240'
+    assert menu.read_bytes().count(b'mno_qol_saber_claim') == 1
+    assert b'mno_qol_saber_remove' in menu.read_bytes()
+    assert str(288230376151711744+len(old_ids)).encode() in menu.read_bytes()
+    assert (mod/'Textures/qol_arc_blade.dds').read_bytes()[:4]==b'DDS '
+    mesh = Reader((mod/'Resource/qol_arc_blade.brf').read_bytes())
+    mesh.seek(mesh.getvalue().index(b'mesh')+8)
+    mesh = Reader(mesh.read())
+    mesh.mesh('qol_arc_blade')
+    mesh.mesh('qol_arc_blade.1')
+    apply(131071 | saber)
+    assert (mod/'module.ini').read_bytes().count(b'load_mod_resource = qol_arc_blade') == 1
+    apply(2048)
+    assert b'mno_qol_saber' not in menu.read_bytes() and ids_now() == old_ids+[b'itm_qol_lightsaber']
+    apply(saber)
+    assert menu.read_bytes().count(b'mno_qol_saber_claim') == 1
+    apply(0)
+    # Full removal also resets relation and construction toggles from the source module.
+    assert menu.read_bytes() == raw_menu
+
+    # Start with the saber, add the other equipment afterwards.
+    for name in extra_files:
+        shutil.copyfile(source/name,mod/name)
+    apply(saber)
+    assert ids_now()[1651:] == [b'itm_qol_lightsaber']
+    apply(saber | 8192)
+    first_ids=ids_now()
+    apply(saber | 8192 | 2048)
+    assert ids_now()[:len(first_ids)] == first_ids
+    assert ids_now()[1654]==b'itm_qolt_great_helm'
+    assert str(288230376151711744+1654).encode() in menu.read_bytes()
+    apply(saber | 8192 | 2048)
+    compile_recipe(folder,recipe)
+    print('PASS: standalone lightsaber, radius, assets, menu, disable, re-enable, save IDs in both equipment orders')
