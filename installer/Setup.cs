@@ -261,7 +261,7 @@ static partial class Package {
             if (spartanOn) SetSpartanSound(folder, true);
             if (fiefOn) SetFiefManager(folder, true);
             if ((mask & Saber)!=0) SetSaber(folder);
-            if (templarOn || rifleOn || (mask & (Sell | Volunteers | Saber)) != 0) SyncQolMenu(folder, templarOn, rifleOn, mask);
+            if (templarOn || rifleOn || (mask & (Sell | Volunteers | Saber | MaxStats)) != 0) SyncQolMenu(folder, templarOn, rifleOn, mask);
             return;
         }
 
@@ -293,7 +293,7 @@ static partial class Package {
                         if (fiefOn || fiefWasOn) SetFiefManager(folder, fiefOn);
                         if ((mask & Saber)!=0) SetSaber(folder);
                         try {
-                            if (templarOn || templarWasOn || rifleOn || rifleWasOn || ((mask | Math.Max(prior,0)) & (Sell | Volunteers | Saber)) != 0)
+                            if (templarOn || templarWasOn || rifleOn || rifleWasOn || ((mask | Math.Max(prior,0)) & (Sell | Volunteers | Saber | MaxStats)) != 0)
                                 SyncQolMenu(folder, templarOn, rifleOn, mask);
                             CommitTracker(tmp, dest, prior);
                         } catch {
@@ -727,6 +727,7 @@ partial class Setup : Form {
             current = Package.Installed(dest);
             allowed = Package.Allowed(path,Module);
             upgrade = current >= 0 && (Package.NeedsUpgrade(dest) ||
+                (Enhanced && Package.NeedsQolMenuUpgrade(path, current)) ||
                 (Enhanced && (current & Package.Saber) != 0 && Package.NeedsSaberUpgrade(path)) ||
                 (Enhanced && (current & Package.Templar) != 0 && Package.NeedsBannerUpgrade(path)));
             previous = current >= 0 ? Package.Previous(dest) : 0;

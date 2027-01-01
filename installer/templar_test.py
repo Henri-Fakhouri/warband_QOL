@@ -68,6 +68,112 @@ def check_price_loop(ops):
     assert prisoners == [(50, 1, True)]
 
 
+def check_max_fiefs(cond_ops, apply_ops, qol_tag):
+    # Full Warband statement interpreter for mno_qol_max_fiefs (condition + consequence).
+    active_skills = [0,1,2,7,8,9,10,11,12,13,14,15,16,17,22,23,24,25,26,27,33,34,35,36]
+    def make_troop(attr=10, skl=2, prof=50):
+        return {'a': [attr]*4, 's': {k: skl for k in active_skills}, 'p': [prof]*7}
+    troops = {
+        0: make_troop(5, 1, 10),         # player (must never be touched)
+        755: make_troop(63, 10, 699),    # town steward already maxed
+        773: make_troop(63, 10, 699),    # castle steward missing one skill
+        941: make_troop(12, 3, 80),      # village 1 elder via slot 293
+        942: make_troop(9, 1, 40),       # village 2 elder via slot 25 fallback
+        943: make_troop(11, 2, 60),      # enemy village elder (must never be touched)
+    }
+    troops[773]['s'][0] = 4  # Trade < 10 -> pending!
+    parties = {
+        22: {7: 0, 293: 755},            # player town (already maxed)
+        40: {7: 0, 293: 773},            # player castle (needs Trade 4->10)
+        80: {7: 0, 293: 941, 25: 941},   # player village 1
+        81: {7: 0, 293: 0,   25: 942},   # player village 2 (fallback to slot 25)
+        82: {7: 0, 293: 0,   25: 0},     # degenerate zero troop (must not touch player)
+        83: {7: 50, 293: 943, 25: 943},  # enemy lord village
+    }
+    regs = {}
+    jumped = []
+
+    def eval_block(ops):
+        vals = {}
+        def get(x):
+            if x in vals: return vals[x]
+            if x in regs: return regs[x]
+            if x >= (1 << 56): return x & ((1 << 56) - 1)
+            return x
+        def put(x, v):
+            if (x >> 56) == 1: regs[x] = v
+            else: vals[x] = v
+        # Precompute matching try_end for each block opener (4, 6)
+        stack, ends = [], {}
+        for idx, (op, _) in enumerate(ops):
+            if op in (4, 6): stack.append(idx)
+            elif op == 3: ends[stack.pop()] = idx
+        assert not stack
+        def run(lo, hi):
+            i = lo
+            while i < hi:
+                op, args = ops[i]
+                if op == 4:
+                    run(i + 1, ends[i])
+                    i = ends[i] + 1
+                elif op == 6:
+                    var, a, b = args
+                    for v in range(get(a), get(b)):
+                        put(var, v)
+                        run(i + 1, ends[i])
+                    i = ends[i] + 1
+                elif op == 2133: put(args[0], get(args[1])); i += 1
+                elif op == 2105: put(args[0], get(args[0]) + get(args[1])); i += 1
+                elif op == 2121: put(args[0], get(args[1]) - get(args[2])); i += 1
+                elif op == 541:
+                    if parties.get(get(args[0]), {}).get(get(args[1]), -1) != get(args[2]): return False
+                    i += 1
+                elif op == 521:
+                    put(args[0], parties.get(get(args[1]), {}).get(get(args[2]), 0)); i += 1
+                elif op == 32:
+                    if not (get(args[0]) > get(args[1])): return False
+                    i += 1
+                elif op == 2147483680:
+                    if get(args[0]) > get(args[1]): return False
+                    i += 1
+                elif op == 2147483678:
+                    if get(args[0]) >= get(args[1]): return False
+                    i += 1
+                elif op == 2172:
+                    put(args[0], troops[get(args[1])]['a'][get(args[2])]); i += 1
+                elif op == 2170:
+                    put(args[0], troops[get(args[2])]['s'][get(args[1])]); i += 1
+                elif op == 2176:
+                    put(args[0], troops[get(args[1])]['p'][get(args[2])]); i += 1
+                elif op == 1520:
+                    troops[get(args[0])]['a'][get(args[1])] += get(args[2]); i += 1
+                elif op == 1521:
+                    troops[get(args[0])]['s'][get(args[1])] += get(args[2]); i += 1
+                elif op == 1523:
+                    troops[get(args[0])]['p'][get(args[1])] += get(args[2]); i += 1
+                elif op == 2060:
+                    jumped.append(args[0]); i += 1
+                else:
+                    raise AssertionError(f'Unexpected op {op}')
+            return True
+        return run(0, len(ops))
+
+    assert eval_block(cond_ops) is True
+    assert regs[72057594037927997] == 4  # reg61 = 4 owned fiefs with valid elder/steward
+    assert regs[72057594037927998] == 3  # reg62 = 3 pending (town 22 already maxed)
+    assert eval_block(apply_ops) is True
+    assert jumped == [qol_tag]
+    for tid in (755, 773, 941, 942):
+        assert troops[tid]['a'] == [63]*4, (tid, troops[tid]['a'])
+        assert all(troops[tid]['s'][k] == 10 for k in active_skills), (tid, troops[tid]['s'])
+        assert troops[tid]['p'] == [699]*7, (tid, troops[tid]['p'])
+    # Player (0) and enemy village elder (943) must be completely untouched!
+    assert troops[0] == make_troop(5, 1, 10)
+    assert troops[943] == make_troop(11, 2, 60)
+    # Re-evaluating condition now hides the button (0 pending)
+    assert eval_block(cond_ops) is False
+
+
 def inspect(expect_rifle=False):
     r = Reader((mod / 'Resource/qolt_order.brf').read_bytes())
     assert r.name() == 'rfver ' and r.num() == 1
@@ -145,7 +251,7 @@ def inspect(expect_rifle=False):
     qol_idx = next(i for i, s in enumerate(lines) if s.startswith('menu_warband_qol '))
     qol_tag = 864691128455135232 + 319
     camp_tag = 864691128455135232 + 27
-    expected_sub_opts = 6 if expect_rifle else 3
+    expected_sub_opts = 7 if expect_rifle else 3
     assert lines[qol_idx].endswith(f' {expected_sub_opts}'), lines[qol_idx]
     assert lines[qol_idx + 1].count('mno_') == expected_sub_opts
     assert f'1 2060 1 {qol_tag}' in lines[camp_idx + 1]
@@ -176,6 +282,13 @@ def inspect(expect_rifle=False):
         v = next(i for i,s in enumerate(lines) if s.startswith('menu_recruit_volunteers '))
         assert lines[v].count('2107 2 1224979098644774913 2 ') == 1
         assert '  3 501 3 144115188075856143 93 72057594037927941 1 1 936748722493063621 ' in lines[v+1]
+        assert next(tokens) == 'mno_qol_max_fiefs'
+        mf_cond = operations()
+        mf_label = next(tokens)
+        assert 'reg62' in mf_label and 'reg61' in mf_label
+        mf_apply = operations()
+        assert next(tokens) == '.'
+        check_max_fiefs(mf_cond, mf_apply, qol_tag)
     for label in ('claim', 'space'):
         assert next(tokens) == 'mno_qolt_' + label
         conditions = operations()

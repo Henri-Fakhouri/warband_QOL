@@ -275,7 +275,7 @@ partial class Setup {
         Row(1,L,390,10,"Multi Hit","Your melee swings can hit multiple enemies. Thrusts and AI attacks keep their normal behaviour.");
         Row(1,L,421,12,"Spartan Kick","Strength-scaled knockback, shield breaking and crowd control with your normal kick key on foot.");
         Row(1,L,452,4,"Cheat XP","Give regular soldiers enough XP for a promotion. With Upgrade All and hotkeys enabled, F7 also buys promotions.","F7 combo");
-        Row(1,L,483,9,"Max Stats","Raise the viewed NPC hero to 63 attributes, capped skills and 699 proficiencies. Changes persist when saved.");
+        Row(1,L,483,9,"Max Stats","Raise the viewed NPC hero to 63 attributes, capped skills and 699 proficiencies. In Pendor Enhanced, also adds a Camp > Warband QoL button to max all your village elders and fief stewards at once. Changes persist when saved.");
         Row(1,L,514,19,"No horse knockdowns","Stay on your feet when horses charge into you. You still take damage and can be knocked unconscious. Other troops and weapon hits are unaffected.");
         Group(1,"Campaign cheats",R,231);
         Row(1,R,264,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");

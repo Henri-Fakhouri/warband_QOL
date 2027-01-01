@@ -7,8 +7,99 @@ using System.Text.RegularExpressions;
 static partial class Package {
     const long TagMenu = 864691128455135232L; // 12 << 56
 
-    public const int Sell = 16384, Volunteers = 32768;
+    public const int MaxStats = 512, Sell = 16384, Volunteers = 32768;
     const string VillageHash = "e8a80cf828e6c23f13aa3b729135b7a568b57e9ad8e0eb1700d61ad6190ec93f";
+
+    // Max attributes (63), all 24 active skills (10), and all 7 proficiencies (699)
+    // for the elder/steward of every player-owned village, castle, and town.
+    static string MaxFiefOps(bool apply, long menu) {
+        const long local = 1224979098644774912L, player = 360287970189639680L;
+        const long pFirst = 648518346341351446L, pEnd = 648518346341351594L; // p_town_1 (22) .. p_village_90+1 (170)
+        const long reg61 = 72057594037927997L, reg62 = 72057594037927998L;
+        long center = local, trp = local + 1, idx = local + 2, cur = local + 3;
+        long delta = local + 4, total = local + 5, pending = local + 6, needs = local + 7;
+        int[][] skillRanges = { new[]{0,3}, new[]{7,18}, new[]{22,28}, new[]{33,37} };
+        var ops = new List<string>();
+        if (!apply) {
+            ops.Add("2133 2 " + total + " 0");
+            ops.Add("2133 2 " + pending + " 0");
+        }
+        ops.Add("6 3 " + center + " " + pFirst + " " + pEnd);
+        ops.Add("541 3 " + center + " 7 " + player); // party_slot_eq(center, slot_town_lord, trp_player)
+        ops.Add("521 3 " + trp + " " + center + " 293"); // slot_center_steward (town/castle steward & village elder)
+        ops.Add("4 0");
+        ops.Add("2147483680 2 " + trp + " 0"); // neg|gt(trp, 0) -> fallback to slot_town_elder (25)
+        ops.Add("521 3 " + trp + " " + center + " 25");
+        ops.Add("3 0");
+        ops.Add("32 2 " + trp + " 0"); // gt(trp, 0)
+        if (!apply) {
+            ops.Add("2105 2 " + total + " 1");
+            ops.Add("2133 2 " + needs + " 0");
+            // Check attributes < 63
+            ops.Add("6 3 " + idx + " 0 4");
+            ops.Add("2172 3 " + cur + " " + trp + " " + idx);
+            ops.Add("2147483678 2 " + cur + " 63"); // lt(cur, 63)
+            ops.Add("2133 2 " + needs + " 1");
+            ops.Add("3 0");
+            // Check active skills < 10
+            foreach (var r in skillRanges) {
+                ops.Add("6 3 " + idx + " " + r[0] + " " + r[1]);
+                ops.Add("2170 3 " + cur + " " + idx + " " + trp); // store_skill_level(dst, skill, troop)
+                ops.Add("2147483678 2 " + cur + " 10");
+                ops.Add("2133 2 " + needs + " 1");
+                ops.Add("3 0");
+            }
+            // Check proficiencies < 699
+            ops.Add("6 3 " + idx + " 0 7");
+            ops.Add("2176 3 " + cur + " " + trp + " " + idx);
+            ops.Add("2147483678 2 " + cur + " 699");
+            ops.Add("2133 2 " + needs + " 1");
+            ops.Add("3 0");
+            ops.Add("4 0");
+            ops.Add("32 2 " + needs + " 0");
+            ops.Add("2105 2 " + pending + " 1");
+            ops.Add("3 0");
+        } else {
+            // Raise attributes to 63 first
+            ops.Add("6 3 " + idx + " 0 4");
+            ops.Add("2172 3 " + cur + " " + trp + " " + idx);
+            ops.Add("2121 3 " + delta + " 63 " + cur);
+            ops.Add("32 2 " + delta + " 0");
+            ops.Add("1520 3 " + trp + " " + idx + " " + delta);
+            ops.Add("3 0");
+            // Raise all 24 active skills to 10
+            foreach (var r in skillRanges) {
+                ops.Add("6 3 " + idx + " " + r[0] + " " + r[1]);
+                ops.Add("2170 3 " + cur + " " + idx + " " + trp);
+                ops.Add("2121 3 " + delta + " 10 " + cur);
+                ops.Add("32 2 " + delta + " 0");
+                ops.Add("1521 3 " + trp + " " + idx + " " + delta);
+                ops.Add("3 0");
+            }
+            // Raise all 7 weapon proficiencies linearly to 699
+            ops.Add("6 3 " + idx + " 0 7");
+            ops.Add("2176 3 " + cur + " " + trp + " " + idx);
+            ops.Add("2121 3 " + delta + " 699 " + cur);
+            ops.Add("32 2 " + delta + " 0");
+            ops.Add("1523 3 " + trp + " " + idx + " " + delta);
+            ops.Add("3 0");
+        }
+        ops.Add("3 0"); // end center loop
+        if (!apply) {
+            ops.Add("32 2 " + pending + " 0");
+            ops.Add("2133 2 " + reg61 + " " + total);
+            ops.Add("2133 2 " + reg62 + " " + pending);
+        } else {
+            ops.Add("2060 1 " + menu);
+        }
+        return ops.Count + " " + String.Join(" ", ops);
+    }
+
+    public static bool NeedsQolMenuUpgrade(string folder, int mask) {
+        if ((mask & MaxStats) == 0) return false;
+        string file = Menu(folder);
+        return File.Exists(file) && !File.ReadAllText(file, Bytes).Contains(" mno_qol_max_fiefs ");
+    }
 
     // Match the broker branch of Pendor's game_get_prisoner_price, without
     // changing the current conversation partner or touching a center's prisoners.
@@ -72,8 +163,8 @@ static partial class Package {
     // Automatically migrates and cleans up any legacy direct Templar or Rifle entries in menu_camp.
     static void SyncQolMenu(string folder, bool templarOn, bool rifleOn, int mask = 0) {
         bool sell = (mask & Sell) != 0, boost = (mask & Volunteers) != 0;
-        bool saberOn = (mask & Saber) != 0;
-        bool submenu = templarOn || rifleOn || sell || saberOn;
+        bool saberOn = (mask & Saber) != 0, maxFiefs = (mask & MaxStats) != 0;
+        bool submenu = templarOn || rifleOn || sell || saberOn || maxFiefs;
         if (sell || boost) {
             string scripts = Path.Combine(PendorDir(folder), "scripts.txt");
             Check(File.Exists(scripts) && Hash(File.ReadAllBytes(scripts)) ==
@@ -150,6 +241,11 @@ static partial class Package {
             if (sell) {
                 subChoices.Append(" mno_qol_sell  " + PrisonerOps(false, qolTag) +
                     "  Sell_all_prisoners_({reg60}_denars,_heroes_excluded)  " + PrisonerOps(true, qolTag) + "  . ");
+                subCount++;
+            }
+            if (maxFiefs) {
+                subChoices.Append(" mno_qol_max_fiefs  " + MaxFiefOps(false, qolTag) +
+                    "  Max_stats_for_all_my_villages_and_fiefs_({reg62}_of_{reg61})  " + MaxFiefOps(true, qolTag) + "  . ");
                 subCount++;
             }
             if (templarOn) {
