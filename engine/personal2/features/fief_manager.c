@@ -66,6 +66,7 @@ typedef struct {
     int32_t  prsnt_idx;
     void    *improve_menu_block;
     void    *build_trigger_block;
+    int32_t  pending_prsnt;        /* offset +40 (0x85a868): survives 0x85855->0x85bc0 m_nextWindows clear */
     int32_t  selected_fief;
     int32_t  filter_mode;  /* 0=All, 1=Idle, 2=Repairs */
     int32_t  right_tab;    /* 0=Available, 1=Locked, 2=Built */
@@ -1026,6 +1027,7 @@ uint64_t fief_manager(uint32_t mode, uint64_t a1, uint64_t a2, uint64_t a3, uint
             }
             st->filter_mode = 0;
             st->right_tab = 0;
+            st->pending_prsnt = st->prsnt_idx;
             uint8_t *game = *(uint8_t **)(base + G_GAME_RVA);
             if (game) {
                 ((void (*)(void *, int32_t, int32_t))(base + FN_PUSH_WINDOW))(game, 15, st->prsnt_idx);

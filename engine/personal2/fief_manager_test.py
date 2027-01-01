@@ -318,19 +318,38 @@ assert call_exec(sent_obj + 0xf8) == ('returned', 1)
 assert get(sent_obj + 0x158, 4) == 998
 assert get(base + 0x73eb30, 4) == 998  # g_conversationManager.m_curState updated immediately!
 assert get(PUSH_LOG + 0, 4) == 15 and get(PUSH_LOG + 4, 4) == 61 and get(PUSH_LOG + 8, 4) == 1
-assert get(FIEF_STATE + 40, 4) == 22  # pre-selected current town Ravenstern!
+assert get(FIEF_STATE + 40, 4) == 61  # pending_prsnt armed to survive 0x85855->0x85bc0 wipe!
+assert get(FIEF_STATE + 44, 4) == 22  # pre-selected current town Ravenstern!
 
-# 6b. Test mbConversationWindow::frameMove hook at 0x88959 (edi == 15 opens mbPresentationWindow 0x16 -> return 0xc)
+# 6b. Test mbConversationWindow::frameMove hook at 0x88959:
+# Case A (REAL Steward path): 0x85855->0x85bc0 already cleared m_nextWindows to empty -> must consume pending_prsnt (61)!
 NEXTWIN_BUF = 0x100400
 PRSNT_WIN   = 0x100500
+put(GAME_PTR + 0x4a8, NEXTWIN_BUF, 8)
+put(GAME_PTR + 0x4b0, NEXTWIN_BUF, 8)  # EMPTY (wiped by 0x85855 -> 0x85bc0!)
+put(base + 0x714680, PRSNT_WIN, 8)
+put(PRSNT_WIN + 8, 0, 4)
+put(PRSNT_WIN + 0x18, 0, 4)
+u.reg_write(UC_X86_REG_RDI, 15)
+u.reg_write(UC_X86_REG_RAX, 4)  # 15 - 0xb = 4 > 1
+u.reg_write(UC_X86_REG_EFLAGS, 0)  # CF=0, ZF=0 -> ja taken
+u.emu_start(base + 0x88959, base + 0x887be, count=1000)
+assert u.reg_read(UC_X86_REG_RIP) == base + 0x887be
+assert u.reg_read(UC_X86_REG_RDX) == 0x16
+assert get(PRSNT_WIN + 8, 4) == 61
+assert get(PRSNT_WIN + 0x18, 4) == 0xc
+assert get(FIEF_STATE + 40, 4) == 0  # pending_prsnt consumed!
+
+# Case B (non-empty m_nextWindows): pops {15, 61} directly
 put(NEXTWIN_BUF + 0, 15, 4)
 put(NEXTWIN_BUF + 4, 61, 4)
 put(GAME_PTR + 0x4a8, NEXTWIN_BUF, 8)
 put(GAME_PTR + 0x4b0, NEXTWIN_BUF + 8, 8)
-put(base + 0x714680, PRSNT_WIN, 8)
+put(PRSNT_WIN + 8, 0, 4)
+put(PRSNT_WIN + 0x18, 0, 4)
 u.reg_write(UC_X86_REG_RDI, 15)
-u.reg_write(UC_X86_REG_RAX, 4)  # 15 - 0xb = 4 > 1
-u.reg_write(UC_X86_REG_EFLAGS, 0)  # CF=0, ZF=0 -> ja taken
+u.reg_write(UC_X86_REG_RAX, 4)
+u.reg_write(UC_X86_REG_EFLAGS, 0)
 u.emu_start(base + 0x88959, base + 0x887be, count=1000)
 assert u.reg_read(UC_X86_REG_RIP) == base + 0x887be
 assert u.reg_read(UC_X86_REG_RDX) == 0x16
@@ -442,7 +461,7 @@ bridge(0, 0, 0)
 bridge(13, 77, 1 << 8)        # DONE
 bridge(13, 88, (3 << 8) | 1)  # FILTER=Idle
 bridge(14, 77, 0); assert get_i64(G_REGS + 0) == 2
-bridge(14, 88, 0); assert get_i64(G_REGS + 0) == 1 and get(FIEF_STATE + 44, 4) == 1
+bridge(14, 88, 0); assert get_i64(G_REGS + 0) == 1 and get(FIEF_STATE + 48, 4) == 1
 bridge(14, 99, 0); assert get_i64(G_REGS + 0) == 0
 
 # 12. Validate generated presentations.txt bytecode structure (balanced try_begin/try_end & containers)

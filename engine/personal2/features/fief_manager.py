@@ -18,7 +18,7 @@ ORIG_CONV_JA    = 'ja 0x887ca'
 
 def install(pe, data):
     offset, body = compile_native('fief_manager')
-    entry = FIEF_START + 448 + offset
+    entry = FIEF_START + 480 + offset
 
     # 0. Fixed dispatch trampoline at FIEF_START (0x862000) so lord_capture.c can call fief_manager(...) directly
     w_dispatch = FIEF_START
@@ -111,9 +111,11 @@ def install(pe, data):
 
     # 5. mbConversationWindow::frameMove (0x88959): handle pushed windowType == 15 (mbPresentationWindow)
     # Displaced 6 bytes: ja 0x887ca (when eax = edi - 0xb > 1).
-    # If edi == 15: pop {15, prsnt_id} from g_game->m_nextWindows (+0x4a8/+0x4b0), set
-    # g_presentationWindow->m_presentationId (+8) and m_returnWindow (+0x18 = 0xc conversation),
-    # then jump to 0x887be with edx = 0x16 (mbPresentationWindow) to open it modally!
+    # Note: 0x89d68 reads r12d = m_nextWindows.back().type (15), then 0x89d73 -> 0x857d0 -> 0x85855
+    # executes the next NPC sentence via 0x85bc0, which clears m_nextWindows ([g_game+0x4b0]=[+0x4a8])!
+    # Therefore if m_nextWindows is non-empty we pop {15, prsnt_id}; otherwise we consume
+    # FiefState.pending_prsnt (FIEF_STATE + 40), set g_presentationWindow->m_presentationId (+8)
+    # and m_returnWindow (+0x18 = 0xc conversation), then jump to 0x887be with edx = 0x16.
     w_conv_prsnt = FIEF_START + 320
     p_conv = assemble("""
         jbe 0x8895f
@@ -127,10 +129,18 @@ def install(pe, data):
         jz 0x887ca
         mov rax, qword ptr [rdx + 0x4b0]
         cmp qword ptr [rdx + 0x4a8], rax
-        je 0x887ca
+        je use_pending
         mov r8d, dword ptr [rax - 4]
         add rax, -8
         mov qword ptr [rdx + 0x4b0], rax
+        mov dword ptr [rcx + {FIEF_STATE + 40}], 0
+        jmp open_prsnt
+    use_pending:
+        mov r8d, dword ptr [rcx + {FIEF_STATE + 40}]
+        test r8d, r8d
+        jle 0x887ca
+        mov dword ptr [rcx + {FIEF_STATE + 40}], 0
+    open_prsnt:
         mov rax, qword ptr [rcx + 0x714680]
         test rax, rax
         jz 0x887ca
@@ -141,7 +151,7 @@ def install(pe, data):
     """, w_conv_prsnt + len(p_conv))
 
     assert (len(asm_dispatch) <= 16 and len(asm_sent) <= 64 and len(asm_prsnt) <= 64
-            and len(asm_tread) <= 64 and len(asm_texec) <= 112 and len(asm_conv_prsnt) <= 128), (
+            and len(asm_tread) <= 64 and len(asm_texec) <= 112 and len(asm_conv_prsnt) <= 160), (
         len(asm_dispatch), len(asm_sent), len(asm_prsnt), len(asm_tread), len(asm_texec), len(asm_conv_prsnt)
     )
 
@@ -168,9 +178,9 @@ def install(pe, data):
         + asm_prsnt.ljust(64, b'\x90')
         + asm_tread.ljust(64, b'\x90')
         + asm_texec.ljust(112, b'\x90')
-        + asm_conv_prsnt.ljust(128, b'\x90')
+        + asm_conv_prsnt.ljust(160, b'\x90')
     )
-    assert len(header) == 448
+    assert len(header) == 480
     block = header + body
     if len(block) > 15360:
         raise RuntimeError(f'Fief manager native block too large: {len(block)}')
