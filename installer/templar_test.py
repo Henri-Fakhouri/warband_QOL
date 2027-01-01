@@ -260,10 +260,10 @@ with tempfile.TemporaryDirectory() as tmp:
     templar_files = [mod / 'Resource/qolt_order.brf', *mod.glob('Textures/qolt*.dds')]
     templar_hashes = [sha(p.read_bytes()) for p in templar_files]
 
-    # Enable ALL 16 bits (65535 = Templar + Spartan Kick + Personal Hunting Rifle + Multi Hit + all QoL)
-    apply(65535)
+    # Enable ALL 17 bits (131071 = Templar + Spartan Kick + Personal Hunting Rifle + Multi Hit + all QoL)
+    apply(131071)
     inspect(expect_rifle=True)
-    migrate_banner(65535)
+    migrate_banner(131071)
     rifle = mod / 'Resource/warband_qol_rifle.brf'
     assert rifle.read_bytes() == (setup.parents[1] / 'assets/personal_rifle/Resource' / rifle.name).read_bytes()
     # Read the material independently of the asset generator. Warband expects four floats.
@@ -289,8 +289,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert b'menu_warband_qol' not in menu.read_bytes()
     assert b'mno_qol_menu' not in menu.read_bytes()
 
-    # Re-enable ALL (65535) -> exact same IDs (1651..1660 Templar, 1661..1662 Rifle) & clean submenu!
-    apply(65535)
+    # Re-enable ALL (131071) -> exact same IDs (1651..1660 Templar, 1661..1662 Rifle) & clean submenu!
+    apply(131071)
     inspect(expect_rifle=True)
 
     # Uninstall -> removes submenu cleanly, reverts recognized edits, preserves save-compatible items & Templar assets

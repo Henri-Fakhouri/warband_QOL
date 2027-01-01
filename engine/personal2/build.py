@@ -23,9 +23,9 @@ code=bytes(keystone.Ks(keystone.KS_ARCH_X86,keystone.KS_MODE_64).asm(asm,entry)[
 def build():
  data=bytearray(original)
  from features.party import assemble
- payload=code.ljust(1536,b'\x90')+assemble(pe,data,entry+1536)
+ payload=code.ljust(1152,b'\x90')+assemble(pe,data,entry+1152)
  from features.buttons import install
- require(len(code)<=1536)
+ require(len(code)<=1152)
  payload=install(pe,data,entry,payload)
  from features.ctrl_sweep import install as sweep
  extra=sweep(pe,data)

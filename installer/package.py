@@ -7,7 +7,7 @@ ENGINE = ROOT / 'engine' / 'personal2'
 RIFLE_ASSETS = ROOT / 'assets' / 'personal_rifle'
 SPARTAN_WAV = ROOT / 'assets' / 'spartan_kick' / 'Sounds' / 'qol_spartan_kick.wav'
 DIST = ROOT / 'dist'
-EXPECTED_OUT_HASH = 'ef5accfdcd9285e52ab56f8d88734437aeb547ef31b9436671b2d7d693964c97'
+EXPECTED_OUT_HASH = 'b89a2c4b94eb6ef84f0cb9d5d70ad655ffd73607ac776655b2c8860dcf66ade8'
 
 
 def delta(original, result):
@@ -67,11 +67,15 @@ def compile_setup(game):
                 f.write(struct.pack('<II', offset, len(block)) + block)
         subprocess.run([
             str(compiler), '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
+            '/win32icon:' + str(ROOT / 'installer' / 'Templar.ico'),
+            '/resource:' + str(ROOT / 'installer' / 'Templar.ico') + ',templar.ico',
             '/resource:order,order',
             '/resource:spartan_kick.wav,spartan_kick.wav',
             '/resource:rifle.assets,rifle.assets',
             '/resource:qol.delta,qol.delta',
             '/out:' + str(exe),
+            str(ROOT / 'installer' / 'Theme.cs'),
+            str(ROOT / 'installer' / 'WarbandFont.cs'),
             str(ROOT / 'installer' / 'Order.cs'),
             str(ROOT / 'installer' / 'Heraldry.cs'),
             str(ROOT / 'installer' / 'Spartan.cs'),

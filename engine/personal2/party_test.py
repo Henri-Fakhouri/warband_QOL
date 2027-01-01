@@ -40,7 +40,7 @@ def info():
    t=rows(n)[ix][1]
    if t==8 and not n:flags[:2]=[2,0]
    elif t!=7:
-    if n:flags[3]=0
+    if n or get(window+8)==1:flags[3]=0
     else:flags[:2]=[0 if get(troops+t*0xa28+off) else 3 for off in (0x138,0x13c)]
  for k,f in enumerate(flags):put(widget+(k+1)*0x400+0x174,f)
 def remove():
@@ -49,7 +49,7 @@ def remove():
  L.pop(reg(UC_X86_REG_R8D))
  write(n,L)
 def index():
- L=rows(0)
+ L=rows(int(reg(UC_X86_REG_RCX)!=party))
  return next((j for j,R in enumerate(L) if R[1:3]==(reg(UC_X86_REG_EDX),reg(UC_X86_REG_R8D))),len(L))
 def add():
  t=reg(UC_X86_REG_EDX)

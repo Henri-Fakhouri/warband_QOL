@@ -2,6 +2,15 @@
 
 Keep the installer, its checksum and this source tree. No original game executables, debug symbols, saves, assets, local shortcuts or settings belong in Git.
 
+## Installer artwork
+
+Setup reads the local Warband font texture and metrics for titles when available and falls back to Georgia. The original helmet artwork is generated from source. To regenerate the checked-in icon from the repository root, run these PowerShell commands before packaging.
+
+```ps1
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo "/out:$env:TEMP\Helmet.exe" installer\Helmet.cs
+& "$env:TEMP\Helmet.exe" installer\Templar.ico
+```
+
 ## Required files
 
 - Windows x64, .NET Framework 4.8 with the Framework64 v4 compiler and Windows PowerShell.
@@ -11,9 +20,9 @@ Keep the installer, its checksum and this source tree. No original game executab
 | File | SHA-256 |
 | --- | --- |
 | Stock mb_warband_wse2_x64.exe | `4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49` |
-| Tracker template with all options on | `ef5accfdcd9285e52ab56f8d88734437aeb547ef31b9436671b2d7d693964c97` |
+| Tracker template with all options on | `b89a2c4b94eb6ef84f0cb9d5d70ad655ffd73607ac776655b2c8860dcf66ade8` |
 
-A fresh default installation (optional cheats off) has SHA-256 `67fafa9fc6864f91a5bd37d9145d8922f05a155e0433a9fe868641b2c36a5cac`. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Byte `0x859f04` holds the Personal Hunting Rifle DirectInput reload key scancode (default `20` / `T`). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template (`mask = 65535`) without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on non-player hero sheets. Bit 10 (`0x04` at RVA `0x859f02`) enables Multi Hit. Bit 11 (`0x08`) manages Knight Templar Equipment. Bit 12 (`0x10`) enables Spartan Kick. Bit 13 (`0x20`) enables the Personal Hunting Rifle (`engine/personal2/features/rifle.c` at `.qcode` `0x860000`, state at `.qstate` `0x85ae00`). Bit 14 enables party prisoner sales and bit 15 doubles village offers. Setup accepts the previous F7 template (f8a57156…), the campaign template (831005d9…) and the prior 14-bit template (2665853b…) and upgrades it on apply. The all-on mask is `65535`, Defaults stays `495`. Legacy upgrades are preserved for 13-bit Spartan Kick (`a27a57fe…`, 7,596,544 bytes), legacy standalone Rifle (`7701188d…`, 7,596,544 bytes), 12-bit Templar (`690c5fc1…`, 7,588,352 bytes), 11-bit Multi Hit (`78af6b28…`) and 10-bit base (`c9c0b23e…`). Equipment cheats (Templar & Rifle) are consolidated into a dedicated `menu_warband_qol` submenu accessed via a single **Camp → Warband QoL...** entry (`installer/QolMenu.cs`). Disabled handlers remain in the binary but cannot be triggered through the normal controls.
+A fresh default installation (optional cheats off) has SHA-256 `63416c178644f7de561f300be070096fa10f7b012656742072d9225a4c752bdf`. Selections and history affect the hash. Setup writes the active feature mask in bytes 0 and 2 at RVA 0x859f00 and the previous selection in bytes 1 and 3 (zero for a fresh install). Byte `0x859f04` holds the Personal Hunting Rifle DirectInput reload key scancode (default `20` / `T`). Setup verifies both masks and the PE checksum, then normalizes a memory copy to the all-on template (`mask = 131071`) without history for SHA-256 verification. Changes use a same-folder temporary file and atomic replacement. Only the verified Tracker output is eligible for replacement. Bits 0 through 7 control Loot, Upgrade, Recruit, Capture, XP, Sweep, buttons and keyboard respectively. Bit 8 enables quest markers. Bit 9 enables Max Stats on non-player hero sheets. Bit 10 (`0x04` at RVA `0x859f02`) enables Multi Hit. Bit 11 (`0x08`) manages Knight Templar Equipment. Bit 12 (`0x10`) enables Spartan Kick. Bit 13 (`0x20`) enables the Personal Hunting Rifle (`engine/personal2/features/rifle.c` at `.qcode` `0x860000`, state at `.qstate` `0x85ae00`). Bit 14 enables party prisoner sales and bit 15 doubles village offers. Setup accepts the previous F7 template (f8a57156…), the campaign template (831005d9…) and the prior 14-bit template (2665853b…) and upgrades it on apply. Bit 16 controls two-way garrison transfers. Its active and previous values occupy bytes 5 and 6 respectively. Defaults uses 66031. Previous 16-bit builds are verified with their original mask layout. Legacy upgrades are preserved for 13-bit Spartan Kick (`a27a57fe…`, 7,596,544 bytes), legacy standalone Rifle (`7701188d…`, 7,596,544 bytes), 12-bit Templar (`690c5fc1…`, 7,588,352 bytes), 11-bit Multi Hit (`78af6b28…`) and 10-bit base (`c9c0b23e…`). Equipment cheats (Templar & Rifle) are consolidated into a dedicated `menu_warband_qol` submenu accessed via a single **Camp → Warband QoL...** entry (`installer/QolMenu.cs`). Disabled handlers remain in the binary but cannot be triggered through the normal controls.
 
 ## From a checkout in PowerShell
 

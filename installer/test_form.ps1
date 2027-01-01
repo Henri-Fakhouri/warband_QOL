@@ -15,12 +15,24 @@ $box.Text=$dir
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
-$choices=0..15 | ForEach-Object {$form.Controls["option$_"]}
-if($choices.Count -ne 16 -or $choices[13].Checked -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices=0..16 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 17 -or $choices[13].Checked -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
+if(!$choices[16].Checked){throw 'Missing exchange in defaults'}
+$form.ShowInTaskbar=$false
+$form.StartPosition='Manual'
+$form.Location=[Drawing.Point]::new(-5000,-5000)
+$form.Show()
+$help=$form.Controls | Where-Object {$_.Name -like '*Help'}
+if($help.Count -ne 21 -or ($help | Where-Object {!$_.AccessibleDescription})){throw 'Missing option help'}
+if(!$choices[16].Visible -or $choices[11].Visible){throw 'Wrong QoL page'}
+$form.Controls['cheatsTab'].PerformClick()
+if($choices[16].Visible -or !$choices[11].Visible -or !$choices[12].Visible){throw 'Wrong Cheats page'}
+$form.Controls['qolTab'].PerformClick()
+$form.Hide()
 $choices[4].Checked=$true
 $choices[9].Checked=$true
 $choices[6].Checked=$false
-if($choices[9].Checked){throw "Max Stats needs buttons"}
+if($choices[9].Checked -or $choices[16].Checked){throw "Max Stats and transfers need buttons"}
 if(!$choices[4].Checked){throw 'F7 combination requires no buttons'}
 $choices[1].Checked=$false
 if($choices[4].Checked){throw 'XP has neither a button nor F7'}
@@ -29,6 +41,7 @@ $choices[7].Checked=$false
 $choices[4].Checked=$true
 if(!$choices[6].Checked){throw 'XP needs buttons without F7'}
 $choices[7].Checked=$true
+$choices[16].Checked=$true
 $pack=$asm.GetType('Package')
 $choices[4].Checked=$false
 $start=$form.Controls | Where-Object {$_.Text -eq 'Install'}
@@ -39,7 +52,7 @@ $path=Join-Path $dir $linkName
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut($path)
 if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Tracker.exe')){throw 'Wrong shortcut'}
 $output=$link.TargetPath
-if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 495){throw 'Wrong installed defaults'}
+if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 66031){throw 'Wrong installed defaults'}
 $pack.GetMethod('Apply').Invoke($null,@([string]$dir,[int]32))
 $box.Text=''
 $box.Text=$dir
@@ -48,7 +61,7 @@ if(!$form.Controls['option5'].Enabled){throw 'Sweep should be selectable'}
 if($pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir)) -ne $linkName){throw 'Shortcut reuse failed'}
 $info=$pack.GetMethod('LaunchInfo').Invoke($null,[string[]]@($dir,'Pendor Enhanced'))
 if($info.UseShellExecute -or $info.FileName -ne $output -or $info.WorkingDirectory -ne $dir -or $info.Arguments -ne $link.Arguments){throw 'Wrong Play command'}
-if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 495){throw 'Lost previous settings'}
+if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 66031){throw 'Lost previous settings'}
 $undo=$form.Controls | Where-Object {$_.Text -eq 'Previous settings'}
 $apply=$form.Controls | Where-Object {$_.Text -eq 'Apply changes'}
 $play=$form.Controls | Where-Object {$_.Text -eq 'Play'}
@@ -57,11 +70,11 @@ $click=[Windows.Forms.Button].GetMethod('OnClick',[Reflection.BindingFlags]'Inst
 $click.Invoke($undo,@([EventArgs]::Empty))
 if($play.Enabled -or !$apply.Enabled -or $choices[4].Checked){throw 'Undo should preview defaults'}
 $click.Invoke($apply,@([EventArgs]::Empty))
-if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 495){throw 'Undo failed'}
+if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 66031){throw 'Undo failed'}
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
 $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Select all'}),@([EventArgs]::Empty))
-if(@($choices | Where-Object {$_.Checked}).Count -ne 16){throw 'Select all failed'}
+if(@($choices | Where-Object {$_.Checked}).Count -ne 17){throw 'Select all failed'}
 $choices[11].Checked=$false # this minimal fixture has no Pendor asset files
 $choices[13].Checked=$false
 $choices[14].Checked=$false
@@ -77,7 +90,7 @@ $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventA
 if($choices[10].Checked -or $choices[11].Checked -or $choices[12].Checked -or $choices[13].Checked){throw 'Combat/equipment cheat in Defaults'}
 $click.Invoke($apply,@([EventArgs]::Empty))
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 1024){throw 'Lost bit 10'}
-'PASS: Multi Hit alone, Select all (16 options), history and Defaults'
+'PASS: Multi Hit alone, Select all (17 options), history and Defaults'
 
 # Verify Spartan Kick standalone (4096), combined with Multi Hit (5120), sounds.txt round-trip & restore
 $soundsSrc=Join-Path $Game 'Modules\Pendor Enhanced\sounds.txt'

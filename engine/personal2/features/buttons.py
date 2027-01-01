@@ -3,12 +3,14 @@ RGL owns all widgets. The non-owning references live in a separate RW section.
 """
 import struct,keystone
 POLL=0x859c00
-RESET=0x859d80
-LABELS=0x859e00
+RESET=0x859d40
+LABELS=0x859dc0
 STATE=0x85a000
 buttons=[('Loot All',.363,.030),('Upgrade All',.0345,.026),
          ('Recruit All',.0345,.026),('Capture All',.181,.026),('Cheat XP',.181,.026),
-         ('Max Stats',.43,.011)]
+         ('Max Stats',.43,.011),
+         ('Give Troops',.300,.026),('Give Prisoners',.433,.026),
+         ('Take Troops',.0345,.026),('Take Prisoners',.167,.026)]
 def asm(src,rva):
  return bytes(keystone.Ks(keystone.KS_ARCH_X86,keystone.KS_MODE_64).asm(src,rva)[0])
 def install(pe,data,entry,payload):
@@ -26,6 +28,10 @@ def install(pe,data,entry,payload):
  mov [rax+{STATE-RESET+16}],rdx
  mov [rax+{STATE-RESET+24}],rdx
  mov [rax+{STATE-RESET+32}],rdx
+ mov [rax+{STATE-RESET+0x140}],rdx
+ mov [rax+{STATE-RESET+0x148}],rdx
+ mov [rax+{STATE-RESET+0x150}],rdx
+ mov [rax+{STATE-RESET+0x158}],rdx
  mov [rax+{STATE-RESET+64}],rdx
  mov [rax+{STATE-RESET+256}],rdx
  jmp 0x38fc80
@@ -36,7 +42,12 @@ def install(pe,data,entry,payload):
  test byte ptr [rbx+0x859f00],64
  jz idle
  cmp edx,5
- jne regular
+ jb regular
+ je companion
+ test byte ptr [rbx+0x859f05],1
+ jz idle
+ jmp enabled
+ companion:
  test byte ptr [rbx+0x859f02],2
  jz idle
  jmp enabled
@@ -47,6 +58,10 @@ def install(pe,data,entry,payload):
  test rcx,rcx
  jz idle
  lea r10,[rbx+rdx*8+{STATE}]
+ cmp edx,6
+ jb lookup
+ add r10,0x110
+ lookup:
  mov rax,[r10]
  test rax,rax
  jnz check
@@ -85,7 +100,7 @@ def install(pe,data,entry,payload):
  for name,x,y in buttons:
   assert len(name)<16
   blob+=struct.pack('<16sfff4x',name.encode(),x,y,.04)
- # Bits 0..4 follow buttons, 5 sweep, 6 buttons, 7 keyboard, 8..15 high byte, +4 rifle reload key (DIK_T=20).
+ # Bits 0..4 follow buttons, 5 sweep, 6 buttons, 7 keyboard, 8..15 high byte, +4 rifle reload key (DIK_T=20), +5/+6 exchange bit and history.
  assert len(blob)<=0xf00
- return blob.ljust(0xf00,b'\0')+b'\xff\0\xff\0\x14'
+ return blob.ljust(0xf00,b'\0')+b'\xff\0\xff\0\x14\x01\0'
 

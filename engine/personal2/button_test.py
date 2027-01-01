@@ -47,7 +47,7 @@ def reset(site):
  invoke(call_at(site))
  assert not any(u.mem_read(state,40))
 def button(i):
- w=get(state+i*8,8)
+ w=get(state+i*8+(0x110 if i>=6 else 0),8)
  assert w in created and labels[w]==buttons[i][0]
  assert all(abs(a-b)<1e-5 for a,b in zip(rects[w],(*buttons[i][1:],.12,.04)))
  print(labels[w],[round(x,4) for x in rects[w]])
@@ -60,7 +60,7 @@ def click(i):
  assert get(w+0xd8)&65536
 def go(mode):return run(0,mode,L,S,parent=popup)
 reset(0x1a1c5a)
-for m in (1,2,3,5,6,7):assert go(m)==(L,S,1000)
+for m in (2,3,5,6,7):assert go(m)==(L,S,1000)
 assert not created
 assert go(0)==go(0)==(L,S,1000)
 assert len(created)==2
@@ -157,3 +157,42 @@ for disabled in (1,2,4,8,16,64,128):
     result=run({1:65,2:67,3:68}[i],mode,L,S)
     assert (result==(L,S,1000))==(disabled in (1<<i,128) or (i==1 and disabled==16)),(disabled,i)
 print('PASS: independent button, feature and keyboard gates')
+
+# Exchange screen uses both source panels. Exercise the original doAction for every soldier.
+put(mask,255,1)
+reset(0x1a1c5a)
+put(troops+10*0xa28+0x128,0x10000000)
+put(troops+11*0xa28+0x128,16)
+left=[row(0),row(1,4,w=2),row(7),row(10),row(11),row(6,5,p=1),row(11,p=1)]
+right=[row(1,3),row(2,2),row(6,3,p=1),row(7,p=1),row(11,p=1)]
+def exchange(button,cap=(100,100),ctrl=0):
+ assert run(0,1,left,right,parent=popup)==(left,right,1000)
+ click(button)
+ a,b,g=run(0,1,left,right,cap=cap,parent=popup,ctrl=ctrl)
+ assert g==1000
+ for j in (0,7,10,11):
+  for src,dst in [(left,a),(right,b)]:
+   assert [r for r in src if r[1]==j]==[r for r in dst if r[1]==j]
+ return a,b
+a,b=exchange(6)
+assert count(a,1)==0 and count(b,1)==7 and count(a,6)==5 and sum(r[4] for r in b)==2,(a,b)
+a,b=exchange(7)
+assert count(a,6)==0 and count(b,6)==8 and count(a,1)==4,(a,b)
+a,b=exchange(8)
+assert count(a,1)==7 and count(a,2)==2 and count(b,6)==3,(a,b)
+a,b=exchange(9)
+assert count(a,6)==8 and count(b,6)==0 and count(b,2)==2,(a,b)
+a,b=exchange(8,(10,100))
+assert count(a,1)==6 and count(b,1)==1,(a,b)
+a,b=exchange(9,(100,7))
+assert count(a,6)==6 and count(b,6)==2,(a,b)
+assert exchange(8,(8,6))==(left,right)
+assert exchange(9,ctrl=1)==(left,right)
+for gate,value in [(mask+5,0),(mask,0),(base+0x6dca10+0x4f68,1)]:
+ reset(0x1a1c5a)
+ prior=get(gate,1)
+ put(gate,value,1)
+ assert go(1)==(L,S,1000)
+ assert not any(u.mem_read(state+0x140,32))
+ put(gate,prior,1)
+print('PASS: all four native exchange buttons, merged stacks, heroes, blocked rows, wounded, limits and settings')

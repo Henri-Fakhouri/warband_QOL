@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "ef5accfdcd9285e52ab56f8d88734437aeb547ef31b9436671b2d7d693964c97";
+    public const string OutputHash = "b89a2c4b94eb6ef84f0cb9d5d70ad655ffd73607ac776655b2c8860dcf66ade8";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string LegacyHeroHash = "ef5accfdcd9285e52ab56f8d88734437aeb547ef31b9436671b2d7d693964c97";
     const string LegacyF7Hash = "f8a57156c7d7a0e56185743918ab9fc5d0f3001a62880a3721f2f63f2b37b582";
     const string LegacyCampaignHash = "831005d9efdbbf98c169b07e3532859883c43caac84b1de3e4f5744af6dee59a";
     const string Legacy14Hash = "2665853bb94351fe66739cd52c672af61b15068d629288b17554415372f222a2";
@@ -23,18 +24,21 @@ static partial class Package {
     const string Legacy12Hash = "690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
     const string Legacy13Hash = "a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac";
     const string LegacyRifleHash = "7701188d4be5936042c13f9db16d712bd671e36608848f961ed237574b9c3265";
-    public const int Defaults = 495, All = 65535, Tools = All & ~192;
+    public const int Exchange = 65536, Defaults = 495 | Exchange, All = 131071, Tools = All & ~192;
     const int MaskOffset = 7571968 + 0xf00, Checksum = 416;
     const long CurrentSize = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
 
     public static bool Valid(int mask) {
         return mask >= 0 && mask <= All && (mask & Package.Tools) != 0 &&
-            ((mask & 512) == 0 || (mask & 64) != 0) &&
+            ((mask & (512 | Exchange)) == 0 || (mask & 64) != 0) &&
             ((mask & 16) == 0 || (mask & 64) != 0 || (mask & 130) == 130) &&
             ((mask & 15) == 0 || (mask & 192) != 0);
     }
 
     static void Configure(byte[] image, int mask, int previous = 0) {
+        // Keep byte 4 (reload key) and all original mask bytes in place.
+        image[MaskOffset + 5] = (byte)(mask >> 16);
+        image[MaskOffset + 6] = (byte)(previous >> 16);
         // Bytes 0 and 2 hold active settings, 1 and 3 hold the previous selection.
         image[MaskOffset + 2] = (byte)(mask >> 8);
         image[MaskOffset + 3] = (byte)(previous >> 8);
@@ -57,15 +61,20 @@ static partial class Package {
         if ((len == CurrentSize || len == Legacy13Size || len == LegacySize) &&
             (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0) {
             byte[] image = File.ReadAllBytes(path);
-            int mask = image[MaskOffset] + 256 * image[MaskOffset + 2];
-            int previous = image[MaskOffset + 1] + 256 * image[MaskOffset + 3];
+            int mask = image[MaskOffset] + 256 * image[MaskOffset + 2] + 65536 * image[MaskOffset + 5];
+            int previous = image[MaskOffset + 1] + 256 * image[MaskOffset + 3] + 65536 * image[MaskOffset + 6];
             uint saved = BitConverter.ToUInt32(image, Checksum);
             Configure(image, mask, previous);
             if ((previous == 0 || Valid(previous)) && Valid(mask) && saved == BitConverter.ToUInt32(image, Checksum)) {
                 if (len == CurrentSize) {
                     Configure(image, All);
-                    string hash = Hash(image);
-                    if (hash == OutputHash || hash == LegacyF7Hash || hash == LegacyCampaignHash) return history ? previous : mask;
+                    if (Hash(image) == OutputHash) return history ? previous : mask;
+                    if (mask <= 65535 && previous <= 65535) {
+                        Configure(image, 65535);
+                        string hash = Hash(image);
+                        if (hash == LegacyHeroHash || hash == LegacyF7Hash || hash == LegacyCampaignHash)
+                            return history ? previous : mask;
+                    }
                     if (mask <= 16383 && previous <= 16383) {
                         Configure(image, 16383);
                         if (Hash(image) == Legacy14Hash) return history ? previous : mask;
@@ -464,7 +473,7 @@ static partial class Package {
     }
 }
 
-class Setup : Form {
+partial class Setup : Form {
     TextBox folder = new TextBox();
     ComboBox modules = new ComboBox();
     Label status = new Label();
@@ -480,11 +489,11 @@ class Setup : Form {
         status.ForeColor = ok ? Color.FromArgb(32, 92, 70) : Color.FromArgb(148, 52, 32);
     }
 
-    CheckBox[] options = new CheckBox[16];
-    CheckBox build = new CheckBox();
-    CheckBox love = new CheckBox();
-    CheckBox personal = new CheckBox();
-    CheckBox steward = new CheckBox();
+    CheckBox[] options = new CheckBox[17];
+    CheckBox build = new Setting();
+    CheckBox love = new Setting();
+    CheckBox personal = new Setting();
+    CheckBox steward = new Setting();
     int menuState;
     int SelectedMenus() { return (build.Checked ? 1 : 0) | (love.Checked ? 2 : 0) | (personal.Checked ? 4 : 0) | (steward.Checked ? 8 : 0); }
     bool ready, loading, upgrade;
@@ -501,7 +510,9 @@ class Setup : Form {
     void UpdateChoices() {
         int mask = Mask();
         bool changed = upgrade || SelectedMenus() != menuState;
-        count.Text = (options.Take(6).Count(c => c.Checked) + options.Skip(8).Count(c => c.Checked)) + " of 14 tools";
+        int n = options.Take(6).Count(c => c.Checked) + options.Skip(8).Count(c => c.Checked)
+            + new[]{build, love, personal, steward}.Count(c=>c.Checked);
+        count.Text = n + " of 19 features selected";
         install.Enabled = ready && Package.Valid(mask) && (mask != current || changed);
         play.Enabled = shortcut.Enabled = ready && mask == current && !changed;
         undo.Enabled = ready && previous > 0;
@@ -511,8 +522,8 @@ class Setup : Form {
         else if (((mask ^ Math.Max(current, 0)) & (Package.Templar | Package.Rifle)) != 0)
             Report("Equipment cheats appear under Camp -> Warband QoL. Save-compatible item IDs stay registered on disable.", true);
         else if (changed) Report("Setup will back up each affected Pendor file before applying changes.", true);
-        else if (current == mask) Report("Installed. Choose Play or add an optional desktop shortcut.", true);
-        else Report("Tracker options apply to all modules launched with this copy.", true);
+        else if (current == mask) Report("Installed and verified. Choose Play to start Warband.", true);
+        else Report("Close Warband before applying changes. Your original executable stays intact.", true);
     }
 
     void SelectMask(int mask) {
@@ -523,24 +534,19 @@ class Setup : Form {
     }
 
     void Choice(int i, string title, int x, int y) {
-        var c = options[i] = Place(new CheckBox(), title, x, y, 305, 28);
+        var c = options[i] = Place(new Setting(), title, x, y, 337, 34);
         c.Name = "option" + i;
         c.CheckedChanged += delegate {
             if (loading) return;
             bool combo = options[1].Checked && options[7].Checked;
-            if (c.Checked && (i == 9 || (i == 4 && !combo))) options[6].Checked = true;
+            if (c.Checked && (i == 16 || i == 9 || (i == 4 && !combo))) options[6].Checked = true;
             if (!options[6].Checked) {
                 if (!combo) options[4].Checked = false;
                 options[9].Checked = false;
+                options[16].Checked = false;
             }
             UpdateChoices();
         };
-    }
-
-    void Heading(string text, int x, int y) {
-        var l = Place(new Label(), text, x, y, 300, 22);
-        l.ForeColor = Color.FromArgb(111, 75, 35);
-        l.Font = new Font(Font, FontStyle.Bold);
     }
 
     void RefreshFolder() {
@@ -554,6 +560,8 @@ class Setup : Form {
         install.Text = "Install";
         try {
             path = Path.GetFullPath(folder.Text.Trim().Trim('"'));
+            script.Load(path);
+            Invalidate(true);
             int prior = Package.Installed(Path.Combine(path, Package.Output));
             current = prior;
             upgrade = prior >= 0 && (Package.NeedsUpgrade(Path.Combine(path, Package.Output)) ||
@@ -587,78 +595,8 @@ class Setup : Form {
     }
 
     public Setup() {
-        Text = "Warband QoL Tracker";
-        Font = new Font("Segoe UI", 10);
-        AutoScaleDimensions = new SizeF(96, 96);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
-        BackColor = Color.FromArgb(249, 247, 241);
-        ClientSize = new Size(694, 822);
-        AutoScroll = true;
-        Place(new Label(), "Warband QoL", 24, 14, 340, 42).Font = new Font("Georgia", 21, FontStyle.Bold);
-        Place(new Label(), "Warband 1.174   /   WSE2 x64 1.1.5.9", 392, 25, 280, 25).TextAlign = ContentAlignment.TopRight;
-        Place(new Label(), "Game folder", 26, 72, 124, 26);
-        Place(folder, "", 154, 69, 410, 28);
-        var browse = Place(new Button(), "Browse...", 574, 66, 94, 32);
-        Place(new Label(), "Launch module", 26, 111, 125, 26);
-        Place(modules, "", 154, 108, 514, 30).DropDownStyle = ComboBoxStyle.DropDownList;
-        Place(undo, "Previous settings", 173, 154, 163, 32);
-        Place(count, "", 26, 161, 145, 26).Font = new Font(Font, FontStyle.Bold);
-        Place(new Button(), "Select all", 344, 154, 100, 32).Click += delegate { SelectMask(Package.All); };
-        Place(new Button(), "Clear all", 452, 154, 100, 32).Click += delegate { SelectMask(192); };
-        Place(new Button(), "Defaults", 560, 154, 108, 32).Click += delegate { SelectMask(Package.Defaults); };
-        Heading("Inventory and map", 26, 203);
-        Choice(0, "Loot All   /   F8", 26, 229);
-        Choice(5, "Ctrl + drag to transfer items", 26, 259);
-        Choice(8, "Quest markers   /   F5 givers, F6 targets", 26, 289);
-        var note = Place(new Label(), "Inventory left panel discards items on exit.", 27, 318, 315, 24);
-        note.Font = new Font("Segoe UI", 9);
-        Heading("Party management", 362, 203);
-        Choice(1, "Upgrade All", 362, 229);
-        Choice(2, "Recruit All rescued troops   /   F9", 362, 259);
-        Choice(3, "Capture All prisoners   /   F10", 362, 289);
-        Heading("Controls", 26, 347);
-        Choice(6, "Show in-game buttons", 26, 372);
-        Choice(7, "Enable F5 to F10 hotkeys", 26, 402);
-        Heading("Cheats", 362, 347);
-        Choice(4, "Cheat XP   /   F7 with Upgrade All", 362, 372);
-        Choice(9, "Max Stats   /   NPC heroes", 362, 402);
-        Place(new Label(), "Max Stats changes persist when saved.", 363, 432, 315, 23).Font = new Font("Segoe UI", 9);
-        Choice(10, "Multi Hit \u2014 Hit multiple enemies per melee swing", 26, 454);
-        options[10].Width = 425;
-        Place(new Label(), "Player only, single-player", 462, 459, 206, 23).Font = new Font("Segoe UI", 9);
-        Choice(12, "Spartan Kick \u2014 Powerful kicks with shield destruction and crowd control", 26, 482);
-        options[12].Width = 644;
-        options[12].Font = new Font("Segoe UI", 9);
-        Heading("Pendor Enhanced", 26, 513);
-        Place(build, "One-day construction and repairs", 26, 534, 303, 28);
-        Place(love, "Fiefs   /   99 relation", 362, 534, 306, 28);
-        Place(personal, "Characters   /   99 personal relation", 26, 562, 306, 27);
-        Place(steward, "Fix stuck steward building dialogue", 362, 562, 306, 27);
-        steward.Name = "steward";
-        steward.CheckedChanged += delegate { if (!loading) UpdateChoices(); };
-        personal.Name = "personal";
-        personal.CheckedChanged += delegate { if (!loading) UpdateChoices(); };
-        love.Name = "love";
-        love.CheckedChanged += delegate { if (!loading) UpdateChoices(); };
-        build.Name = "oneDay";
-        build.CheckedChanged += delegate { if (!loading) UpdateChoices(); };
-        Choice(11, "Knight Templar Equipment \u2014 Repeatable sets for you and your companions", 26, 589);
-        options[11].Width = 644;
-        options[11].Font = new Font("Segoe UI", 9);
-        Choice(13, "Personal Hunting Rifle \u2014 Six shots per reload, unlimited reserve", 26, 617);
-        options[13].Width = 644;
-        options[13].Font = new Font("Segoe UI", 9);
-        Choice(14, "Sell prisoners in Camp", 26, 646);
-        Choice(15, "Double village volunteers", 362, 646);
-        Place(status, "", 26, 678, 642, 39);
-        Place(install, "Install", 26, 717, 168, 42);
-        Place(play, "Play", 204, 717, 131, 42);
-        install.BackColor = Color.FromArgb(33, 74, 63); install.ForeColor = Color.White; install.FlatStyle = FlatStyle.Flat;
-        Place(shortcut, "Add shortcut", 345, 717, 168, 42);
-        Place(remove, "Uninstall", 523, 717, 145, 42);
-        Place(new Label(), "Close Warband before applying changes. Pendor changes affect all launchers. Saved relations and item IDs stay save-compatible after removal.", 26, 769, 642, 46).Font = new Font("Segoe UI", 9);
+        LayoutBook();
+        var browse = Controls["browse"];
         SelectMask(Package.Defaults);
         browse.Click += delegate {
             using (var dialog = new FolderBrowserDialog()) {

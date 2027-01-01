@@ -24,6 +24,7 @@ def party(reg,fail='finish'):
  add rdi,[rcx+rdx*8]
  """
 def source(entry):
+ # Mode 6..9 is exchange: bit 1 selects source and bit 0 selects prisoners after subtracting 6.
  # Mode 5 is F7. It runs mode 4 (XP) once, then becomes mode 1
  # before re-entering the promotion loop so new tiers never get fresh XP.
  # Keys use rglInputManager::keyClicked; avoid native Ctrl/Shift batch overrides.
@@ -48,6 +49,28 @@ def source(entry):
  mov r15d,4
  jmp input
  check_battle:
+ cmp dword ptr [rsi+8],1
+ jne battle_results
+ cmp dword ptr [rsi+0x61c8],2
+ jne normal
+ cmp dword ptr [rbx+0x6dca10+0x4f68],0
+ jne normal
+ cmp byte ptr [rbx+0x76c219],0
+ jne normal
+ test byte ptr [rbx+0x859f05],1
+ jz normal
+ mov r13d,6
+ exchange_buttons:
+ mov rcx,[rsi+0x68]
+ mov edx,r13d
+ call 0x859c00
+ test al,al
+ cmovnz r15d,r13d
+ inc r13d
+ cmp r13d,10
+ jb exchange_buttons
+ jmp input
+ battle_results:
  cmp dword ptr [rsi+8],4
  jne normal
  cmp dword ptr [rsi+0x61c8],2
@@ -128,6 +151,8 @@ def source(entry):
  jz finish
  {party('dword ptr [r12+0x418]')}
 
+ cmp byte ptr [rsp+0x48],6
+ jae exchange
  cmp byte ptr [rsp+0x48],4
  jb standard
  cmp dword ptr [rsi+8],0
@@ -189,14 +214,33 @@ def source(entry):
  jne finish
  xor r13d,r13d
  jmp scan
+ exchange:
+ cmp dword ptr [rsi+8],1
+ jne finish
+ cmp dword ptr [rsi+0x61c8],2
+ jne finish
+ movzx r13d,byte ptr [rsp+0x48]
+ sub r13d,6
+ cmp r13d,2
+ jae take
+ mov edx,[rsi+0x10]
+ cmp edx,[r12+0x418]
+ je finish
+ mov rcx,r12
+ call 0x10dcb0
+ test al,al
+ jz finish
+ jmp scan
  incoming:
+ movzx r13d,byte ptr [rsp+0x48]
  cmp dword ptr [rsi+8],4
  jne finish
+ take:
  mov eax,[rsi+0x10]
  cmp eax,[r12+0x418]
  je finish
  mov rcx,rdi
- cmp byte ptr [rsp+0x48],3
+ cmp r13d,3
  je prisoner_cap
  call 0x1f8d70
  mov r15d,eax
@@ -212,7 +256,6 @@ def source(entry):
  cmp eax,r15d
  jge finish
  {party('dword ptr [rsi+0x10]')}
- movzx r13d,byte ptr [rsp+0x48]
  scan:
  movzx r15d,word ptr [rsp+0x4a]
  cmp r15d,512
@@ -238,12 +281,19 @@ def source(entry):
  mov eax,[rdx+4]
  cmp eax,[r12+0x13e78]
  jae advance
+ cmp eax,[r12+0x42c]
+ je advance
  imul rax,rax,0xa28
  add rax,[r12+0x13e70]
  test byte ptr [rax+0x128],16
  jnz advance
- test r13d,r13d
- jnz select_row
+ cmp byte ptr [rsp+0x48],6
+ jb classify
+ test dword ptr [rax+0x128],0x10000000
+ jnz advance
+ classify:
+ cmp byte ptr [rsp+0x48],1
+ jne select_row
  cmp dword ptr [rdx+0x14],0
  jle advance
  cmp dword ptr [rax+0x138],0
@@ -260,8 +310,8 @@ def source(entry):
  call 0x1a9270
  cmp [rsi+0x61d8],r15d
  jne finish
- test r13d,r13d
- jz upgrade
+ cmp byte ptr [rsp+0x48],1
+ je upgrade
  mov rax,[rsi+0xd0]
  test byte ptr [rax+0x174],3
  jnz advance

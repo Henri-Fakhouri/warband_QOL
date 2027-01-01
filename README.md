@@ -13,11 +13,17 @@ Close Warband. Setup recognizes the previous Tracker, Multi Hit, Templar, Sparta
 3. Choose the game folder and launch module. Check the features you want and click **Install**.
 4. Choose **Play** to start the selected module and close setup. **Add shortcut** is optional. It creates a desktop shortcut for the selected module.
 
-**Defaults** enables all six convenience features, buttons and hotkeys. **Cheat XP** and **Max Stats** are off by default. Max Stats requires buttons. Cheat XP also works with buttons hidden when Upgrade All and hotkeys are enabled. Ctrl + drag works independently of both control options.
+Use **QoL** for everyday tools and **Cheats** for equipment, combat and campaign options. Hover over or click any **(?)** for details.
+
+**Defaults** enables seven convenience features, buttons and hotkeys. Garrison transfers require buttons. **Cheat XP** and **Max Stats** are off by default. Max Stats requires buttons. Cheat XP also works with buttons hidden when Upgrade All and hotkeys are enabled. Ctrl + drag works independently of both control options.
 
 Setup adds one executable to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
 To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. Setup leaves save data alone. Settings and one previous selection live inside the executable. The earlier Pendor construction, dialogue and relations edits are independent of Tracker presets and Previous settings. Knight Templar Equipment participates in both.
+
+### Garrison transfers
+
+Enable **QoL → Garrison transfers** and **Show in-game buttons**. Existing installations retain their earlier selections, so check the new option when upgrading. Each click moves the chosen group immediately, including wounded soldiers. Heroes, companions and troops locked against transfer stay put. Each click stops after at most 8,192 actions. Post-battle recruitment and capture still have their own buttons.
 
 ### Campaign options for Pendor Enhanced
 
@@ -154,6 +160,8 @@ Between frames the handler traces a straight line. At low frame rates a sharp tu
 | Party | Upgrade All | Click only | Spends available gold immediately. Randomly chooses between enabled promotion paths for each soldier. |
 | Loot | Loot All | F8 | Moves loot into free backpack slots, including off-screen items. |
 | Battle results | Recruit All | F9 | Recruits rescued regular soldiers up to party capacity. |
+| Two-way garrison exchange | Give Troops / Give Prisoners | Click only | Move all eligible regulars of the chosen type into the garrison. |
+| Two-way garrison exchange | Take Troops / Take Prisoners | Click only | Withdraw eligible regulars until the party or prisoner limit is reached. |
 | Battle results | Capture All | F10 | Takes regular prisoners up to prisoner capacity. |
 | Party | Cheat XP | Click only | Makes eligible regular soldiers ready for one promotion. Upgrading still costs gold. |
 
