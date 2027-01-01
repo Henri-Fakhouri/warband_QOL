@@ -17,12 +17,28 @@ static partial class Package {
         return Path.Combine(folder, "Modules", Enhanced, "presentations.txt");
     }
 
-    static void SetFiefManager(string folder, bool enabled) {
+    static void CheckFiefDependencies(string folder) {
+        string dir = PendorDir(folder);
+        string original;
+        bool repairable;
+        if (Hash(File.ReadAllBytes(Path.Combine(dir, "scripts.txt"))) !=
+            "c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca")
+            throw new IOException("Fief Manager requires compatible Pendor Enhanced scripts.txt.");
+        if (Hash(File.ReadAllBytes(Path.Combine(dir, "simple_triggers.txt"))) !=
+            "2d2b121d6a7124fee940293f60532566843ca7a8b52163f5b8cce69aedd540bb")
+            throw new IOException("Unsupported Fief Manager construction triggers in simple_triggers.txt.");
+        if (Construction(folder) < 0 ||
+            Dialogue(File.ReadAllBytes(DialogFile(folder)), out original, out repairable) < 0)
+            throw new IOException("Unsupported Pendor Enhanced construction menu or steward dialogue.");
+    }
+
+    static void SetFiefManager(string folder, bool enabled, bool validateOnly = false) {
         string file = PresentationsFile(folder);
         if (!File.Exists(file)) {
             if (!enabled) return;
             throw new IOException("Pendor Enhanced presentations.txt not found.");
         }
+        if (enabled && validateOnly) CheckFiefDependencies(folder);
         byte[] before = File.ReadAllBytes(file);
         string text = Bytes.GetString(before);
         const string head61 = "presentationsfile version 1\r\n 61\r\n";
@@ -33,6 +49,11 @@ static partial class Package {
         if (marker >= 0) {
             if (!text.StartsWith(head62, StringComparison.Ordinal))
                 throw new IOException("Unexpected presentations.txt header with Fief Manager entry.");
+            string suffix = text.Substring(marker);
+            // 8af682c used a different refresh trigger. Preserve any unknown edits.
+            if (suffix != LoadFiefPresentation() && Hash(Bytes.GetBytes(suffix)) !=
+                "419c2f189eae1b32fa4b20ffacc10d2b964370cd4ba7ce2e0f6165c2835ab3d6")
+                throw new IOException("Modified Fief Manager block in presentations.txt. Back up your edits and restore the original block first.");
             clean = head61 + text.Substring(head62.Length, marker - head62.Length);
         }
 
@@ -42,6 +63,7 @@ static partial class Package {
             throw new IOException("Unsupported Pendor Enhanced presentations.txt. Fief Manager cannot be applied safely.");
         }
 
+        if (validateOnly) return;
         byte[] after;
         if (enabled) {
             string block = LoadFiefPresentation();

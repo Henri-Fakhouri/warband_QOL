@@ -75,8 +75,12 @@ typedef struct {
     int32_t  btn_count;
     uint8_t  fief_ids[152];
     uint16_t row_imps[48];
-    BtnBind  btns[150];
+    /* Fief action index is implicit. Reserve separate space for all other
+       controls (5 header/filter, 3 global, 15 moves, 3 tabs, 40 builds). */
+    uint16_t fief_overlay[152];
+    BtnBind  btns[80];
 } FiefState;
+_Static_assert(sizeof(FiefState) <= 0x85ac00u - FIEF_STATE_RVA, "Overlaps Spartan Kick");
 
 typedef struct {
     uint16_t slot;
@@ -501,7 +505,7 @@ static NOINLINE void advance_queues_tick(uint8_t *base, const FiefState *st) {
 
 static NOINLINE void populate_lists(uint8_t *base, FiefState *st) {
     int32_t total_owned = 0, total_dmg = 0, fcnt = 0;
-    int32_t first_owned = 0, sel_valid = 0;
+    int32_t sel_valid = 0;
 
     /* Order: Towns (3), Castles (2), Villages (4) */
     const int64_t order[3] = {3, 2, 4};
@@ -511,7 +515,6 @@ static NOINLINE void populate_lists(uint8_t *base, FiefState *st) {
             if (!is_player_fief(base, party)) continue;
             if (party_get_slot(party, SLOT_PARTY_TYPE) != order[oi]) continue;
             total_owned++;
-            if (!first_owned) first_owned = pid;
             int dmg = count_damaged(base, party);
             total_dmg += dmg;
             int idle = (!is_village_looted(party) && party_get_slot(party, SLOT_CUR_IMP) <= 0);
@@ -525,7 +528,7 @@ static NOINLINE void populate_lists(uint8_t *base, FiefState *st) {
         }
     }
     if (!sel_valid) {
-        st->selected_fief = fcnt > 0 ? (int32_t)st->fief_ids[0] : first_owned;
+        st->selected_fief = fcnt > 0 ? (int32_t)st->fief_ids[0] : 0;
     }
     st->fief_count = fcnt;
 
@@ -595,7 +598,7 @@ static NOINLINE void populate_lists(uint8_t *base, FiefState *st) {
     set_str_reg(base, 3, buf);
 
     if (!sel) {
-        set_str_reg(base, 0, "No fiefs owned");
+        set_str_reg(base, 0, total_owned ? "No matching fiefs" : "No fiefs owned");
         set_str_reg(base, 1, "");
         set_str_reg(base, 2, "Build Queue (Empty)");
         return;
@@ -655,7 +658,10 @@ static NOINLINE void handle_bridge_cmd(uint8_t *base, FiefState *st, int32_t cmd
     char buf[160];
 
     if (cmd == 0) { /* INIT (a1==0 resets button table; a1==1 only refreshes header strings) */
-        if (a1 == 0) st->btn_count = 0;
+        if (a1 == 0) {
+            st->btn_count = 0;
+            for (int i = 0; i < 152; ++i) st->fief_overlay[i] = 0;
+        }
         populate_lists(base, st);
         set_str_reg(base, 20, "Fief & Build Queue Manager");
         set_str_reg(base, 21, "Next Idle");
@@ -830,9 +836,19 @@ static NOINLINE void handle_bridge_cmd(uint8_t *base, FiefState *st, int32_t cmd
                 if (passed && !next_idle) next_idle = pid;
             }
         }
-        if (next_idle) st->selected_fief = next_idle;
-        else if (first_idle) st->selected_fief = first_idle;
+        if (next_idle || first_idle) {
+            st->selected_fief = next_idle ? next_idle : first_idle;
+            if (st->filter_mode == 2) st->filter_mode = 1;
+        }
         return;
+    }
+    /* A click may arrive after ownership, construction or damage changed. */
+    if ((cmd >= 8 && cmd <= 10) || cmd == 12) {
+        if (st->selected_fief <= 0) return;
+        uint8_t *target = get_party(base, st->selected_fief);
+        if (!is_player_fief(base, target)) return;
+        if (st->filter_mode == 1 && (is_village_looted(target) || party_get_slot(target, SLOT_CUR_IMP) > 0)) return;
+        if (st->filter_mode == 2 && !count_damaged(base, target)) return;
     }
     if (cmd == 8) { /* BUILD_OR_QUEUE(ridx) */
         uint8_t *sel = get_party(base, st->selected_fief);
@@ -910,7 +926,11 @@ static NOINLINE void handle_bridge_cmd(uint8_t *base, FiefState *st, int32_t cmd
         return;
     }
     if (cmd == 13) { /* BIND_BTN(overlay_id, action_code) */
-        if (st->btn_count < 150) {
+        if (a1 < 0 || a1 >= 65535) return;
+        if ((a2 >> 8) == 8) {
+            int idx = a2 & 255;
+            if (idx < st->fief_count) st->fief_overlay[idx] = (uint16_t)(a1 + 1);
+        } else if (st->btn_count < 80) {
             st->btns[st->btn_count].ovl = (uint16_t)a1;
             st->btns[st->btn_count].act = (uint16_t)a2;
             st->btn_count++;
@@ -919,6 +939,14 @@ static NOINLINE void handle_bridge_cmd(uint8_t *base, FiefState *st, int32_t cmd
     }
     if (cmd == 14) { /* ON_CLICK(overlay_id) -> reg0: 0=none, 1=refresh, 2=close */
         regs[0] = 0;
+        if (a1 < 0 || a1 >= 65535) return;
+        for (int32_t i = 0; i < st->fief_count; i++) {
+            if (st->fief_overlay[i] == a1 + 1) {
+                st->selected_fief = st->fief_ids[i];
+                regs[0] = 1;
+                return;
+            }
+        }
         for (int32_t i = 0; i < st->btn_count; i++) {
             if (st->btns[i].ovl == (uint16_t)a1) {
                 uint16_t act = st->btns[i].act;
@@ -931,7 +959,6 @@ static NOINLINE void handle_bridge_cmd(uint8_t *base, FiefState *st, int32_t cmd
                 if (kind == 5) { handle_bridge_cmd(base, st, 9, 0, 0); regs[0] = 1; return; } /* CANCEL_QUEUE */
                 if (kind == 6) { handle_bridge_cmd(base, st, 10, 0, 0); regs[0] = 1; return; } /* QUEUE_ALL */
                 if (kind == 7) { handle_bridge_cmd(base, st, 11, 0, 0); regs[0] = 1; return; } /* REPAIR_ALL */
-                if (kind == 8) { handle_bridge_cmd(base, st, 4, idx, 0); regs[0] = 1; return; } /* SELECT_FIEF */
                 if (kind == 9) { handle_bridge_cmd(base, st, 12, idx, 0); regs[0] = 1; return; } /* MOVE_UP */
                 if (kind == 10) { handle_bridge_cmd(base, st, 8, idx, 0); regs[0] = 1; return; } /* BUILD_OR_QUEUE */
                 return;
@@ -1005,6 +1032,9 @@ uint64_t fief_manager(uint32_t mode, uint64_t a1, uint64_t a2, uint64_t a3, uint
     int active = ((*(uint8_t *)(base + MASK_EXT_RVA) & MASK_FIEF_MANAGER) != 0) &&
                  (*(uint32_t *)(base + NET_MODE_RVA) == 0);
 
+    /* CaptureState.cf_block is registered only after the script signature matches. */
+    int ready = active && st->prsnt_idx == 61 && st->build_trigger_block &&
+                st->improve_menu_block && *(void **)(base + 0x85a800u + 24);
     if (mode == 3) { /* Post simple_trigger[76] */
         if (active && (void *)a1 == st->build_trigger_block) {
             advance_queues_tick(base, st);
@@ -1014,7 +1044,8 @@ uint64_t fief_manager(uint32_t mode, uint64_t a1, uint64_t a2, uint64_t a3, uint
 
     if (mode == 4) { /* Steward "I want to build a fief improvement." clicked */
         if (!st->steward_sentence) return 0;
-        if (active && st->prsnt_idx > 0) {
+        st->pending_prsnt = 0;
+        if (ready && st->steward_orig_out == 1883 && *(void **)(base + G_GAME_RVA)) {
             *(int32_t *)(st->steward_sentence + 0x158) = 998; /* steward_menu2 */
             *(int32_t *)(base + G_CONV_STATE_RVA) = 998;      /* 0x85c1e already copied outputState before calling consequences */
             /* Default selection to current town (global 271) if player owns it */
@@ -1039,7 +1070,7 @@ uint64_t fief_manager(uint32_t mode, uint64_t a1, uint64_t a2, uint64_t a3, uint
     }
 
     if (mode == 5) { /* Bridge call from prsnt_qol_fief_manager */
-        if (active) {
+        if (ready) {
             handle_bridge_cmd(base, st, (int32_t)a1, (int32_t)a2, (int32_t)a3);
         }
         return 1;

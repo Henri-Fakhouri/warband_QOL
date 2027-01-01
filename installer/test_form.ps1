@@ -139,16 +139,42 @@ $prsntSrc=Join-Path $Game 'Modules\Pendor Enhanced\presentations.txt'
 $prsntDst=Join-Path $module 'presentations.txt'
 if(Test-Path -LiteralPath $prsntSrc){
     Copy-Item -LiteralPath $prsntSrc -Destination $prsntDst
+    $dependencies = 'menus.txt','scripts.txt','simple_triggers.txt','conversation.txt'
+    foreach($name in $dependencies){
+        Copy-Item -LiteralPath (Join-Path (Split-Path $prsntSrc) $name) -Destination $module
+    }
     $origPrsntHash=(Get-FileHash $prsntDst).Hash
+    $configure = $pack.GetMethod('ConfigureModule')
+    foreach($name in $dependencies){
+        $depPath = Join-Path $module $name
+        $data = [IO.File]::ReadAllBytes($depPath)
+        [IO.File]::WriteAllText($depPath,'unsupported')
+        $rejected = $false
+        try { $configure.Invoke($null,@([string]$dir,'Pendor Enhanced',262144,0,0)) }
+        catch { $rejected = $_.Exception.GetBaseException() -is [IO.IOException] }
+        [IO.File]::WriteAllBytes($depPath,$data)
+        if(!$rejected -or (Get-FileHash $prsntDst).Hash -ne $origPrsntHash){throw "Accepted incompatible $name"}
+    }
     foreach($choice in $choices){$choice.Checked=$false}
     $choices[18].Checked=$true
     $click.Invoke($apply,@([EventArgs]::Empty))
     if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 262144){throw 'Fief Manager alone failed'}
+    $managed = [IO.File]::ReadAllBytes($prsntDst)
+    [IO.File]::AppendAllText($prsntDst,'external edit')
+    $editedHash = (Get-FileHash $prsntDst).Hash
+    foreach($mask in 262144,66031){
+        $rejected = $false
+        try { $configure.Invoke($null,@([string]$dir,'Pendor Enhanced',$mask,0,0)) }
+        catch { $rejected = $_.Exception.GetBaseException() -is [IO.IOException] }
+        if(!$rejected -or (Get-FileHash $prsntDst).Hash -ne $editedHash){throw 'External presentation edit lost'}
+    }
+    [IO.File]::WriteAllBytes($prsntDst,$managed)
     if(!(Select-String -LiteralPath $prsntDst -SimpleMatch 'prsnt_qol_fief_manager')){throw 'Missing prsnt_qol_fief_manager in presentations.txt'}
     $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventArgs]::Empty))
     $click.Invoke($apply,@([EventArgs]::Empty))
     if((Get-FileHash $prsntDst).Hash -ne $origPrsntHash){throw 'Disabling Fief Manager failed to restore presentations.txt'}
     foreach($backup in Get-ChildItem -LiteralPath $module -Filter 'presentations.txt.qol-*.bak'){Remove-Item -LiteralPath $backup.FullName}
+    foreach($name in $dependencies){Remove-Item -LiteralPath (Join-Path $module $name)}
     Remove-Item -LiteralPath $prsntDst
     'PASS: Fief Manager standalone (Bit 18) and byte-identical presentations.txt round-trip'
 }

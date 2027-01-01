@@ -340,7 +340,8 @@ assert get(PRSNT_WIN + 8, 4) == 61
 assert get(PRSNT_WIN + 0x18, 4) == 0xc
 assert get(FIEF_STATE + 40, 4) == 0  # pending_prsnt consumed!
 
-# Case B (non-empty m_nextWindows): pops {15, 61} directly
+# Case B requires its own steward request.
+assert call_exec(sent_obj + 0xf8) == ("returned", 1)
 put(NEXTWIN_BUF + 0, 15, 4)
 put(NEXTWIN_BUF + 4, 61, 4)
 put(GAME_PTR + 0x4a8, NEXTWIN_BUF, 8)
@@ -463,6 +464,72 @@ bridge(13, 88, (3 << 8) | 1)  # FILTER=Idle
 bridge(14, 77, 0); assert get_i64(G_REGS + 0) == 2
 bridge(14, 88, 0); assert get_i64(G_REGS + 0) == 1 and get(FIEF_STATE + 48, 4) == 1
 bridge(14, 99, 0); assert get_i64(G_REGS + 0) == 0
+
+# Empty Repairs and stale clicks must never charge an invisible target.
+for pid in VALID_PIDS:
+    for slot in [124, 125, *range(400, 437)]:
+        put(slots_addr(pid) + slot*8, 0, 8)
+put(TROOPS_MEM + 0x4a0, 50000)
+bridge(6, 0)
+put(slots_addr(45) + 262*8, 1, 8)
+bridge(5, 2)
+bridge(0)
+assert [get_i64(G_REGS + i*8) for i in range(4)] == [0, 0, 0, 0]
+bridge(13, 777, 6 << 8)
+bridge(14, 777)
+assert get(TROOPS_MEM + 0x4a0) == 50000 and not get_i64(slots_addr(22) + 124*8)
+put(slots_addr(45) + 262*8, 4, 8)
+put(slots_addr(45) + 124*8, 273, 8)
+bridge(0)
+assert get_i64(G_REGS + 8) == 45
+put(slots_addr(45) + 262*8, 1, 8)
+bridge(10)
+assert get(TROOPS_MEM + 0x4a0) == 50000
+put(slots_addr(45) + 262*8, 4, 8)
+bridge(7)
+bridge(0)
+assert get_i64(G_REGS + 8) == 22 and get_i64(G_REGS + 40) == 1
+
+# Full presentation with all centers, queue actions and buildings.
+put(FIEF_STATE + 56, 148)
+put(FIEF_STATE + 68 + 147, 45, 1)
+for i in range(148):
+    bridge(13, 100+i, (8 << 8) | i)
+for i in range(65):
+    bridge(13, 300+i, (10 << 8) | i)
+bridge(13, 444, 5 << 8)
+bridge(14, 247)
+assert get(FIEF_STATE + 44) == 45
+bridge(14, 444)
+assert get_i64(G_REGS) == 1
+bridge(0)
+bridge(14, 100)
+assert get_i64(G_REGS) == 0
+
+# Partial registration must preserve the normal steward dialogue.
+for addr in (FIEF_STATE + 32, FIEF_STATE + 24, base + 0x85a800 + 24):
+    saved = get(addr, 8)
+    put(addr, 0, 8)
+    assert call_exec(sent_obj + 0xf8) == ('continue', None)
+    assert get(sent_obj + 0x158) == 1883 and not get(FIEF_STATE + 40)
+    put(addr, saved, 8)
+
+# An unrelated, disabled, or multiplayer presentation follows the original branch.
+for mask, net, pending, kind, pid in [(0,0,0,15,32), (0,0,61,15,61), (4,1,61,15,61),
+                                      (4,0,0,15,61), (4,0,61,14,61), (4,0,61,15,32)]:
+    put(MASK_EXT, mask, 1)
+    put(NET_MODE, net)
+    put(FIEF_STATE + 40, pending)
+    put(NEXTWIN_BUF, kind)
+    put(NEXTWIN_BUF + 4, pid)
+    put(GAME_PTR + 0x4b0, NEXTWIN_BUF + 8, 8)
+    put(PRSNT_WIN + 8, 0)
+    u.reg_write(UC_X86_REG_RDI, 15)
+    u.reg_write(UC_X86_REG_EFLAGS, 0)
+    u.emu_start(base + 0x88959, base + 0x887ca, count=1000)
+    assert u.reg_read(UC_X86_REG_RIP) == base + 0x887ca
+    assert get(GAME_PTR + 0x4b0, 8) == NEXTWIN_BUF + 8 and get(PRSNT_WIN + 8) == 0
+put(MASK_EXT, 7, 1)
 
 # 12. Validate generated presentations.txt bytecode structure (balanced try_begin/try_end & containers)
 from fief_presentation import render_presentation
