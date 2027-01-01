@@ -345,7 +345,8 @@ def build_click_trigger():
     b.op(OP_SET_DURATION, 0)
     b.op(OP_ELSE_TRY)
     b.op(OP_EQ, reg(0), 1)
-    b.op(OP_SET_DURATION, 0)
+    # Do NOT set duration=0 before start_presentation: mbPresentationWindow::frameMove
+    # checks elapsed > duration (0x1ac0ee) BEFORE checking m_nextWindows (0x1ac0f4)!
     b.op(OP_START_PRSNT, PRSNT_ID)
     b.op(OP_TRY_END)
     return b.encode()

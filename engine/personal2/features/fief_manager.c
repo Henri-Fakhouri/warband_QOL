@@ -15,6 +15,7 @@
 #define G_STREGS_RVA         0x6df080u
 #define G_GLOBALS_RVA        0x6dcc68u
 #define G_WINMGR_RVA         0x6c1aa0u
+#define G_CONV_STATE_RVA     0x73eb30u
 
 #define FN_PUSH_WINDOW       0x10d340u
 #define FN_IS_VALID_PARTY    0x10dcb0u
@@ -1014,6 +1015,7 @@ uint64_t fief_manager(uint32_t mode, uint64_t a1, uint64_t a2, uint64_t a3, uint
         if (!st->steward_sentence) return 0;
         if (active && st->prsnt_idx > 0) {
             *(int32_t *)(st->steward_sentence + 0x158) = 998; /* steward_menu2 */
+            *(int32_t *)(base + G_CONV_STATE_RVA) = 998;      /* 0x85c1e already copied outputState before calling consequences */
             /* Default selection to current town (global 271) if player owns it */
             int64_t *gbeg = *(int64_t **)(base + G_GLOBALS_RVA);
             int64_t *gend = *(int64_t **)(base + G_GLOBALS_RVA + 8);

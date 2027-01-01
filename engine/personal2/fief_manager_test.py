@@ -316,8 +316,27 @@ assert get(sent_obj + 0x158, 4) == 1883 and get(PUSH_LOG + 8, 4) == 0
 put(MASK_EXT, 0x07, 1)  # Bit 18 ON
 assert call_exec(sent_obj + 0xf8) == ('returned', 1)
 assert get(sent_obj + 0x158, 4) == 998
+assert get(base + 0x73eb30, 4) == 998  # g_conversationManager.m_curState updated immediately!
 assert get(PUSH_LOG + 0, 4) == 15 and get(PUSH_LOG + 4, 4) == 61 and get(PUSH_LOG + 8, 4) == 1
 assert get(FIEF_STATE + 40, 4) == 22  # pre-selected current town Ravenstern!
+
+# 6b. Test mbConversationWindow::frameMove hook at 0x88959 (edi == 15 opens mbPresentationWindow 0x16 -> return 0xc)
+NEXTWIN_BUF = 0x100400
+PRSNT_WIN   = 0x100500
+put(NEXTWIN_BUF + 0, 15, 4)
+put(NEXTWIN_BUF + 4, 61, 4)
+put(GAME_PTR + 0x4a8, NEXTWIN_BUF, 8)
+put(GAME_PTR + 0x4b0, NEXTWIN_BUF + 8, 8)
+put(base + 0x714680, PRSNT_WIN, 8)
+u.reg_write(UC_X86_REG_RDI, 15)
+u.reg_write(UC_X86_REG_RAX, 4)  # 15 - 0xb = 4 > 1
+u.reg_write(UC_X86_REG_EFLAGS, 0)  # CF=0, ZF=0 -> ja taken
+u.emu_start(base + 0x88959, base + 0x887be, count=1000)
+assert u.reg_read(UC_X86_REG_RIP) == base + 0x887be
+assert u.reg_read(UC_X86_REG_RDX) == 0x16
+assert get(PRSNT_WIN + 8, 4) == 61
+assert get(PRSNT_WIN + 0x18, 4) == 0xc
+assert get(GAME_PTR + 0x4b0, 8) == NEXTWIN_BUF  # popped!
 
 # 7. Test CMD_INIT, upfront build + queue, escrow, Move Up, and 100% Cancel Queue refund!
 bridge(0, 0, 0)
