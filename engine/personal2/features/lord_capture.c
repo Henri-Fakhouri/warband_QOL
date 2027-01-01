@@ -4,6 +4,8 @@
 #define STATE_RVA         0x85a800u
 #define FIEF_STATE_RVA    0x85a840u
 #define FIEF_DISPATCH_RVA 0x862400u
+#define AUTO_STATE_RVA    0x85a6a0u
+#define AUTO_DISPATCH_RVA 0x867000u
 #define QOLF_MAGIC        0x514f4c46LL
 #define MASK_EXT_RVA      0x859f05u
 #define MASK_LORD_CAPTURE 0x02u /* Bit 17 */
@@ -160,6 +162,8 @@ uint64_t lord_capture(uint32_t mode, void *block, void *arg3, uint32_t arg4, uin
             }
         } else if (str_eq(name, "randomly_make_prisoner_heroes_escape_from_party")) {
             st->party_block = block;
+        } else if (str_eq(name, "kt_party_calculate_strength")) {
+            *(void **)(base + AUTO_STATE_RVA) = block;
         }
         return 0;
     }
@@ -169,6 +173,10 @@ uint64_t lord_capture(uint32_t mode, void *block, void *arg3, uint32_t arg4, uin
         void *steward_blk = *(void **)(base + FIEF_STATE_RVA);
         if (block == steward_blk) {
             return ((fief_fn)(base + FIEF_DISPATCH_RVA))(4, (uint64_t)(uintptr_t)block, 0, 0, base);
+        }
+        void *kt_blk = *(void **)(base + AUTO_STATE_RVA);
+        if (block == kt_blk) {
+            return ((fief_fn)(base + AUTO_DISPATCH_RVA))(0, (uint64_t)(uintptr_t)arg3, (uint64_t)arg4, 0, base);
         }
         if (block == st->cf_block && arg4 >= 2 && arg3) {
             int64_t *params = (int64_t *)arg3;

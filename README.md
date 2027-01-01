@@ -22,7 +22,7 @@ Screenshots show a configured Pendor Enhanced installation. Fresh installations 
 | --- | --- |
 | General single-player tools | Loot All, Ctrl + drag, Upgrade All, Recruit All, Capture All, garrison transfers, Cheat XP, Max Stats, Multi Hit, No horse knockdowns and Always capture lords |
 | Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
-| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, lightsaber, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
+| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, lightsaber, favored auto-battle, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
 
 Choose **Game module** first. Greyed-out options are unavailable for that module. Hover over **(?)** for the reason. Switching modules reloads the saved selection, so apply any changes before switching.
 
@@ -96,6 +96,10 @@ Use the **Templar Banner** with both hands for sweeping attacks. It uses Pendor�
 The installer generates four DDS textures and a BRF from verified local Pendor resources. The Camp entry affects all launchers of that module. Use **Tracker** for the shield's Strength check. Other executables can interpret the shield as requiring Shield 30. The items stay outside the original item pools.
 
 **Save compatibility matters even if you never claim the set.** Keep a copy of your campaign and supported module before enabling. Once enabled, clearing the checkbox or uninstalling hides the claim and **retains the ten item definitions, module load line and assets**. Existing gear stays in saves. Do not remove those files or switch a newer save back to an unextended module. For a full rollback, use a separate pre-install campaign and matching pre-install module backup. Keep later campaigns paired with the extended module. See [asset provenance](ASSETS.md) and [technical recovery notes](BUILD.md).
+
+### Favored auto-battle (Pendor Enhanced)
+
+Select **Cheats → Campaign cheats → Favored auto-battle** to include your fit commander and live companion stats when sending troops into combat. Tactics increases party attack, Surgery reduces deaths, and Ironflesh helps companions withstand multiple hits. Custom Knighthood Order knights and sergeants gain stronger ratings and a 50% chance to dodge a hit. Losses are still possible. Off by default.
 
 ### Lightsaber (Pendor Enhanced)
 

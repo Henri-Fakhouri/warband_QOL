@@ -154,12 +154,13 @@ partial class Setup {
         Choice(i,title,x,y);
         var c=(Setting)options[i]; c.Key=key;
         pages[sheet].Add(c); Help(c,hint,x+340,y,sheet);
-        if (sheet==1 && x==51) c.Height=pages[sheet][pages[sheet].Count-1].Height=31;
+        if (sheet==1) c.Height=pages[sheet][pages[sheet].Count-1].Height=31;
     }
     void ModuleRow(int sheet,int x,int y,CheckBox c,string id,string title,string hint) {
-        Place(c,title,x,y,337,34); c.Name=id;
+        Place(c,title,x,y,337,sheet==1?31:34); c.Name=id;
         c.CheckedChanged+=delegate{if(!loading)UpdateChoices();};
         pages[sheet].Add(c);Help(c,hint,x+340,y,sheet);
+        if (sheet==1) pages[sheet][pages[sheet].Count-1].Height=31;
     }
     Button ActionButton(Button button,string title,int x,int y,int w,int h,Color fill) {
         Place(button,title,x,y,w,h);
@@ -276,13 +277,14 @@ partial class Setup {
         Row(1,L,483,9,"Max Stats","Raise the viewed NPC hero to 63 attributes, capped skills and 699 proficiencies. Changes persist when saved.");
         Row(1,L,514,19,"No horse knockdowns","Stay on your feet when horses charge into you. You still take damage and can be knocked unconscious. Other troops and weapon hits are unaffected.");
         Group(1,"Campaign cheats",R,231);
-        Row(1,R,266,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
-        Row(1,R,300,15,"Double village recruits","Pendor Enhanced. Double the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
-        ModuleRow(1,R,334,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
-        ModuleRow(1,R,368,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99. Saved relations persist.");
-        ModuleRow(1,R,402,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
-        Row(1,R,436,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
-        Place(warning,"",R+2,478,363,56);
+        Row(1,R,264,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
+        Row(1,R,295,15,"Double village recruits","Pendor Enhanced. Double the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
+        ModuleRow(1,R,326,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
+        ModuleRow(1,R,357,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99. Saved relations persist.");
+        ModuleRow(1,R,388,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
+        Row(1,R,419,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
+        Row(1,R,450,21,"Favored auto-battle","Improves your auto-battle odds without removing risk: counts your commander (soft-capped) and companion live skills/stats, gives Custom Knighthood Order troops a secret boost and 2x dodge, applies real party Surgery and Tactics, and stops companion 1-hit KOs. Noldor multipliers and AI battles stay unchanged.");
+        Place(warning,"",R+2,488,363,52);
         warning.BackColor=Color.Transparent;warning.ForeColor=Russet;warning.Font=new Font("Georgia",10,FontStyle.Italic);
         pages[1].Add(warning);
         ActionButton(undo,"Previous settings",30,555,179,32,Cream);
