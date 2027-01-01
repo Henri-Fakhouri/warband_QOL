@@ -53,7 +53,7 @@ try {
 
 The build produces a local, ignored game executable under engine/personal2. The package step embeds changed runs, extension sections and a Templar import recipe into the installer. Installer builds can differ in compiler metadata. Check the game output against the hash above. Use the original release checksum when verifying the downloaded installer.
 
-For unattended use, pass `--verify`, `--install` or `--uninstall` followed by the quoted game folder. CLI operations do not create shortcuts. Install uses the defaults on a fresh copy and preserves existing choices. Use the graphical installer to change selections. Exit codes are 0 for success, 1 for failure and 2 for invalid usage.
+For unattended use, pass `--verify`, `--install` or `--uninstall` followed by the quoted game folder. For a specific module, append its exact folder name as a third argument to `--install` or `--uninstall`. Omitting the module retains the legacy Tracker target. CLI operations do not create shortcuts. Install uses the defaults on a fresh copy and preserves existing choices. Use the graphical installer to change selections. Exit codes are 0 for success, 1 for failure and 2 for invalid usage.
 
 ## Party F7
 

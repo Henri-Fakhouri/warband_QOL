@@ -9,6 +9,10 @@ New-Item -ItemType Directory -Path $module | Out-Null
 $stock=Join-Path $dir 'mb_warband_wse2_x64.exe'
 Copy-Item -LiteralPath (Join-Path $Game 'mb_warband_wse2_x64.exe') -Destination $stock
 New-Item -ItemType File -Path (Join-Path $module 'module.ini') | Out-Null
+# Model the action table used by the kick handler.
+$anim=@{20='prepare_kick_0';21='prepare_kick_1';22='prepare_kick_2';23='prepare_kick_3';24='kick_right_leg';25='kick_left_leg';394='strike_abdomen_front';425='strike3_abdomen_front';440='strike_fall_back_rise';441='strike_fall_back_rise_upper'}
+$actionFile=Join-Path $module 'actions.txt'
+@('442'; foreach($i in 0..441){if($anim.ContainsKey($i)){" $($anim[$i]) 0 0 1";' 0.1 test 0 1'}else{' unused 0 0 0'}}) | Set-Content -Encoding ASCII $actionFile
 $form=[Activator]::CreateInstance($asm.GetType('Setup'))
 $box=$form.Controls | Where-Object {$_ -is [Windows.Forms.TextBox]}
 $box.Text=$dir
@@ -50,7 +54,7 @@ if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 2){throw 'Unexpecte
 $linkName=$pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir))
 $path=Join-Path $dir $linkName
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut($path)
-if($link.Arguments -ne '--module "Pendor Enhanced" --no-intro' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Tracker.exe')){throw 'Wrong shortcut'}
+if($link.Arguments -ne '--no-intro --module Pendor Enhanced' -or $link.WorkingDirectory -ne $dir -or $link.TargetPath -ne (Join-Path $dir 'mb_warband_wse2_x64_QoL_Tracker.exe')){throw 'Wrong shortcut'}
 $output=$link.TargetPath
 if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 66031){throw 'Wrong installed defaults'}
 $pack.GetMethod('Apply').Invoke($null,@([string]$dir,[int]32))
@@ -58,7 +62,11 @@ $box.Text=''
 $box.Text=$dir
 if(!$choices[5].Checked -or @($choices | Where-Object {$_.Checked}).Count -ne 1){throw 'Did not remember sweep only'}
 if(!$form.Controls['option5'].Enabled){throw 'Sweep should be selectable'}
+$link.Arguments='--module "Pendor Enhanced" --no-intro'
+$link.Save()
 if($pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Pendor Enhanced',$dir)) -ne $linkName){throw 'Shortcut reuse failed'}
+$link=(New-Object -ComObject WScript.Shell).CreateShortcut($path)
+if($link.Arguments -ne '--no-intro --module Pendor Enhanced'){throw 'Legacy shortcut not updated'}
 $info=$pack.GetMethod('LaunchInfo').Invoke($null,[string[]]@($dir,'Pendor Enhanced'))
 if($info.UseShellExecute -or $info.FileName -ne $output -or $info.WorkingDirectory -ne $dir -or $info.Arguments -ne $link.Arguments){throw 'Wrong Play command'}
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 66031){throw 'Lost previous settings'}
@@ -251,6 +259,40 @@ if(Test-Path -LiteralPath (Join-Path $inputFolder 'conversation.txt')){
     Remove-Item -LiteralPath $scripts,$conversation
     "PASS: $($actions.Count) character choices, hero guard, return states, uninstall and compatibility check"
 }
+$before=(Get-FileHash $output).Hash
+$native=Join-Path $dir 'Modules\Native'
+New-Item -ItemType Directory -Path $native | Out-Null
+Copy-Item $actionFile $native
+Copy-Item (Join-Path $module 'module.ini') $native
+$box.Text=''
+$box.Text=$dir
+$picker.SelectedItem='Native'
+$click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Select all'}),@([EventArgs]::Empty))
+foreach($i in 8,11,13,14,15){
+    if($choices[$i].Enabled -or $choices[$i].Checked -or $form.Controls["option$($i)Help"].AccessibleDescription -notlike 'Requires Pendor Enhanced*'){throw "Leaked option $i"}
+}
+if(!$choices[12].Enabled -or !$choices[16].Checked){throw 'Missing supported actions'}
+$click.Invoke($apply,@([EventArgs]::Empty))
+$nativeInfo=$pack.GetMethod('LaunchInfo').Invoke($null,[string[]]@($dir,'Native'))
+$nativeExe=$nativeInfo.FileName
+if($nativeExe -eq $output -or $nativeInfo.Arguments -ne '--no-intro --module Native' -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($nativeExe)) -ne 71423){throw 'Wrong Native launch'}
+$nativeLink=Join-Path $dir ($pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Native',$dir)))
+if((New-Object -ComObject WScript.Shell).CreateShortcut($nativeLink).TargetPath -ne $nativeExe){throw 'Wrong Native shortcut'}
+Remove-Item -LiteralPath $nativeLink
+$click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventArgs]::Empty))
+$click.Invoke($apply,@([EventArgs]::Empty))
+$click.Invoke($undo,@([EventArgs]::Empty))
+if(!$choices[12].Checked -or $choices[11].Checked){throw 'Wrong Native history'}
+$picker.SelectedItem='Pendor Enhanced'
+if(!$choices[11].Enabled -or !$play.Enabled){throw 'Pendor selection lost'}
+Remove-Item -LiteralPath (Join-Path $native 'actions.txt')
+$picker.SelectedItem='Native'
+if($choices[12].Enabled -or !$play.Enabled){throw 'Incompatible actions accepted'}
+$pack.GetMethod('RemoveModule').Invoke($null,[string[]]@($dir,'Native'))
+if((Test-Path $nativeExe) -or (Get-FileHash $output).Hash -ne $before){throw 'Unsafe Native removal'}
+Remove-Item -LiteralPath (Join-Path $native 'module.ini')
+Remove-Item -LiteralPath $native,$actionFile
+'PASS: module isolation, presets, history, help, kick checks, shortcuts, launch and removal'
 $form.Dispose()
 $pack.GetMethod('Remove').Invoke($null,[string[]]@($dir))
 Remove-Item -LiteralPath $path,$stock,(Join-Path $module 'module.ini')

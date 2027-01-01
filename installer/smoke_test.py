@@ -7,8 +7,8 @@ stock = 'mb_warband_wse2_x64.exe'
 output = 'mb_warband_wse2_x64_QoL_Tracker.exe'
 
 
-def check(cmd, ok=True):
-    r = subprocess.run([str(DIST / 'WarbandQoL-Setup.exe'), cmd, str(game)], timeout=30)
+def check(cmd, ok=True, module=None):
+    r = subprocess.run([str(DIST / 'WarbandQoL-Setup.exe'), cmd, str(game)] + ([module] if module else []), timeout=30)
     assert r.returncode == (0 if ok else 1), (cmd, r.returncode)
 
 
@@ -38,6 +38,21 @@ with tempfile.TemporaryDirectory(prefix='Warband QoL ') as tmp:
     dst.write_bytes(good)
     check('--uninstall')
     assert set(game.iterdir()) == {src} and sha(src) == initial
+    native = game / "Modules" / "Native"
+    native.mkdir(parents=True)
+    (native / "module.ini").write_bytes(b"")
+    check("--install", module="Native")
+    profile = game / "mb_warband_wse2_x64_QoL_Native_SP.exe"
+    assert profile.exists() and not dst.exists()
+    image = profile.read_bytes()
+    assert image[7571968 + 0xf02] == 0  # No quest, equipment, campaign or combat bits.
+    check("--install", module="Native")
+    assert profile.read_bytes() == image
+    check("--install", False, module="Pendor Enhanced")
+    check("--uninstall", module="Native")
+    assert not profile.exists() and list(native.iterdir()) == [native / "module.ini"]
+    assert not (game / "Modules" / "Pendor Enhanced").exists()
+    print("PASS: Native-only install, reinstall, unsupported module and removal")
     dst.write_bytes(b'unrelated file')
     check('--install', False)
     check('--uninstall', False)

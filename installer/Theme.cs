@@ -141,7 +141,7 @@ partial class Setup {
                     TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
         };
         hints.SetToolTip(h,message); hints.SetToolTip(target,message);
-        h.Click+=delegate{hints.Show(message,h,0,h.Height,12000);};
+        h.Click+=delegate{hints.Show(h.AccessibleDescription,h,0,h.Height,12000);};
         if(sheet>=0)pages[sheet].Add(h);
     }
     void Row(int sheet,int x,int y,int i,string title,string hint,string key="") {
@@ -220,7 +220,7 @@ partial class Setup {
         Caption("MOUNT && BLADE   /   WARBAND 1.174    •    WSE2 x64 1.1.5.9",124,71,455);
         Place(count,"",569,35,277,36).TextAlign=ContentAlignment.MiddleRight;
         count.BackColor=Color.Transparent;count.Font=new Font("Georgia",13,FontStyle.Bold);count.ForeColor=Russet;
-        Caption("GAME FOLDER",31,108,210);Caption("LAUNCH MODULE",569,108,240);
+        Caption("GAME FOLDER",31,108,210);Caption("GAME MODULE",569,108,240);
         Place(folder,"",31,131,422,30);folder.BackColor=Cream;folder.ForeColor=Ink;
         folder.Font=new Font("Segoe UI",10);
         var browse=ActionButton(new Button(),"Browse...",462,129,91,30,Cream);
@@ -228,13 +228,13 @@ partial class Setup {
         Place(modules,"",569,131,280,30).DropDownStyle=ComboBoxStyle.DropDownList;
         modules.Font=new Font("Segoe UI",10);modules.BackColor=Cream;modules.ForeColor=Ink;
         hints.SetToolTip(folder,"Choose the Warband folder containing the original WSE2 x64 executable.");
-        hints.SetToolTip(modules,"Select the module for Play and Add shortcut. Pendor edits always affect Pendor Enhanced.");
+        hints.SetToolTip(modules,"Select the module to configure, launch or uninstall. Switching reloads its saved settings.");
         MakeTab(0,"QoL",30);MakeTab(1,"Cheats",440);
         const int L=51,R=462;
         Group(0,"Inventory & map",L,231);
         Row(0,L,266,0,"Loot all","Take battlefield loot until your backpack fills. Includes items below the visible rows.","F8");
         Row(0,L,300,5,"Quick item transfer","Hold Ctrl and drag with the left mouse button to transfer items. In inventory, items left on the discard side are lost when you leave.","Ctrl + drag");
-        Row(0,L,334,8,"Quest markers","Toggle quest givers with F5 and destinations with F6 on the world map.","F5 / F6");
+        Row(0,L,334,8,"Quest markers","Toggle quest givers with F5 and destinations with F6 on the world map. Uses Pendor Enhanced quest IDs.","F5 / F6");
         Group(0,"Controls",L,399);
         Row(0,L,435,6,"Show in-game buttons","Show clickable buttons. Garrison transfers and Max Stats need this setting.");
         Row(0,L,469,7,"Enable hotkeys","Enable F5 to F10 for selected tools. F7 runs Cheat XP followed by Upgrade All when both are enabled.");
@@ -259,7 +259,7 @@ partial class Setup {
         ModuleRow(1,R,334,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
         ModuleRow(1,R,368,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99. Saved relations persist.");
         ModuleRow(1,R,402,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
-        var warning=Place(new Label(),"Pendor edits apply across launchers. Back up your campaign before enabling equipment.",R+2,462,363,62);
+        Place(warning,"",R+2,462,363,62);
         warning.BackColor=Color.Transparent;warning.ForeColor=Russet;warning.Font=new Font("Georgia",10,FontStyle.Italic);
         pages[1].Add(warning);
         ActionButton(undo,"Previous settings",30,555,179,32,Cream);
@@ -272,9 +272,9 @@ partial class Setup {
         ActionButton(shortcut,"Add shortcut",183,652,159,41,Cream);
         ActionButton(install,"Install",491,652,179,41,Russet);
         ActionButton(play,"Play",680,652,170,41,Green);
-        hints.SetToolTip(undo,"Restore the previous Tracker selection. The four independent Pendor file edits keep their current settings.");
+        hints.SetToolTip(undo,"Restore this module's previous Tracker selection. Independent Pendor file edits keep their settings.");
         hints.SetToolTip(install,"Close Warband before applying changes. Your original WSE2 executable is preserved.");
-        hints.SetToolTip(remove,"Remove the Tracker and restore recognized edits. Saved relations and registered item IDs remain.");
+        hints.SetToolTip(remove,"Remove the selected module's Tracker and restore recognized edits. Saved relations and registered item IDs remain.");
         PickPage(0);
         Disposed+=delegate{script.Dispose();hints.Dispose();BackgroundImage.Dispose();};
         ResumeLayout();

@@ -147,16 +147,73 @@ static partial class Package {
         Apply(folder, prior < 0 ? Defaults : prior);
     }
 
+    public const string Enhanced = "Pendor Enhanced";
+    public const int EnhancedOnly = 256 | Templar | Rifle | Sell | Volunteers;
+
+    public static string Tracker(string folder, string module) {
+        if (!Modules(folder).Contains(module)) throw new IOException("Choose an installed module.");
+        return Path.Combine(folder, module == Enhanced ? Output : "mb_warband_wse2_x64_QoL_" + module + "_SP.exe");
+    }
+
+    // The native kick handler refers to animation indices, which some mods reorder.
+    static bool KickActions(string file) {
+        try {
+            using (var r = File.OpenText(file)) {
+                int count;
+                if (!int.TryParse(r.ReadLine(), out count) || count < 442) return false;
+                string[] kicks = {"prepare_kick_0","prepare_kick_1","prepare_kick_2","prepare_kick_3","kick_right_leg","kick_left_leg"};
+                for (int i = 0; i <= 441; i++) {
+                    string line = r.ReadLine();
+                    if (line == null) return false;
+                    string[] parts = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                    int n;
+                    if (parts.Length < 4 || !int.TryParse(parts[parts.Length-1], out n) || n < 0 || n > 10000) return false;
+                    string expected = i >= 20 && i <= 25 ? kicks[i-20] :
+                        i == 394 ? "strike_abdomen_front" : i == 425 ? "strike3_abdomen_front" :
+                        i == 440 ? "strike_fall_back_rise" : i == 441 ? "strike_fall_back_rise_upper" : null;
+                    if (expected != null && (parts[0] != expected || n == 0)) return false;
+                    for (int j = 0; j < n; j++) if (r.ReadLine() == null) return false;
+                }
+                return true;
+            }
+        } catch (IOException) { return false; }
+          catch (UnauthorizedAccessException) { return false; }
+    }
+
+    public static int Allowed(string folder, string module) {
+        int mask = module == Enhanced ? All : All & ~EnhancedOnly;
+        return KickActions(Path.Combine(folder,"Modules",module,"actions.txt")) ? mask : mask & ~Spartan;
+    }
+
     public static void Apply(string folder, int mask) {
+        WriteTracker(folder, mask, Path.Combine(folder, Output), true);
+    }
+
+    public static void ConfigureModule(string folder, string module, int mask, int from, int to) {
+        string dest = Tracker(folder, module);
+        if ((mask & ~Allowed(folder,module)) != 0) throw new IOException("Settings incompatible with this module. Reselect it.");
+        if (module == Enhanced) Change(folder, mask, from, to);
+        else WriteTracker(folder, mask, dest, false);
+    }
+
+    static void CommitTracker(string tmp, string dest, int prior) {
+        if (prior < 0) File.Move(tmp, dest);
+        else {
+            if (Installed(dest) != prior) throw new IOException("Installation changed. Reopen setup.");
+            File.Replace(tmp, dest, null);
+        }
+    }
+
+    static void WriteTracker(string folder, int mask, string dest, bool enhanced) {
         if (!Valid(mask)) throw new IOException("Choose at least one feature and an available control.");
         byte[] image = Verify(folder);
-        string dest = Path.Combine(folder, Output);
         int prior = Installed(dest);
         bool templarWasOn = prior >= 0 && (prior & Templar) != 0, templarOn = (mask & Templar) != 0;
         bool spartanWasOn = prior >= 0 && (prior & Spartan) != 0, spartanOn = (mask & Spartan) != 0;
         bool rifleWasOn = prior >= 0 && (prior & Rifle) != 0, rifleOn = (mask & Rifle) != 0;
 
         if (prior == mask && !NeedsUpgrade(dest)) {
+            if (!enhanced) return;
             if (templarOn) SetOrder(folder, true);
             if (rifleOn) SetRifle(folder, true, true);
             if (spartanOn) SetSpartanSound(folder, true);
@@ -176,6 +233,12 @@ static partial class Package {
             if (Installed(tmp) != mask || Previous(tmp) != history)
                 throw new IOException("Written file verification failed.");
 
+            if (!enhanced) {
+                CommitTracker(tmp, dest, prior);
+                made = false;
+                return;
+            }
+
             // Apply module assets in canonical order: Templar (1651..1660) -> Rifle (1661..1662) -> Spartan sound -> QolMenu
             if (templarOn || templarWasOn) SetOrder(folder, templarOn);
             try {
@@ -185,11 +248,7 @@ static partial class Package {
                     try {
                         if (templarOn || templarWasOn || rifleOn || rifleWasOn || ((mask | Math.Max(prior,0)) & (Sell | Volunteers)) != 0)
                             SyncQolMenu(folder, templarOn, rifleOn, mask);
-                        if (prior < 0) File.Move(tmp, dest);
-                        else {
-                            if (Installed(dest) != prior) throw new IOException("Installation changed. Reopen setup.");
-                            File.Replace(tmp, dest, null);
-                        }
+                        CommitTracker(tmp, dest, prior);
                     } catch {
                         if (prior != mask) SyncQolMenu(folder, templarWasOn, rifleWasOn, Math.Max(0, prior));
                         if (spartanWasOn != spartanOn) SetSpartanSound(folder, spartanWasOn);
@@ -420,6 +479,13 @@ static partial class Package {
         catch { SetModule(folder, to, from); throw; }
     }
 
+    public static void RemoveModule(string folder, string module) {
+        string dest = Tracker(folder,module);
+        if (module == Enhanced) { Remove(folder); return; }
+        if (!Ours(dest)) throw new IOException("No matching installation for this module.");
+        File.Delete(dest);
+    }
+
     public static void Remove(string folder) {
         string dest = Path.Combine(folder, Output);
         if (!Ours(dest)) throw new IOException("No matching portable installation here. Nothing removed.");
@@ -438,10 +504,13 @@ static partial class Package {
     }
 
     public static System.Diagnostics.ProcessStartInfo LaunchInfo(string folder, string module) {
-        string game = Path.Combine(folder, Output);
-        if (!Ours(game)) throw new IOException("Install the tracker copy first.");
-        if (!Modules(folder).Contains(module)) throw new IOException("Choose an installed module.");
-        return new System.Diagnostics.ProcessStartInfo(game, "--module \"" + module + "\" --no-intro") {
+        string game = Tracker(folder,module);
+        int selected = Installed(game);
+        if (selected < 0) throw new IOException("Install the tracker copy first.");
+        if ((selected & ~Allowed(folder,module)) != 0) throw new IOException("Module changed. Reapply compatible settings.");
+        // WSE2 reads the final module argument literally, including spaces.
+        // Quoting it causes fallback to the registry's last played module.
+        return new System.Diagnostics.ProcessStartInfo(game, "--no-intro --module " + module) {
             WorkingDirectory = folder, UseShellExecute = false
         };
     }
@@ -454,11 +523,13 @@ static partial class Package {
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic link = shell.CreateShortcut(path);
         if (File.Exists(path)) {
-            if (String.Equals((string)link.TargetPath, Path.Combine(folder, Output), StringComparison.OrdinalIgnoreCase)
-                && link.Arguments == launch.Arguments && link.WorkingDirectory == folder) return name;
-            throw new IOException("Installed. An unrelated shortcut has this name and was left untouched.");
+            bool sameTarget = String.Equals((string)link.TargetPath, launch.FileName, StringComparison.OrdinalIgnoreCase);
+            bool originalTarget = String.Equals((string)link.TargetPath, Path.Combine(folder, Output), StringComparison.OrdinalIgnoreCase);
+            if (sameTarget && link.Arguments == launch.Arguments && link.WorkingDirectory == folder) return name;
+            if (!originalTarget || link.WorkingDirectory != folder || link.Arguments != "--module \"" + module + "\" --no-intro")
+                throw new IOException("Installed. An unrelated shortcut has this name and was left untouched.");
         }
-        link.TargetPath = Path.Combine(folder, Output);
+        link.TargetPath = launch.FileName;
         link.WorkingDirectory = folder;
         link.Arguments = launch.Arguments;
         link.Description = "Warband QoL Tracker";
@@ -501,10 +572,15 @@ partial class Setup : Form {
     Button play = new Button(), undo = new Button();
     Label count = new Label();
 
+    int allowed;
+    string Module { get { return (string)modules.SelectedItem; } }
+    bool Enhanced { get { return Module == Package.Enhanced; } }
+    readonly Label warning = new Label();
+
     int Mask() {
         int mask = 0;
         for (int i = 0; i < options.Length; i++) if (options[i].Checked) mask |= 1 << i;
-        return mask;
+        return mask & allowed;
     }
 
     void UpdateChoices() {
@@ -512,22 +588,26 @@ partial class Setup : Form {
         bool changed = upgrade || SelectedMenus() != menuState;
         int n = options.Take(6).Count(c => c.Checked) + options.Skip(8).Count(c => c.Checked)
             + new[]{build, love, personal, steward}.Count(c=>c.Checked);
-        count.Text = n + " of 19 features selected";
+        int total = options.Where((c,i) => i != 6 && i != 7 && c.Enabled).Count()
+            + new[]{build, love, personal, steward}.Count(c=>c.Enabled);
+        count.Text = n + " of " + total + " features selected";
         install.Enabled = ready && Package.Valid(mask) && (mask != current || changed);
         play.Enabled = shortcut.Enabled = ready && mask == current && !changed;
-        undo.Enabled = ready && previous > 0;
+        undo.Enabled = ready && Package.Valid(previous & allowed);
         if (!ready) return;
         if ((mask & Package.Tools) == 0) Report("Select at least one feature to install.", false);
         else if (!Package.Valid(mask)) Report("Enable buttons or hotkeys for the selected actions.", false);
         else if (((mask ^ Math.Max(current, 0)) & (Package.Templar | Package.Rifle)) != 0)
             Report("Equipment cheats appear under Camp -> Warband QoL. Save-compatible item IDs stay registered on disable.", true);
-        else if (changed) Report("Setup will back up each affected Pendor file before applying changes.", true);
+        else if (SelectedMenus() != menuState) Report("Setup will back up each affected Pendor file before applying changes.", true);
         else if (current == mask) Report("Installed and verified. Choose Play to start Warband.", true);
+        else if (!Enhanced) Report("Separate settings for " + Module + ". Greyed-out options are unavailable here.", true);
         else Report("Close Warband before applying changes. Your original executable stays intact.", true);
     }
 
     void SelectMask(int mask) {
         loading = true;
+        mask &= allowed;
         for (int i = 0; i < options.Length; i++) options[i].Checked = (mask & (1 << i)) != 0;
         loading = false;
         UpdateChoices();
@@ -550,42 +630,61 @@ partial class Setup : Form {
     }
 
     void RefreshFolder() {
-        ready = play.Enabled = undo.Enabled = install.Enabled = shortcut.Enabled = remove.Enabled = false;
-        menuState = 0;
-        steward.Enabled = steward.Checked = false;
-        personal.Enabled = personal.Checked = false;
-        love.Enabled = love.Checked = false;
-        build.Enabled = build.Checked = false;
+        ready = false;
         modules.Items.Clear();
-        install.Text = "Install";
+        RefreshModule();
         try {
             path = Path.GetFullPath(folder.Text.Trim().Trim('"'));
             script.Load(path);
             Invalidate(true);
-            int prior = Package.Installed(Path.Combine(path, Package.Output));
-            current = prior;
-            upgrade = prior >= 0 && (Package.NeedsUpgrade(Path.Combine(path, Package.Output)) ||
-                ((prior & Package.Templar) != 0 && Package.NeedsBannerUpgrade(path)));
-            previous = prior >= 0 ? Package.Previous(Path.Combine(path, Package.Output)) : 0;
-            remove.Enabled = prior >= 0;
-            if (remove.Enabled) install.Text = "Apply changes";
-            modules.Items.AddRange(Package.Modules(path));
-            if (modules.Items.Count > 0) modules.SelectedIndex = Math.Max(0, modules.FindStringExact("Pendor Enhanced"));
             Package.Verify(path);
-            ready = modules.SelectedIndex >= 0;
-            shortcut.Enabled = ready && remove.Enabled;
-            int supported;
-            menuState = Package.ModuleState(path, out supported);
-            steward.Enabled = ready && (supported & 8) != 0;
-            steward.Checked = (menuState & 8) != 0;
-            personal.Enabled = ready && (supported & 4) != 0;
-            personal.Checked = (menuState & 4) != 0;
-            build.Enabled = ready && (supported & 1) != 0;
-            love.Enabled = ready && (supported & 2) != 0;
-            build.Checked = (menuState & 1) != 0;
-            love.Checked = (menuState & 2) != 0;
-            SelectMask(prior < 0 ? Package.Defaults : prior);
-            if (!ready) Report("No modules found. Check the Modules folder.", false);
+            modules.Items.AddRange(Package.Modules(path));
+            if (modules.Items.Count == 0) { Report("No modules found. Check the Modules folder.", false); return; }
+            int pick = modules.FindStringExact(Package.Enhanced);
+            if (pick < 0) pick = modules.FindStringExact("Native");
+            modules.SelectedIndex = Math.Max(0, pick);
+        } catch (Exception e) { Report(e.Message, false); }
+    }
+
+    void RefreshModule() {
+        ready = play.Enabled = undo.Enabled = install.Enabled = shortcut.Enabled = remove.Enabled = false;
+        menuState = allowed = previous = 0;
+        current = -1;
+        CheckBox[] edits = {build,love,personal,steward};
+        loading = true;
+        foreach (var c in options.Concat(edits)) c.Enabled = c.Checked = false;
+        loading = false;
+        install.Text = "Install";
+        if (Module == null) { UpdateChoices(); return; }
+        try {
+            string dest = Package.Tracker(path,Module);
+            current = Package.Installed(dest);
+            allowed = Package.Allowed(path,Module);
+            upgrade = current >= 0 && (Package.NeedsUpgrade(dest) ||
+                (Enhanced && (current & Package.Templar) != 0 && Package.NeedsBannerUpgrade(path)));
+            previous = current >= 0 ? Package.Previous(dest) : 0;
+            remove.Enabled = current >= 0;
+            if (remove.Enabled) install.Text = "Apply changes";
+            int supported = 0;
+            if (Enhanced) menuState = Package.ModuleState(path, out supported);
+            for (int i=0; i<options.Length; i++) options[i].Enabled = (allowed & (1<<i)) != 0;
+            for (int i=0; i<edits.Length; i++) {
+                edits[i].Enabled = (supported & (1<<i)) != 0;
+                edits[i].Checked = (menuState & (1<<i)) != 0;
+            }
+            foreach (var c in options.Concat(edits)) {
+                string reason = c.Enabled ? "" : c == options[12] ? "Requires compatible kick and knockdown animations. " :
+                    Enhanced ? "Unsupported by these Pendor files. " : "Requires Pendor Enhanced. ";
+                string tip = reason + c.AccessibleDescription;
+                var help = Controls[c.Name+"Help"];
+                help.AccessibleDescription = tip;
+                hints.SetToolTip(help,tip);
+                hints.SetToolTip(c,tip);
+            }
+            warning.Text = Enhanced ? "Pendor edits apply across launchers. Back up your campaign before enabling equipment." :
+                "Equipment and campaign cheats require Pendor Enhanced. Other modules use separate settings.";
+            ready = true;
+            SelectMask(current < 0 ? Package.Defaults : current);
         } catch (Exception e) { Report(e.Message, false); }
     }
 
@@ -604,15 +703,16 @@ partial class Setup : Form {
                 if (dialog.ShowDialog() == DialogResult.OK) folder.Text = dialog.SelectedPath;
             }
         };
+        modules.SelectedIndexChanged += delegate { RefreshModule(); };
         folder.TextChanged += delegate { RefreshFolder(); };
         undo.Click += delegate { SelectMask(previous); };
         install.Click += delegate {
             try {
                 int mask = Mask();
                 int next = SelectedMenus();
-                Package.Change(path, mask, menuState, next);
+                Package.ConfigureModule(path, Module, mask, menuState, next);
                 menuState = next;
-                previous = Package.Previous(Path.Combine(path, Package.Output));
+                previous = Package.Previous(Package.Tracker(path,Module));
                 current = mask;
                 upgrade = false;
                 remove.Enabled = true;
@@ -629,8 +729,8 @@ partial class Setup : Form {
         };
         shortcut.Click += delegate { try { AddLink(); } catch (Exception e) { Report(e.Message, false); } };
         remove.Click += delegate {
-            if (MessageBox.Show("Remove " + Package.Output + " and revert recognized Pendor edits?\nSave-compatible item definitions stay registered for existing saves.\nDelete its desktop shortcuts manually.", "Uninstall tracker copy", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-            try { Package.Remove(path); RefreshFolder(); Report("Tracker executable removed. You can delete its desktop shortcuts.", true); } catch (Exception e) { Report(e.Message, false); }
+            if (MessageBox.Show(!Enhanced ? "Remove the Tracker for " + Module + " only? Delete its shortcuts manually." : "Remove " + Package.Output + " and revert recognized Pendor edits?\nSave-compatible item definitions stay registered for existing saves.\nDelete its desktop shortcuts manually.", "Uninstall tracker copy", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            try { Package.RemoveModule(path,Module); RefreshModule(); Report("Tracker executable removed. You can delete its desktop shortcuts.", true); } catch (Exception e) { Report(e.Message, false); }
         };
         string[] candidates = { Application.StartupPath, Environment.CurrentDirectory, @"C:\Games\Mount and Blade - Warband",
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Steam\steamapps\common\MountBlade Warband") };
@@ -640,9 +740,20 @@ partial class Setup : Form {
     [STAThread]
     static int Main(string[] args) {
         if (args.Length == 0) { Application.EnableVisualStyles(); Application.Run(new Setup()); return 0; }
-        if (args.Length != 2) return 2;
+        if (args.Length != 2 && args.Length != 3) return 2;
         try {
             string folder = Path.GetFullPath(args[1]);
+            if (args.Length == 3) {
+                string module = args[2];
+                string file = Package.Tracker(folder,module);
+                if (args[0] == "--uninstall") Package.RemoveModule(folder,module);
+                else if (args[0] == "--install") {
+                    int prior = Package.Installed(file);
+                    int mask = (prior < 0 ? Package.Defaults : prior) & Package.Allowed(folder,module);
+                    Package.ConfigureModule(folder,module,mask,0,0);
+                } else return 2;
+                return 0;
+            }
             switch (args[0]) {
                 case "--verify": Package.Verify(folder); break;
                 case "--install": Package.Install(folder); break;

@@ -2,7 +2,15 @@
 
 [Download the Windows installer](dist/WarbandQoL-Setup.exe) | [SHA-256 checksum](dist/SHA256SUMS) | [Build and test](BUILD.md)
 
-Choose from fourteen tools, two control options, three additional Pendor Enhanced cheats and a steward dialogue fix for Mount & Blade: Warband 1.174 with WSE2 x64 1.1.5.9. Developed for Pendor Enhanced on Windows.
+For Mount & Blade: Warband 1.174 on Windows with **WSE2 x64 1.1.5.9**. Native and other single-player modules can use the engine tools without installing Pendor. Compatibility with every mod has not been tested.
+
+| Availability | Features |
+| --- | --- |
+| General single-player tools | Loot All, Ctrl + drag, Upgrade All, Recruit All, Capture All, garrison transfers, Cheat XP, Max Stats and Multi Hit |
+| Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
+| Pendor Enhanced only | Quest markers, Knight Templar equipment, rifle, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
+
+Choose **Game module** first. Greyed-out options are unavailable for that module. Hover over **(?)** for the reason. Switching modules reloads the saved selection, so apply any changes before switching.
 
 ## Install or change features
 
@@ -15,11 +23,11 @@ Close Warband. Setup recognizes the previous Tracker, Multi Hit, Templar, Sparta
 
 Use **QoL** for everyday tools and **Cheats** for equipment, combat and campaign options. Hover over or click any **(?)** for details.
 
-**Defaults** enables seven convenience features, buttons and hotkeys. Garrison transfers require buttons. **Cheat XP** and **Max Stats** are off by default. Max Stats requires buttons. Cheat XP also works with buttons hidden when Upgrade All and hotkeys are enabled. Ctrl + drag works independently of both control options.
+**Defaults** enables six general convenience features, buttons and hotkeys. It also enables quest markers in Pendor Enhanced. Garrison transfers require buttons. **Cheat XP** and **Max Stats** are off by default. Max Stats requires buttons. Cheat XP also works with buttons hidden when Upgrade All and hotkeys are enabled. Ctrl + drag works independently of both control options.
 
-Setup adds one executable to the game folder, `mb_warband_wse2_x64_QoL_Tracker.exe`. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
+Setup creates a separate executable per installed profile. Pendor Enhanced keeps its original Tracker filename. Other modules use `mb_warband_wse2_x64_QoL_<module>_SP.exe`. Use **Play** or **Add shortcut** to launch the correct module. Click **Add shortcut** again to update a shortcut from an older release. The original game and earlier QoL builds stay intact. Keep the installer anywhere you like. You can run the game through an optional shortcut without keeping setup open. Warband and its graphics backend may still produce their own logs.
 
-To change features, close the tracker game and reopen setup. **Apply changes** updates all modules using the tracker copy. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. Setup leaves save data alone. Settings and one previous selection live inside the executable. The earlier Pendor construction, dialogue and relations edits are independent of Tracker presets and Previous settings. Knight Templar Equipment participates in both.
+To change features, close the tracker game and reopen setup. **Apply changes** updates the selected profile. **Previous settings** previews the last saved selection. Click **Apply changes** to restore it. Setup leaves save data alone. Settings and one previous selection live inside the executable. The earlier Pendor construction, dialogue and relations edits are independent of Tracker presets and Previous settings. Knight Templar Equipment participates in both.
 
 ### Garrison transfers
 
@@ -171,7 +179,7 @@ Release Ctrl, Shift and the mouse buttons before using hotkeys. Leave heroes and
 
 ## Removal and saves
 
-Run the installer again, select the same game folder and choose **Uninstall**. Setup removes the verified tracker executable and reverts recognized Pendor edits. You can delete any optional desktop shortcuts manually. Alternatively, keep using your original launcher.
+Run the installer again, select the same game folder and module and choose **Uninstall**. Setup removes that profile. Removing Pendor Enhanced also reverts its recognized module edits. You can delete any optional desktop shortcuts manually. Alternatively, keep using your original launcher.
 
 ### Personal Hunting Rifle (Optional Cheat)
 
