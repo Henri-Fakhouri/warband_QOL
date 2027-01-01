@@ -119,11 +119,10 @@ class Builder:
         self.set_pos(reg(20), x, y)
         self.bridge(13, reg(20), act)
 
-    def gbtn(self, str_reg, x, y, act, sx=800, sy=800):
-        # create_game_button_overlay uses native framed Warband button; overlay_set_size is a fixed-point scale (1000=100%).
+    def gbtn(self, str_reg, x, y, act):
+        # create_game_button_overlay renders a native framed Warband button at its natural size.
+        # Calling overlay_set_size with 850x850 stretches and inverts the button frame over the screen!
         self.op(OP_CREATE_GBUTTON, reg(20), str_reg)
-        if sx != 1000 or sy != 1000:
-            self.set_size(reg(20), sx, sy)
         self.set_pos(reg(20), x, y)
         self.bridge(13, reg(20), act)
 
@@ -153,32 +152,32 @@ def build_load_trigger():
     b.op(OP_ASSIGN, loc(7), reg(8))  # sel_is_looted
 
     # Top header bar: title (s20), treasury (s3), Next Idle (s21), Done (s22)
-    b.text(20, 32, 700, sx=1050, sy=1050, color=COL_HEADER)
-    b.text(3, 410, 702, sx=900, sy=900, color=COL_GOLD)
-    b.gbtn(21, 755, 692, ACT_NEXT_IDLE, sx=850, sy=850)
-    b.gbtn(22, 910, 692, ACT_DONE, sx=850, sy=850)
+    b.text(20, 48, 698, sx=1000, sy=1000, color=COL_HEADER)
+    b.text(3, 405, 700, sx=900, sy=900, color=COL_GOLD)
+    b.gbtn(21, 715, 688, ACT_NEXT_IDLE)
+    b.gbtn(22, 885, 688, ACT_DONE)
 
     # Left pane filter buttons: All (s23), Idle (s24), Repairs (s25)
-    for m, sreg, fx in ((0, 23, 28), (1, 24, 110), (2, 25, 195)):
+    for m, sreg, fx in ((0, 23, 50), (1, 24, 130), (2, 25, 215)):
         b.op(OP_TRY_BEGIN)
         b.op(OP_EQ, loc(4), m)
-        b.btn(sreg, fx, 644, ACT_FILTER(m), sx=850, sy=850, color=COL_GOLD)
+        b.btn(sreg, fx, 646, ACT_FILTER(m), sx=850, sy=850, color=COL_GOLD)
         b.op(OP_ELSE_TRY)
-        b.btn(sreg, fx, 644, ACT_FILTER(m), sx=850, sy=850, color=COL_MUTED)
+        b.btn(sreg, fx, 646, ACT_FILTER(m), sx=850, sy=850, color=COL_MUTED)
         b.op(OP_TRY_END)
 
-    # Left scrollable fief list container (x=22, y=72, w=304, h=564)
+    # Left scrollable fief list container (x=46, y=80, w=296, h=558)
     b.op(OP_CREATE_TEXT, loc(10), 33, 8192)  # tf_scrollable
-    b.set_pos(loc(10), 22, 72)
-    b.set_area(loc(10), 304, 564)
+    b.set_pos(loc(10), 46, 80)
+    b.set_area(loc(10), 296, 558)
     b.op(OP_SET_CONTAINER, loc(10))
 
-    # Compute total content height = max(564, fief_count * 46)
+    # Compute total content height = max(558, fief_count * 46)
     b.op(OP_STORE_MUL, loc(11), loc(0), 46)
     b.op(OP_TRY_BEGIN)
-    b.op(OP_GE, loc(11), 564)
+    b.op(OP_GE, loc(11), 558)
     b.op(OP_ELSE_TRY)
-    b.op(OP_ASSIGN, loc(11), 564)
+    b.op(OP_ASSIGN, loc(11), 558)
     b.op(OP_TRY_END)
 
     # Loop fiefs 0..fief_count-1 top-to-bottom
@@ -217,32 +216,32 @@ def build_load_trigger():
     # Bottom-left Repair All Fiefs button (if any fief has damaged buildings)
     b.op(OP_TRY_BEGIN)
     b.op(OP_GT, loc(6), 0)
-    b.gbtn(31, 170, 22, ACT_REPAIR_ALL, sx=900, sy=850)
+    b.gbtn(31, 185, 24, ACT_REPAIR_ALL)
     b.op(OP_TRY_END)
 
     # Re-fetch s0..s2 for selected fief header without resetting bound buttons (a1=1)
     b.bridge(0, 1, 0)
-    b.text(0, 356, 646, sx=920, sy=920, color=COL_HEADER)
-    b.text(1, 356, 618, sx=800, sy=800, color=COL_AMBER)
+    b.text(0, 365, 648, sx=920, sy=920, color=COL_HEADER)
+    b.text(1, 365, 620, sx=800, sy=800, color=COL_AMBER)
 
     # Waiting Queue header + Cancel Queue button (if queue_len > 0)
-    b.text(2, 356, 574, sx=850, sy=850, color=COL_GOLD)
+    b.text(2, 365, 574, sx=850, sy=850, color=COL_GOLD)
     b.op(OP_TRY_BEGIN)
     b.op(OP_GT, loc(2), 0)
-    b.gbtn(26, 895, 566, ACT_CANCEL_Q, sx=850, sy=800)
+    b.gbtn(26, 875, 562, ACT_CANCEL_Q)
     b.op(OP_TRY_END)
 
-    # Waiting Queue scrollable container (x=352, y=440, w=624, h=124)
+    # Waiting Queue scrollable container (x=362, y=440, w=590, h=120)
     b.op(OP_CREATE_TEXT, loc(10), 33, 8192)
-    b.set_pos(loc(10), 352, 440)
-    b.set_area(loc(10), 624, 124)
+    b.set_pos(loc(10), 362, 440)
+    b.set_area(loc(10), 590, 120)
     b.op(OP_SET_CONTAINER, loc(10))
 
     b.op(OP_STORE_MUL, loc(11), loc(2), 28)
     b.op(OP_TRY_BEGIN)
-    b.op(OP_GE, loc(11), 124)
+    b.op(OP_GE, loc(11), 120)
     b.op(OP_ELSE_TRY)
-    b.op(OP_ASSIGN, loc(11), 124)
+    b.op(OP_ASSIGN, loc(11), 120)
     b.op(OP_TRY_END)
 
     b.op(OP_TRY_FOR_RANGE, loc(12), 0, loc(2))
@@ -254,7 +253,7 @@ def build_load_trigger():
     b.op(OP_GE, loc(12), 1)
     b.op(OP_ASSIGN, loc(13), ACT_MOVEUP_BASE)
     b.op(OP_VAL_ADD, loc(13), loc(12))
-    b.btn(32, 520, loc(11), loc(13), sx=780, sy=780, color=COL_GOLD)
+    b.btn(32, 500, loc(11), loc(13), sx=780, sy=780, color=COL_GOLD)
     b.op(OP_TRY_END)
     b.op(OP_VAL_SUB, loc(11), 2)
     b.op(OP_TRY_END)
@@ -262,25 +261,25 @@ def build_load_trigger():
     b.op(OP_SET_CONTAINER, -1)
 
     # Right-pane sub-tabs: Available (s27), Locked (s28), Built (s29)
-    for t, sreg, tx in ((0, 27, 356), (1, 28, 495), (2, 29, 615)):
+    for t, sreg, tx in ((0, 27, 365), (1, 28, 505), (2, 29, 625)):
         b.op(OP_TRY_BEGIN)
         b.op(OP_EQ, loc(5), t)
-        b.btn(sreg, tx, 394, ACT_TAB(t), sx=860, sy=860, color=COL_GOLD)
+        b.btn(sreg, tx, 396, ACT_TAB(t), sx=860, sy=860, color=COL_GOLD)
         b.op(OP_ELSE_TRY)
-        b.btn(sreg, tx, 394, ACT_TAB(t), sx=860, sy=860, color=COL_MUTED)
+        b.btn(sreg, tx, 396, ACT_TAB(t), sx=860, sy=860, color=COL_MUTED)
         b.op(OP_TRY_END)
 
-    # Right-pane scrollable buildings list (x=352, y=72, w=624, h=314)
+    # Right-pane scrollable buildings list (x=362, y=80, w=590, h=308)
     b.op(OP_CREATE_TEXT, loc(10), 33, 8192)
-    b.set_pos(loc(10), 352, 72)
-    b.set_area(loc(10), 624, 314)
+    b.set_pos(loc(10), 362, 80)
+    b.set_area(loc(10), 590, 308)
     b.op(OP_SET_CONTAINER, loc(10))
 
     b.op(OP_STORE_MUL, loc(11), loc(3), 30)
     b.op(OP_TRY_BEGIN)
-    b.op(OP_GE, loc(11), 314)
+    b.op(OP_GE, loc(11), 308)
     b.op(OP_ELSE_TRY)
-    b.op(OP_ASSIGN, loc(11), 314)
+    b.op(OP_ASSIGN, loc(11), 308)
     b.op(OP_TRY_END)
 
     b.op(OP_TRY_FOR_RANGE, loc(12), 0, loc(3))
@@ -318,7 +317,7 @@ def build_load_trigger():
     b.op(OP_TRY_BEGIN)
     b.op(OP_GT, loc(1), 0)
     b.op(OP_EQ, loc(7), 0)
-    b.gbtn(30, 445, 22, ACT_QUEUE_ALL, sx=900, sy=850)
+    b.gbtn(30, 490, 24, ACT_QUEUE_ALL)
     b.op(OP_TRY_END)
 
     return b.encode()

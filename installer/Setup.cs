@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "446ef9b9c55d123c6987fe25ecb6a886a4467a6f33e261433764d3bb45c4b481";
+    public const string OutputHash = "47818388b061462aff463ad5c1d1affee05b8b9d2428b04b7dc3b6157b65dbb9";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string Legacy22aHash = "446ef9b9c55d123c6987fe25ecb6a886a4467a6f33e261433764d3bb45c4b481";
     const string Legacy21Hash = "02a09b503aed2b04762cb92b674e7b96da79a56cb563a46e17fc13ea354aefc7";
     const string Legacy19dHash = "3d6586c2e1eb070e6c1c982fe84473fd247711c3bcedb40d28aeb0100c970fea";
     const string Legacy19cHash = "54ae0c6219ff30e1c346c17e00094f40ab259d83cee0c28a10d8f6b7a8f83865";
@@ -76,7 +77,8 @@ static partial class Package {
             if ((previous == 0 || Valid(previous)) && Valid(mask) && saved == BitConverter.ToUInt32(image, Checksum)) {
                 if (len == CurrentSize) {
                     Configure(image, All);
-                    if (Hash(image) == OutputHash) return history ? previous : mask;
+                    string normalized = Hash(image);
+                    if (normalized == OutputHash || normalized == Legacy22aHash) return history ? previous : mask;
                 } else if (len == Legacy21Size && mask <= 2097151 && previous <= 2097151) {
                     Configure(image, 2097151);
                     if (Hash(image) == Legacy21Hash) return history ? previous : mask;

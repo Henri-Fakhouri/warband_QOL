@@ -627,11 +627,11 @@ static NOINLINE void populate_lists(uint8_t *base, FiefState *st) {
         if (days < 1) days = 1;
         p = buf_add(buf, p, sizeof(buf), "In Progress: ");
         p = buf_add(buf, p, sizeof(buf), cb ? cb->name : "Improvement");
-        p = buf_add(buf, p, sizeof(buf), " — ");
+        p = buf_add(buf, p, sizeof(buf), " - ");
         p = buf_add_int(buf, p, sizeof(buf), days);
         p = buf_add(buf, p, sizeof(buf), days == 1 ? " day left (cannot cancel)" : " days left (cannot cancel)");
     } else {
-        p = buf_add(buf, p, sizeof(buf), "Status: IDLE — click any upgrade below to start immediately");
+        p = buf_add(buf, p, sizeof(buf), "Status: IDLE - click any upgrade below to start immediately");
     }
     set_str_reg(base, 1, buf);
 
@@ -645,7 +645,7 @@ static NOINLINE void populate_lists(uint8_t *base, FiefState *st) {
     p = buf_add_int(buf, p, sizeof(buf), regs[2]);
     p = buf_add(buf, p, sizeof(buf), "/16)");
     if (regs[2] > 0) {
-        p = buf_add(buf, p, sizeof(buf), " — Paid Escrow: ");
+        p = buf_add(buf, p, sizeof(buf), " - Paid Escrow: ");
         p = buf_add_int(buf, p, sizeof(buf), qesc);
         p = buf_add(buf, p, sizeof(buf), " d");
     }
@@ -767,7 +767,7 @@ static NOINLINE void handle_bridge_cmd(uint8_t *base, FiefState *st, int32_t cmd
                 p = buf_add(buf, p, sizeof(buf), "%] ");
             }
             p = buf_add(buf, p, sizeof(buf), b->name);
-            p = buf_add(buf, p, sizeof(buf), " — ");
+            p = buf_add(buf, p, sizeof(buf), " - ");
             p = buf_add_int(buf, p, sizeof(buf), cost);
             p = buf_add(buf, p, sizeof(buf), " d, ");
             p = buf_add_int(buf, p, sizeof(buf), days);
@@ -781,7 +781,7 @@ static NOINLINE void handle_bridge_cmd(uint8_t *base, FiefState *st, int32_t cmd
             set_str_reg(base, 1, "");
         } else if (st->right_tab == 1) {
             p = buf_add(buf, p, sizeof(buf), b->name);
-            p = buf_add(buf, p, sizeof(buf), " — Needs: ");
+            p = buf_add(buf, p, sizeof(buf), " - Needs: ");
             int32_t stw = (int32_t)party_get_slot(sel, SLOT_STEWARD_TRP);
             int first = 1;
             for (int k = 0; k < 3; k++) {
