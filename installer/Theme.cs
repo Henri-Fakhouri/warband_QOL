@@ -270,7 +270,7 @@ partial class Setup {
         Group(1,"Equipment cheats",L,231);
         Row(1,L,264,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Companions can wear the gear. Item IDs stay registered for saves.");
         Row(1,L,295,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");
-        Row(1,L,326,20,"Lightsaber","Pendor Enhanced. Get it in Camp > Warband QoL. Release a swing or thrust to break shields and hit every enemy within 2.4 metres, including behind you. Allies are safe.");
+        Row(1,L,326,20,"Lightsaber","Pendor Enhanced. Get it in Camp > Warband QoL. Polearm swings and thrusts on foot or horseback; release an attack to break shields and hit every enemy within 4.8 metres, including behind you. Allies are safe.");
         Group(1,"Gameplay cheats",L,358);
         Row(1,L,390,10,"Multi Hit","Your melee swings can hit multiple enemies. Thrusts and AI attacks keep their normal behaviour.");
         Row(1,L,421,12,"Spartan Kick","Strength-scaled knockback, shield breaking and crowd control with your normal kick key on foot.");

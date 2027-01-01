@@ -103,9 +103,9 @@ Select **Cheats → Campaign cheats → Favored auto-battle** to include your fi
 
 ### Lightsaber (Pendor Enhanced)
 
-Select **Cheats → Equipment cheats → Lightsaber** and apply changes. With one free inventory slot, use **Camp → Warband QoL → Give Lightsaber** and equip it. Each swing or thrust releases one circular strike when you release the attack. The blade reaches 240 like the Templar Banner. No initial contact or Multi Hit setting is required.
+Select **Cheats → Equipment cheats → Lightsaber** and apply changes. With one free inventory slot, use **Camp → Warband QoL → Give Lightsaber** and equip it. It uses polearm animations on foot and horseback (matching the Templar Banner) with a 240 cm arc-blade pike mesh. Each swing or thrust releases one circular strike when you release the attack. No initial contact or Multi Hit setting is required.
 
-The player breaks equipped enemy shields and deals 10,000 raw piercing damage to hostile human agents within 2.4 metres horizontally and 2 metres vertically. This includes riders. Facing and parries do not matter. The effect can reach through obstacles. Friendly units, horses and neutral agents are excluded. Warband still decides death or unconsciousness for heroes and protected troops.
+The player breaks equipped enemy shields and deals 10,000 raw piercing damage to hostile human agents within 4.8 metres horizontally and 2 metres vertically. This includes riders. Facing and parries do not matter. The effect can reach through obstacles. Friendly units, horses and neutral agents are excluded. Warband still decides death or unconsciousness for heroes and protected troops.
 
 Use **Remove Lightsaber** before disabling if you want to get rid of the item. Turning off the setting hides the Camp actions and stops the circular strike. The item and its resources stay registered to preserve saves.
 

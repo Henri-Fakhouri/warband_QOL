@@ -48,7 +48,7 @@ int saber(Ptr b, Ptr a, int release) {
         float x=F(v,0x3c), y=F(v,0x40), z=F(v,0x44);
         float dx=x-F(a,0x3c), dy=y-F(a,0x40), dz=z-F(a,0x44);
         float d2=dx*dx+dy*dy;
-        if (!(d2<=2.4f*2.4f && dz>=-2.0f && dz<=2.0f)) continue;
+        if (!(d2<=4.8f*4.8f && dz>=-2.0f && dz<=2.0f)) continue;
         if (((Relation)(b+0x170520))(m,self,i)!=-1) continue;
         float d;
         __asm__("sqrtss %1,%0" : "=x"(d) : "x"(d2));

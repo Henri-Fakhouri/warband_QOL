@@ -1,4 +1,4 @@
-"""Original 240 cm arc blade, machined grip and additive light fins for Warband."""
+"""Original 240 cm arc-blade polearm (saber-pike), machined haft and additive light fins for Warband."""
 from math import cos, sin, tau
 from struct import pack
 from templar import u, string, Reader
@@ -46,22 +46,42 @@ def mesh(name, material, glow=False):
                 strip(j-2,j-1,j+1,j)
 
     if not glow:
-        # Revolved profile. In BRF coordinates +Y points from fist to tip.
-        profile = [(-.175,0,1),(-.168,.032,3),(-.146,.032,1),(-.14,.026,2)]
-        for i in range(10):
-            y = -.14+.019*i
-            profile += [(y+.003,.029,3),(y+.016,.029,4),(y+.019,.026,1)]
-        profile += [(.055,.032,2),(.065,.032,3),(.068,.031,5),(.10,.031,1),
-                    (.106,.035,2),(.126,.035,3),(.132,.028,1),(.146,.028,5),
-                    (.15,.043,2),(.18,.043,1),(.185,.044,3),(.19,.024,5),
-                    (2.378,.024,0),(2.391,.019,0),(2.4,0,0)]
+        # Revolved polearm profile aligned with Templar Banner (-0.70..+2.40 m).
+        # In BRF coordinates +Y points from the right hand (y=0) to the tip.
+        profile = [
+            (-.70,0,3),(-.66,.022,3),(-.62,.029,1),(-.60,.031,2),
+            (-.58,.025,5),(-.565,.025,3),(-.55,.021,1),
+            (-.43,.021,1),(-.42,.025,3),(-.40,.025,1),(-.39,.021,1),
+            (-.25,.021,1),(-.24,.025,3),(-.22,.025,1),(-.21,.021,1),
+            (-.18,.028,2),(-.16,.028,3),
+        ]
+        # Right-hand grip zone centered at y = 0.0 (-0.16..+0.14).
+        for i in range(12):
+            y = -.16+.025*i
+            profile += [(y+.004,.027,3),(y+.020,.027,4),(y+.025,.024,1)]
+        profile += [
+            (.14,.028,2),(.16,.028,3),(.175,.021,1),
+            (.29,.021,1),(.30,.025,3),(.31,.024,6),(.34,.024,6),(.35,.025,3),(.36,.021,1),
+            (.46,.028,2),(.48,.028,3),
+        ]
+        # Left-hand forward polearm grip zone (+0.48..+0.78).
+        for i in range(12):
+            y = .48+.025*i
+            profile += [(y+.004,.027,3),(y+.020,.027,4),(y+.025,.024,1)]
+        # Emitter collar, focus shroud and 1.44 m glowing plasma glaive blade (+0.96..+2.40).
+        profile += [
+            (.78,.029,2),(.80,.029,3),(.81,.033,1),(.84,.033,3),
+            (.845,.030,5),(.865,.030,5),(.872,.044,2),(.922,.045,1),
+            (.930,.046,3),(.955,.026,5),(.960,.026,0),
+            (2.365,.025,0),(2.388,.019,0),(2.40,0,0),
+        ]
         for (y,r,_),(end,r2,c) in zip(profile,profile[1:]):
             band(y,end,r,r2,c)
     else:
         for i in range(8):
             x,z=cos(i*tau/8),sin(i*tau/8)
             a=len(points)
-            for y,r in ((.18,.025),(.25,.095),(2.34,.095),(2.4,.02)):
+            for y,r in ((.94,.026),(1.02,.098),(2.33,.098),(2.40,.02)):
                 for s in (0,1):
                     vertex(x*r*s,y,z*r*s,-z,x,s*.98+.01,.9375)
                 j=len(points)-2
