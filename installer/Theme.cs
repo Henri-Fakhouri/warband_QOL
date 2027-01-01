@@ -281,7 +281,7 @@ partial class Setup {
         Row(1,R,264,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
         Row(1,R,295,15,"Double village recruits","Pendor Enhanced. Double the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
         ModuleRow(1,R,326,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
-        ModuleRow(1,R,357,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99. Saved relations persist.");
+        ModuleRow(1,R,357,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99, plus a Camp > Warband QoL button to set all your faction's villages, castles and towns to 99 at once. Saved relations persist.");
         ModuleRow(1,R,388,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
         Row(1,R,419,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
         Row(1,R,450,21,"Favored auto-battle","Improves your auto-battle odds without removing risk: counts your commander (soft-capped) and companion live skills/stats, gives Custom Knighthood Order troops a secret boost and 2x dodge, applies real party Surgery and Tactics, and stops companion 1-hit KOs. Noldor multipliers and AI battles stay unchanged.");

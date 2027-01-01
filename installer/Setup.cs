@@ -265,7 +265,11 @@ static partial class Package {
             if (spartanOn) SetSpartanSound(folder, true);
             if (fiefOn) SetFiefManager(folder, true);
             if ((mask & Saber)!=0) SetSaber(folder);
-            if (templarOn || rifleOn || (mask & (Sell | Volunteers | Saber | MaxStats)) != 0) SyncQolMenu(folder, templarOn, rifleOn, mask);
+            int menuSup;
+            bool loveNow = (MenuState(folder, out menuSup) & 2) != 0;
+            if (templarOn || rifleOn || loveNow || (mask & (Sell | Volunteers | Saber | MaxStats)) != 0 ||
+                (File.Exists(Menu(folder)) && File.ReadAllText(Menu(folder), Bytes).Contains(" mno_qol_love_faction ")))
+                SyncQolMenu(folder, templarOn, rifleOn, mask);
             return;
         }
 
@@ -297,7 +301,11 @@ static partial class Package {
                         if (fiefOn || fiefWasOn) SetFiefManager(folder, fiefOn);
                         if ((mask & Saber)!=0) SetSaber(folder);
                         try {
-                            if (templarOn || templarWasOn || rifleOn || rifleWasOn || ((mask | Math.Max(prior,0)) & (Sell | Volunteers | Saber | MaxStats)) != 0)
+                            int menuSup;
+                            bool loveNow = (MenuState(folder, out menuSup) & 2) != 0;
+                            if (templarOn || templarWasOn || rifleOn || rifleWasOn || loveNow ||
+                                ((mask | Math.Max(prior,0)) & (Sell | Volunteers | Saber | MaxStats)) != 0 ||
+                                (File.Exists(Menu(folder)) && File.ReadAllText(Menu(folder), Bytes).Contains(" mno_qol_love_faction ")))
                                 SyncQolMenu(folder, templarOn, rifleOn, mask);
                             CommitTracker(tmp, dest, prior);
                         } catch {
@@ -730,15 +738,15 @@ partial class Setup : Form {
             string dest = Package.Tracker(path,Module);
             current = Package.Installed(dest);
             allowed = Package.Allowed(path,Module);
+            int supported = 0;
+            if (Enhanced) menuState = Package.ModuleState(path, out supported);
             upgrade = current >= 0 && (Package.NeedsUpgrade(dest) ||
-                (Enhanced && Package.NeedsQolMenuUpgrade(path, current)) ||
+                (Enhanced && Package.NeedsQolMenuUpgrade(path, current, menuState)) ||
                 (Enhanced && (current & Package.Saber) != 0 && Package.NeedsSaberUpgrade(path)) ||
                 (Enhanced && (current & Package.Templar) != 0 && Package.NeedsBannerUpgrade(path)));
             previous = current >= 0 ? Package.Previous(dest) : 0;
             remove.Enabled = current >= 0;
             if (remove.Enabled) install.Text = "Apply changes";
-            int supported = 0;
-            if (Enhanced) menuState = Package.ModuleState(path, out supported);
             for (int i=0; i<options.Length; i++) options[i].Enabled = (allowed & (1<<i)) != 0;
             for (int i=0; i<edits.Length; i++) {
                 edits[i].Enabled = (supported & (1<<i)) != 0;

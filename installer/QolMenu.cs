@@ -95,10 +95,62 @@ static partial class Package {
         return ops.Count + " " + String.Join(" ", ops);
     }
 
-    public static bool NeedsQolMenuUpgrade(string folder, int mask) {
-        if ((mask & MaxStats) == 0) return false;
+    // Set player relation (party slot 26) to 99 for every village, castle, and town
+    // belonging to the player's faction ($players_kingdom = g[422]) or directly owned by the player.
+    static string LoveFactionOps(bool apply, long menu) {
+        const long local = 1224979098644774912L, player = 360287970189639680L;
+        const long playersKingdom = 144115188075856294L; // g[422]
+        const long pFirst = 648518346341351446L, pEnd = 648518346341351594L; // p_town_1 (22) .. p_village_90+1 (170)
+        const long reg61 = 72057594037927997L, reg62 = 72057594037927998L;
+        long center = local, match = local + 1, cfac = local + 2, rel = local + 3;
+        long total = local + 4, pending = local + 5;
+        var ops = new List<string>();
+        if (!apply) {
+            ops.Add("2133 2 " + total + " 0");
+            ops.Add("2133 2 " + pending + " 0");
+        }
+        ops.Add("6 3 " + center + " " + pFirst + " " + pEnd);
+        ops.Add("2133 2 " + match + " 0");
+        ops.Add("4 0");
+        ops.Add("541 3 " + center + " 7 " + player); // owned by player
+        ops.Add("2133 2 " + match + " 1");
+        ops.Add("3 0");
+        ops.Add("4 0");
+        ops.Add("32 2 " + playersKingdom + " 0"); // player belongs to a kingdom
+        ops.Add("2204 2 " + cfac + " " + center); // store_faction_of_party
+        ops.Add("31 2 " + cfac + " " + playersKingdom);
+        ops.Add("2133 2 " + match + " 1");
+        ops.Add("3 0");
+        ops.Add("32 2 " + match + " 0");
+        ops.Add("521 3 " + rel + " " + center + " 26"); // slot_center_player_relation
+        if (!apply) {
+            ops.Add("2105 2 " + total + " 1");
+            ops.Add("4 0");
+            ops.Add("2147483678 2 " + rel + " 99"); // lt(rel, 99)
+            ops.Add("2105 2 " + pending + " 1");
+            ops.Add("3 0");
+        } else {
+            ops.Add("2147483678 2 " + rel + " 99"); // never lower 100 -> 99
+            ops.Add("501 3 " + center + " 26 99");
+        }
+        ops.Add("3 0");
+        if (!apply) {
+            ops.Add("32 2 " + pending + " 0");
+            ops.Add("2133 2 " + reg61 + " " + total);
+            ops.Add("2133 2 " + reg62 + " " + pending);
+        } else {
+            ops.Add("2060 1 " + menu);
+        }
+        return ops.Count + " " + String.Join(" ", ops);
+    }
+
+    public static bool NeedsQolMenuUpgrade(string folder, int mask, int menuState = 0) {
         string file = Menu(folder);
-        return File.Exists(file) && !File.ReadAllText(file, Bytes).Contains(" mno_qol_max_fiefs ");
+        if (!File.Exists(file)) return false;
+        string text = File.ReadAllText(file, Bytes);
+        if ((mask & MaxStats) != 0 && !text.Contains(" mno_qol_max_fiefs ")) return true;
+        if ((menuState & 2) != 0 && !text.Contains(" mno_qol_love_faction ")) return true;
+        return false;
     }
 
     // Match the broker branch of Pendor's game_get_prisoner_price, without
@@ -162,9 +214,11 @@ static partial class Package {
     // menu_warband_qol submenu at the tail of Pendor Enhanced's menus.txt.
     // Automatically migrates and cleans up any legacy direct Templar or Rifle entries in menu_camp.
     static void SyncQolMenu(string folder, bool templarOn, bool rifleOn, int mask = 0) {
+        int sup;
+        bool loveOn = (MenuState(folder, out sup) & 2) != 0;
         bool sell = (mask & Sell) != 0, boost = (mask & Volunteers) != 0;
         bool saberOn = (mask & Saber) != 0, maxFiefs = (mask & MaxStats) != 0;
-        bool submenu = templarOn || rifleOn || sell || saberOn || maxFiefs;
+        bool submenu = templarOn || rifleOn || sell || saberOn || maxFiefs || loveOn;
         if (sell || boost) {
             string scripts = Path.Combine(PendorDir(folder), "scripts.txt");
             Check(File.Exists(scripts) && Hash(File.ReadAllBytes(scripts)) ==
@@ -246,6 +300,11 @@ static partial class Package {
             if (maxFiefs) {
                 subChoices.Append(" mno_qol_max_fiefs  " + MaxFiefOps(false, qolTag) +
                     "  Max_stats_for_all_my_villages_and_fiefs_({reg62}_of_{reg61})  " + MaxFiefOps(true, qolTag) + "  . ");
+                subCount++;
+            }
+            if (loveOn) {
+                subChoices.Append(" mno_qol_love_faction  " + LoveFactionOps(false, qolTag) +
+                    "  Make_all_my_faction's_fiefs_love_you_({reg62}_of_{reg61})  " + LoveFactionOps(true, qolTag) + "  . ");
                 subCount++;
             }
             if (templarOn) {

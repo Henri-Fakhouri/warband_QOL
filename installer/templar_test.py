@@ -472,3 +472,109 @@ with tempfile.TemporaryDirectory() as tmp:
     apply(saber | 8192 | 2048)
     compile_recipe(folder,recipe)
     print('PASS: standalone lightsaber, radius, assets, menu, disable, re-enable, save IDs in both equipment orders')
+
+    # Verify Fief relations to 99 (love) adds mno_qol_love_faction to Camp > Warband QoL and executes cleanly
+    def set_love(mask, on):
+        import os
+        code = """
+$ErrorActionPreference='Stop'
+$p=[Reflection.Assembly]::LoadFile($env:QA_SETUP).GetType('Package')
+$a=[object[]]@([string]$env:QA_GAME,0)
+$m=[int]$p.GetMethod('MenuState',[type[]]@([string],[int].MakeByRefType())).Invoke($null,$a)
+$target=if($env:QA_ON -eq '1'){ $m -bor 2 } else { $m -band (-bnot 2) }
+$p.GetMethod('Change').Invoke($null,[object[]]@([string]$env:QA_GAME,[int]$env:QA_MASK,[int]$m,[int]$target))
+"""
+        r = subprocess.run(['powershell.exe', '-NoProfile', '-Command', code],
+                           env=dict(os.environ, QA_SETUP=str(setup), QA_GAME=str(folder),
+                                    QA_MASK=str(mask), QA_ON='1' if on else '0'),
+                           capture_output=True, timeout=60)
+        assert r.returncode == 0, r.stderr.decode('utf-8', 'replace')
+
+    set_love(1519, True)
+    m_lines = menu.read_text('latin1').splitlines()
+    q_idx = next(i for i, s in enumerate(m_lines) if s.startswith('menu_warband_qol '))
+    assert m_lines[q_idx].endswith(' 2') and 'mno_qol_love_faction' in m_lines[q_idx + 1]
+    toks = iter(m_lines[q_idx + 1].split())
+    def parse_ops():
+        out = []
+        for _ in range(int(next(toks))):
+            op = int(next(toks))
+            out.append((op, [int(next(toks)) for _ in range(int(next(toks)))]))
+        return out
+    assert next(toks) == 'mno_qol_love_faction'
+    lf_cond = parse_ops()
+    lf_label = next(toks)
+    assert 'reg62' in lf_label and 'reg61' in lf_label
+    lf_apply = parse_ops()
+    assert next(toks) == '.'
+
+    # Execute compiled bytecode for mno_qol_love_faction across owned, faction-vassal, unassigned, 100-rel, and enemy centers
+    p_data = {
+        22: {'fac': 14, 7: 0,  26: 15},   # player-owned town in player kingdom -> 99
+        40: {'fac': 14, 7: 50, 26: 10},   # vassal-owned castle in player kingdom -> 99
+        80: {'fac': 14, 7: -1, 26: 0},    # unassigned village in player kingdom -> 99
+        81: {'fac': 14, 7: 51, 26: 100},  # vassal village already at 100 -> stays 100 (not pending)
+        82: {'fac': 15, 7: 60, 26: 5},    # enemy kingdom village -> untouched!
+    }
+    regs = {}
+    jumped = []
+    def run_lf(ops, pk):
+        vals = {}
+        def get(x):
+            if x == 144115188075856294: return pk
+            if x in vals: return vals[x]
+            if x in regs: return regs[x]
+            if x >= (1 << 56): return x & ((1 << 56) - 1)
+            return x
+        def put(x, v):
+            if (x >> 56) == 1: regs[x] = v
+            else: vals[x] = v
+        st, ends = [], {}
+        for idx, (op, _) in enumerate(ops):
+            if op in (4, 6): st.append(idx)
+            elif op == 3: ends[st.pop()] = idx
+        assert not st
+        def ex(lo, hi):
+            i = lo
+            while i < hi:
+                op, a = ops[i]
+                if op == 4: ex(i + 1, ends[i]); i = ends[i] + 1
+                elif op == 6:
+                    var, x, y = a
+                    for v in range(get(x), get(y)):
+                        put(var, v); ex(i + 1, ends[i])
+                    i = ends[i] + 1
+                elif op == 2133: put(a[0], get(a[1])); i += 1
+                elif op == 2105: put(a[0], get(a[0]) + get(a[1])); i += 1
+                elif op == 541:
+                    if p_data.get(get(a[0]), {}).get(get(a[1]), -99) != get(a[2]): return False
+                    i += 1
+                elif op == 521: put(a[0], p_data.get(get(a[1]), {}).get(get(a[2]), 0)); i += 1
+                elif op == 501: p_data[get(a[0])][get(a[1])] = get(a[2]); i += 1
+                elif op == 2204: put(a[0], p_data.get(get(a[1]), {}).get('fac', 0)); i += 1
+                elif op == 31:
+                    if get(a[0]) != get(a[1]): return False
+                    i += 1
+                elif op == 32:
+                    if not (get(a[0]) > get(a[1])): return False
+                    i += 1
+                elif op == 2147483678:
+                    if get(a[0]) >= get(a[1]): return False
+                    i += 1
+                elif op == 2060: jumped.append(a[0]); i += 1
+                else: raise AssertionError(f'Unexpected op {op}')
+            return True
+        return ex(0, len(ops))
+
+    assert run_lf(lf_cond, 14) is True
+    assert regs[72057594037927997] == 4  # 4 centers in player faction (22, 40, 80, 81)
+    assert regs[72057594037927998] == 3  # 3 pending (81 is already 100)
+    assert run_lf(lf_apply, 14) is True
+    assert p_data[22][26] == 99 and p_data[40][26] == 99 and p_data[80][26] == 99
+    assert p_data[81][26] == 100  # never lowered!
+    assert p_data[82][26] == 5    # enemy untouched!
+    assert run_lf(lf_cond, 14) is False
+    # Disabling love restores menus.txt cleanly without mno_qol_love_faction!
+    set_love(1519, False)
+    assert b'mno_qol_love_faction' not in menu.read_bytes() and b'menu_warband_qol' not in menu.read_bytes()
+    print('PASS: mno_qol_love_faction bytecode simulator, faction/owned/vassal/enemy/100-cap guards, and clean toggle off')
