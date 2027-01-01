@@ -7,7 +7,7 @@ ENGINE = ROOT / 'engine' / 'personal2'
 RIFLE_ASSETS = ROOT / 'assets' / 'personal_rifle'
 SPARTAN_WAV = ROOT / 'assets' / 'spartan_kick' / 'Sounds' / 'qol_spartan_kick.wav'
 DIST = ROOT / 'dist'
-EXPECTED_OUT_HASH = '3d6586c2e1eb070e6c1c982fe84473fd247711c3bcedb40d28aeb0100c970fea'
+EXPECTED_OUT_HASH = '02a09b503aed2b04762cb92b674e7b96da79a56cb563a46e17fc13ea354aefc7'
 
 
 def delta(original, result):
@@ -57,6 +57,8 @@ def compile_setup(game):
     DIST.mkdir(exist_ok=True)
     exe = DIST / 'WarbandQol.exe'
     with tempfile.TemporaryDirectory() as work:
+        from saber import make_assets
+        make_assets(Path(work))
         from templar import compile_recipe
         compile_recipe(game, Path(work) / 'order')
         (Path(work) / 'spartan_kick.wav').write_bytes(SPARTAN_WAV.read_bytes())
@@ -73,11 +75,13 @@ def compile_setup(game):
             '/win32icon:' + str(ROOT / 'installer' / 'Templar.ico'),
             '/resource:' + str(ROOT / 'installer' / 'Templar.ico') + ',templar.ico',
             '/resource:order,order',
+            '/resource:saber.brf,saber.brf', '/resource:saber.dds,saber.dds',
             '/resource:spartan_kick.wav,spartan_kick.wav',
             '/resource:rifle.assets,rifle.assets',
             '/resource:fief_manager.prsnt,fief_manager.prsnt',
             '/resource:qol.delta,qol.delta',
             '/out:' + str(exe),
+            str(ROOT / 'installer' / 'Saber.cs'),
             str(ROOT / 'installer' / 'Discovery.cs'),
             str(ROOT / 'installer' / 'Theme.cs'),
             str(ROOT / 'installer' / 'WarbandFont.cs'),

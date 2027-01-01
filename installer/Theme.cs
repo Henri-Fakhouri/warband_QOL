@@ -154,6 +154,7 @@ partial class Setup {
         Choice(i,title,x,y);
         var c=(Setting)options[i]; c.Key=key;
         pages[sheet].Add(c); Help(c,hint,x+340,y,sheet);
+        if (sheet==1 && x==51) c.Height=pages[sheet][pages[sheet].Count-1].Height=31;
     }
     void ModuleRow(int sheet,int x,int y,CheckBox c,string id,string title,string hint) {
         Place(c,title,x,y,337,34); c.Name=id;
@@ -265,13 +266,15 @@ partial class Setup {
         ModuleRow(0,R,452,steward,"steward","Repair steward dialogue","Repair the blocked construction conversation in supported Pendor versions. This affects all launchers of that module.");
         Row(0,R,486,18,"Fief & build queue manager","Pendor Enhanced. Talk to your Steward to manage all owned fiefs in one screen, pay upfront to queue up to 16 upgrades per fief, reorder or cancel the waiting queue for a 100% refund, and auto-advance builds every 12 hours.");
         Group(1,"Equipment cheats",L,231);
-        Row(1,L,266,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Companions can wear the gear. Item IDs stay registered for saves.");
-        Row(1,L,300,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");
-        Group(1,"Gameplay cheats",L,352);
-        Row(1,L,387,10,"Multi Hit","Your melee swings can hit multiple enemies. Thrusts and AI attacks keep their normal behaviour.");
+        Row(1,L,264,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Companions can wear the gear. Item IDs stay registered for saves.");
+        Row(1,L,295,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");
+        Row(1,L,326,20,"Lightsaber","Pendor Enhanced. Get it in Camp > Warband QoL. Release a swing or thrust to break shields and hit every enemy within 2.4 metres, including behind you. Allies are safe.");
+        Group(1,"Gameplay cheats",L,358);
+        Row(1,L,390,10,"Multi Hit","Your melee swings can hit multiple enemies. Thrusts and AI attacks keep their normal behaviour.");
         Row(1,L,421,12,"Spartan Kick","Strength-scaled knockback, shield breaking and crowd control with your normal kick key on foot.");
-        Row(1,L,455,4,"Cheat XP","Give regular soldiers enough XP for a promotion. With Upgrade All and hotkeys enabled, F7 also buys promotions.","F7 combo");
-        Row(1,L,489,9,"Max Stats","Raise the viewed NPC hero to 63 attributes, capped skills and 699 proficiencies. Changes persist when saved.");
+        Row(1,L,452,4,"Cheat XP","Give regular soldiers enough XP for a promotion. With Upgrade All and hotkeys enabled, F7 also buys promotions.","F7 combo");
+        Row(1,L,483,9,"Max Stats","Raise the viewed NPC hero to 63 attributes, capped skills and 699 proficiencies. Changes persist when saved.");
+        Row(1,L,514,19,"No horse knockdowns","Stay on your feet when horses charge into you. You still take damage and can be knocked unconscious. Other troops and weapon hits are unaffected.");
         Group(1,"Campaign cheats",R,231);
         Row(1,R,266,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
         Row(1,R,300,15,"Double village recruits","Pendor Enhanced. Double the village volunteer offer before applying gold and party limits. A zero roll stays zero.");

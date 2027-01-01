@@ -20,9 +20,9 @@ Screenshots show a configured Pendor Enhanced installation. Fresh installations 
 
 | Availability | Features |
 | --- | --- |
-| General single-player tools | Loot All, Ctrl + drag, Upgrade All, Recruit All, Capture All, garrison transfers, Cheat XP, Max Stats, Multi Hit and Always capture lords |
+| General single-player tools | Loot All, Ctrl + drag, Upgrade All, Recruit All, Capture All, garrison transfers, Cheat XP, Max Stats, Multi Hit, No horse knockdowns and Always capture lords |
 | Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
-| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
+| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, lightsaber, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
 
 Choose **Game module** first. Greyed-out options are unavailable for that module. Hover over **(?)** for the reason. Switching modules reloads the saved selection, so apply any changes before switching.
 
@@ -96,6 +96,18 @@ Use the **Templar Banner** with both hands for sweeping attacks. It uses Pendor�
 The installer generates four DDS textures and a BRF from verified local Pendor resources. The Camp entry affects all launchers of that module. Use **Tracker** for the shield's Strength check. Other executables can interpret the shield as requiring Shield 30. The items stay outside the original item pools.
 
 **Save compatibility matters even if you never claim the set.** Keep a copy of your campaign and supported module before enabling. Once enabled, clearing the checkbox or uninstalling hides the claim and **retains the ten item definitions, module load line and assets**. Existing gear stays in saves. Do not remove those files or switch a newer save back to an unextended module. For a full rollback, use a separate pre-install campaign and matching pre-install module backup. Keep later campaigns paired with the extended module. See [asset provenance](ASSETS.md) and [technical recovery notes](BUILD.md).
+
+### Lightsaber (Pendor Enhanced)
+
+Select **Cheats → Equipment cheats → Lightsaber** and apply changes. With one free inventory slot, use **Camp → Warband QoL → Give Lightsaber** and equip it. Each swing or thrust releases one circular strike when you release the attack. The blade reaches 240 like the Templar Banner. No initial contact or Multi Hit setting is required.
+
+The player breaks equipped enemy shields and deals 10,000 raw piercing damage to hostile human agents within 2.4 metres horizontally and 2 metres vertically. This includes riders. Facing and parries do not matter. The effect can reach through obstacles. Friendly units, horses and neutral agents are excluded. Warband still decides death or unconsciousness for heroes and protected troops.
+
+Use **Remove Lightsaber** before disabling if you want to get rid of the item. Turning off the setting hides the Camp actions and stops the circular strike. The item and its resources stay registered to preserve saves.
+
+### No horse knockdowns
+
+Enable **Cheats → Gameplay cheats → No horse knockdowns** to stay upright when a horse charges into you on foot. You still take charge damage and can be knocked unconscious. Weapon hits, falls from the saddle and other troops retain their normal reactions. Off by default.
 
 ### Spartan Kick — Powerful kicks with shield destruction and crowd control
 

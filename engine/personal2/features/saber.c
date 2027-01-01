@@ -1,0 +1,76 @@
+/* Single player release pulse. No per-frame timers, saved pointers or item numbers. */
+#include <stdint.h>
+typedef uint8_t *Ptr;
+typedef struct { float x,y,z,w; } Vec;
+#define I(p,o) (*(int32_t *)((p)+(o)))
+#define F(p,o) (*(float *)((p)+(o)))
+#define P(p,o) (*(Ptr *)((p)+(o)))
+
+static Ptr agent(Ptr m, int i) {
+    if (i < 0 || i >= I(m,12) || !P(m,40)) return 0;
+    Ptr page = P(P(m,40),8*(i>>4));
+    if (!page) return 0;
+    Ptr a = page + 0x9640*(i&15);
+    return I(a,8) && I(a,12)==i && I(a,0x28)==0 && I(a,0x30)==1 ? a : 0;
+}
+
+static int wielded(Ptr b, Ptr a) {
+    int slot = I(a,0xa78);
+    if ((unsigned)slot >= 4) return -1;
+    int id = I(a,0xa1c + 8*slot);
+    if (id < 0 || id >= I(b,0x697e74) || !P(b,0x697e30)) return -1;
+    Ptr name = P(b,0x697e30) + (uintptr_t)id*0x770 + 0x90;
+    const char key[] = "itm_qol_lightsaber";
+    if (!P(name,8) || I(name,20) != sizeof(key)-1) return -1;
+    for (int i=0; i<sizeof(key)-1; ++i)
+        if (P(name,8)[i] != key[i]) return -1;
+    return id;
+}
+
+/* Return true to suppress the separate stock contact/parry pass. */
+int saber(Ptr b, Ptr a, int release) {
+    if (!(b[0x859f05]&16) || I(b,0x6e1978) || b[0x76c219]) return 0;
+    Ptr m = P(b,0x697e48);
+    if (!m || !a || I(a,0x2a0)!=2) return 0;
+    int self = I(m,0xc0), count = I(m,12);
+    if (count < 1 || count > 65536 || agent(m,self)!=a) return 0;
+    int item = wielded(b,a);
+    if (item < 0) return 0;
+    if (!release) return 1;
+    typedef int (*Relation)(Ptr,int,int);
+    typedef void (*Shatter)(Ptr,int,Vec*,Vec*);
+    typedef float (*Strike)(Ptr,int,int,Ptr);
+    for (int i=0; i<count; ++i) {
+        if (i==self) continue;
+        if (P(b,0x697e48)!=m || agent(m,self)!=a) break;
+        Ptr v=agent(m,i);
+        if (!v) continue;
+        float x=F(v,0x3c), y=F(v,0x40), z=F(v,0x44);
+        float dx=x-F(a,0x3c), dy=y-F(a,0x40), dz=z-F(a,0x44);
+        float d2=dx*dx+dy*dy;
+        if (!(d2<=2.4f*2.4f && dz>=-2.0f && dz<=2.0f)) continue;
+        if (((Relation)(b+0x170520))(m,self,i)!=-1) continue;
+        float d;
+        __asm__("sqrtss %1,%0" : "=x"(d) : "x"(d2));
+        Vec pos={x,y,z+1.1f,0}, dir={d>0.001f?dx/d:1,d>0.001f?dy/d:0,0,0};
+        /* damageShield checks the off-hand item kind and invokes the break effects. */
+        if ((unsigned)I(v,0xa7c)<4) {
+            ((Shatter)(b+0x5bf50))(v,99999,&pos,&dir);
+            if (P(b,0x697e48)!=m || agent(m,self)!=a) break;
+            if (agent(m,i)!=v) continue;
+        }
+        _Alignas(16) uint8_t hit[0x90];
+        for (int j=0;j<sizeof(hit);++j) ((volatile uint8_t *)hit)[j]=0;
+        I(hit,8)=self;
+        *(Vec *)(hit+12)=pos;
+        *(Vec *)(hit+28)=dir;
+        *(Vec *)(hit+44)=dir;
+        I(hit,0x3c)=8;
+        F(hit,0x44)=10000.0f;
+        I(hit,0x50)=1; /* piercing */
+        I(hit,0x54)=item;
+        I(hit,0x8c)=1;
+        ((Strike)(b+0x170c80))(m,self,i,hit);
+    }
+    return 1;
+}

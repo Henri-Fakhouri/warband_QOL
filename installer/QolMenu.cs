@@ -72,7 +72,8 @@ static partial class Package {
     // Automatically migrates and cleans up any legacy direct Templar or Rifle entries in menu_camp.
     static void SyncQolMenu(string folder, bool templarOn, bool rifleOn, int mask = 0) {
         bool sell = (mask & Sell) != 0, boost = (mask & Volunteers) != 0;
-        bool submenu = templarOn || rifleOn || sell;
+        bool saberOn = (mask & Saber) != 0;
+        bool submenu = templarOn || rifleOn || sell || saberOn;
         if (sell || boost) {
             string scripts = Path.Combine(PendorDir(folder), "scripts.txt");
             Check(File.Exists(scripts) && Hash(File.ReadAllBytes(scripts)) ==
@@ -152,13 +153,17 @@ static partial class Package {
                 subCount++;
             }
             if (templarOn) {
-                subChoices.Append(TemplarMenuChoices(qolTag));
+                subChoices.Append(TemplarMenuChoices(Path.GetDirectoryName(file),qolTag));
                 subCount += 2;
             }
             if (rifleOn) {
                 string rChoices = RifleMenuChoices(Path.GetDirectoryName(file), qolTag);
                 if (rChoices.Length == 0) throw new IOException("Personal Hunting Rifle items not registered.");
                 subChoices.Append(rChoices);
+                subCount += 2;
+            }
+            if (saberOn) {
+                subChoices.Append(SaberChoices(Path.GetDirectoryName(file),qolTag));
                 subCount += 2;
             }
             subChoices.Append(" mno_qol_back  0  Back_to_camp_menu.  1 2060 1 " + campTag + "  . ");
