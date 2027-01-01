@@ -56,6 +56,9 @@ def build():
  extra=extra.ljust(20480,b'\0')
  from features.rifle import install as rifle
  extra+=rifle(pe,data)
+ require(len(extra)==26624)
+ from features.lord_capture import install as lord_capture
+ extra+=lord_capture(pe,data)
  require(len(extra)<=28672)
  extra=extra.ljust(28672,b'\0')
  h=pe.sections[-1].get_file_offset()+40

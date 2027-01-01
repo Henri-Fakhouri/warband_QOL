@@ -25,7 +25,8 @@ with tempfile.TemporaryDirectory(prefix='Warband QoL ') as tmp:
     initial = sha(src)
     check('--verify')
     check('--install')
-    assert sha(dst) == '78cf37e24ef1acf8b77572679fdcef4edc8fff2382e37506f0df79c02d3ddccf'
+    assert sha(dst) == '42a0ca76d56ca477502127ae6064502aaea809ea21b4774ec14664dfb3ef3aed'
+    assert dst.read_bytes()[7571968 + 0xf05] == 1  # Bit 16 Exchange on, Bit 17 Lord Capture off by default.
     check('--install')
     assert set(game.iterdir()) == {src, dst}
     good = dst.read_bytes()
@@ -46,6 +47,7 @@ with tempfile.TemporaryDirectory(prefix='Warband QoL ') as tmp:
     assert profile.exists() and not dst.exists()
     image = profile.read_bytes()
     assert image[7571968 + 0xf02] == 0  # No quest, equipment, campaign or combat bits.
+    assert image[7571968 + 0xf05] == 1  # Bit 16 Exchange on, Bit 17 Lord Capture off by default.
     check("--install", module="Native")
     assert profile.read_bytes() == image
     check("--install", False, module="Pendor Enhanced")

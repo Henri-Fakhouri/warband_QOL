@@ -277,7 +277,8 @@ partial class Setup {
         ModuleRow(1,R,334,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
         ModuleRow(1,R,368,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99. Saved relations persist.");
         ModuleRow(1,R,402,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
-        Place(warning,"",R+2,462,363,62);
+        Row(1,R,436,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
+        Place(warning,"",R+2,478,363,56);
         warning.BackColor=Color.Transparent;warning.ForeColor=Russet;warning.Font=new Font("Georgia",10,FontStyle.Italic);
         pages[1].Add(warning);
         ActionButton(undo,"Previous settings",30,555,179,32,Cream);

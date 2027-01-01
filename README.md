@@ -20,7 +20,7 @@ Screenshots show a configured Pendor Enhanced installation. Fresh installations 
 
 | Availability | Features |
 | --- | --- |
-| General single-player tools | Loot All, Ctrl + drag, Upgrade All, Recruit All, Capture All, garrison transfers, Cheat XP, Max Stats and Multi Hit |
+| General single-player tools | Loot All, Ctrl + drag, Upgrade All, Recruit All, Capture All, garrison transfers, Cheat XP, Max Stats, Multi Hit and Always capture lords |
 | Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
 | Pendor Enhanced only | Quest markers, Knight Templar equipment, rifle, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
 
@@ -46,6 +46,15 @@ To change features, close the tracker game and reopen setup. **Apply changes** u
 ### Garrison transfers
 
 Enable **QoL → Garrison transfers** and **Show in-game buttons**. Existing installations retain their earlier selections, so check the new option when upgrading. Each click moves the chosen group immediately, including wounded soldiers. Heroes, companions and troops locked against transfer stay put. Each click stops after at most 8,192 actions. Post-battle recruitment and capture still have their own buttons.
+
+### Always capture lords
+
+Enable **Cheats → Always capture lords** (off in **Defaults**, on in **Select all**, available for all single-player modules with zero module file edits).
+
+- **100% post-battle capture of capturable heroes:** Removes the post-battle escape roll for regular faction lords, kings and Prophesy of Pendor Unique Spawns (`trp[300..318]`) across both PoP/Pendor Enhanced (`menu_total_victory`) and Native-style modules (`cf_check_hero_can_escape_from_player`).
+- **Preserves uncapturable special heroes:** Intentionally uncapturable quest leaders (such as Pendor's Quest 71 minor leaders outside the quest) and mercenary company leaders (`trp[1179..1189]`) still escape normally so campaign scripts remain intact.
+- **No captivity escapes from your party or owned fiefs:** Suppresses the 48-hour hero escape check (`randomly_make_prisoner_heroes_escape_from_party`) for your party (`p_main_party`) and your owned castles and towns (`slot_town_lord == trp_player`), while leaving AI-held castles and towns untouched so world wars do not stall. Diplomacy peace releases, accepted ransom offers and losing a battle/fief still work normally.
+- **Save-compatible and reversible:** Pure single-player engine hook with zero `.txt` edits; enable or disable mid-campaign at any time.
 
 ### Campaign options for Pendor Enhanced
 

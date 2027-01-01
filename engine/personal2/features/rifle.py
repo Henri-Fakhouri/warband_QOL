@@ -227,6 +227,6 @@ def install(pe, data):
     )
     assert len(header) == 544
     block = header + body + asm_values
-    if len(block) > 8192:
+    if len(block) > 6144:
         raise RuntimeError(f'Rifle native block too large: {len(block)}')
-    return block.ljust(8192, b'\0')
+    return block.ljust(6144, b'\0')

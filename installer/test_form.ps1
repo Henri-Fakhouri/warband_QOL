@@ -45,18 +45,18 @@ if($badge.Text -notlike '*verified*'){throw 'Supported WSE2 not detected'}
 $picker=$form.Controls | Where-Object {$_ -is [Windows.Forms.ComboBox]}
 if($picker.SelectedItem -ne 'Pendor Enhanced'){throw 'Module auto-selection failed'}
 if(!($form.Controls | Where-Object {$_.Text -eq 'Install'}).Enabled){throw 'Install not enabled'}
-$choices=0..16 | ForEach-Object {$form.Controls["option$_"]}
-if($choices.Count -ne 17 -or $choices[13].Checked -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
+$choices=0..17 | ForEach-Object {$form.Controls["option$_"]}
+if($choices.Count -ne 18 -or $choices[17].Checked -or $choices[13].Checked -or $choices[12].Checked -or $choices[11].Checked -or $choices[10].Checked -or $choices[9].Checked -or $choices[4].Checked){throw 'Wrong defaults'}
 if(!$choices[16].Checked){throw 'Missing exchange in defaults'}
 $form.ShowInTaskbar=$false
 $form.StartPosition='Manual'
 $form.Location=[Drawing.Point]::new(-5000,-5000)
 $form.Show()
 $help=$form.Controls | Where-Object {$_.Name -like '*Help'}
-if($help.Count -ne 21 -or ($help | Where-Object {!$_.AccessibleDescription})){throw 'Missing option help'}
-if(!$choices[16].Visible -or $choices[11].Visible){throw 'Wrong QoL page'}
+if($help.Count -ne 22 -or ($help | Where-Object {!$_.AccessibleDescription})){throw 'Missing option help'}
+if(!$choices[16].Visible -or $choices[11].Visible -or $choices[17].Visible){throw 'Wrong QoL page'}
 $form.Controls['cheatsTab'].PerformClick()
-if($choices[16].Visible -or !$choices[11].Visible -or !$choices[12].Visible){throw 'Wrong Cheats page'}
+if($choices[16].Visible -or !$choices[11].Visible -or !$choices[12].Visible -or !$choices[17].Visible){throw 'Wrong Cheats page'}
 $form.Controls['qolTab'].PerformClick()
 $form.Hide()
 $choices[4].Checked=$true
@@ -108,7 +108,7 @@ if(!$play.Enabled -or $apply.Enabled -or $pack.GetMethod('Installed').Invoke($nu
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 32){throw 'Redo missing'}
 if(@(Get-ChildItem -LiteralPath $dir -Force -File).Count -ne 3){throw 'Unexpected files after changes'}
 $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Select all'}),@([EventArgs]::Empty))
-if(@($choices | Where-Object {$_.Checked}).Count -ne 17){throw 'Select all failed'}
+if(@($choices | Where-Object {$_.Checked}).Count -ne 18){throw 'Select all failed'}
 $choices[11].Checked=$false # this minimal fixture has no Pendor asset files
 $choices[13].Checked=$false
 $choices[14].Checked=$false
@@ -121,10 +121,17 @@ if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 1024){thr
 $click.Invoke($undo,@([EventArgs]::Empty))
 if(!$choices[10].Checked -or !$choices[6].Checked){throw 'Multi Hit history failed'}
 $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventArgs]::Empty))
-if($choices[10].Checked -or $choices[11].Checked -or $choices[12].Checked -or $choices[13].Checked){throw 'Combat/equipment cheat in Defaults'}
+if($choices[10].Checked -or $choices[11].Checked -or $choices[12].Checked -or $choices[13].Checked -or $choices[17].Checked){throw 'Combat/equipment/capture cheat in Defaults'}
 $click.Invoke($apply,@([EventArgs]::Empty))
 if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 1024){throw 'Lost bit 10'}
-'PASS: Multi Hit alone, Select all (17 options), history and Defaults'
+foreach($choice in $choices){$choice.Checked=$false}
+$choices[17].Checked=$true
+$click.Invoke($apply,@([EventArgs]::Empty))
+if($pack.GetMethod('Installed').Invoke($null,[string[]]@($output)) -ne 131072){throw 'Always capture lords alone failed'}
+$click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Defaults'}),@([EventArgs]::Empty))
+$click.Invoke($apply,@([EventArgs]::Empty))
+if($pack.GetMethod('Previous').Invoke($null,[string[]]@($output)) -ne 131072){throw 'Lost bit 17 history'}
+'PASS: Multi Hit alone, Always capture lords alone, Select all (18 options), history and Defaults'
 
 # Verify Spartan Kick standalone (4096), combined with Multi Hit (5120), sounds.txt round-trip & restore
 $soundsSrc=Join-Path $Game 'Modules\Pendor Enhanced\sounds.txt'
@@ -297,11 +304,11 @@ $click.Invoke(($form.Controls | Where-Object {$_.Text -eq 'Select all'}),@([Even
 foreach($i in 8,11,13,14,15){
     if($choices[$i].Enabled -or $choices[$i].Checked -or $form.Controls["option$($i)Help"].AccessibleDescription -notlike 'Requires Pendor Enhanced*'){throw "Leaked option $i"}
 }
-if(!$choices[12].Enabled -or !$choices[16].Checked){throw 'Missing supported actions'}
+if(!$choices[12].Enabled -or !$choices[16].Checked -or !$choices[17].Enabled -or !$choices[17].Checked){throw 'Missing supported actions'}
 $click.Invoke($apply,@([EventArgs]::Empty))
 $nativeInfo=$pack.GetMethod('LaunchInfo').Invoke($null,[string[]]@($dir,'Native'))
 $nativeExe=$nativeInfo.FileName
-if($nativeExe -eq $output -or $nativeInfo.Arguments -ne '--no-intro --module Native' -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($nativeExe)) -ne 71423){throw 'Wrong Native launch'}
+if($nativeExe -eq $output -or $nativeInfo.Arguments -ne '--no-intro --module Native' -or $pack.GetMethod('Installed').Invoke($null,[string[]]@($nativeExe)) -ne 202495){throw 'Wrong Native launch'}
 $nativeLink=Join-Path $dir ($pack.GetMethod('Shortcut').Invoke($null,[string[]]@($dir,'Native',$dir)))
 if((New-Object -ComObject WScript.Shell).CreateShortcut($nativeLink).TargetPath -ne $nativeExe){throw 'Wrong Native shortcut'}
 Remove-Item -LiteralPath $nativeLink

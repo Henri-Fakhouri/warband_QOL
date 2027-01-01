@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "ac3fe117863a666b6c8b58374163bc69eb3b84e195172085fa416e9313a21e40";
+    public const string OutputHash = "70acd5741916a30af06d662a5cfe306b9ca8073770cd8e01bc26ff955a1fd032";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string Legacy17Hash = "ac3fe117863a666b6c8b58374163bc69eb3b84e195172085fa416e9313a21e40";
     const string LegacyExchangeHash = "b89a2c4b94eb6ef84f0cb9d5d70ad655ffd73607ac776655b2c8860dcf66ade8";
     const string LegacyHeroHash = "ef5accfdcd9285e52ab56f8d88734437aeb547ef31b9436671b2d7d693964c97";
     const string LegacyF7Hash = "f8a57156c7d7a0e56185743918ab9fc5d0f3001a62880a3721f2f63f2b37b582";
@@ -25,7 +26,7 @@ static partial class Package {
     const string Legacy12Hash = "690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
     const string Legacy13Hash = "a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac";
     const string LegacyRifleHash = "7701188d4be5936042c13f9db16d712bd671e36608848f961ed237574b9c3265";
-    public const int Exchange = 65536, Defaults = 495 | Exchange, All = 131071, Tools = All & ~192;
+    public const int Exchange = 65536, LordCapture = 131072, Defaults = 495 | Exchange, All = 262143, Tools = All & ~192;
     const int MaskOffset = 7571968 + 0xf00, Checksum = 416;
     const long CurrentSize = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
 
@@ -69,8 +70,13 @@ static partial class Package {
             if ((previous == 0 || Valid(previous)) && Valid(mask) && saved == BitConverter.ToUInt32(image, Checksum)) {
                 if (len == CurrentSize) {
                     Configure(image, All);
-                    string normalized = Hash(image);
-                    if (normalized == OutputHash || normalized == LegacyExchangeHash) return history ? previous : mask;
+                    if (Hash(image) == OutputHash) return history ? previous : mask;
+                    if (mask <= 131071 && previous <= 131071) {
+                        Configure(image, 131071);
+                        string hash = Hash(image);
+                        if (hash == Legacy17Hash || hash == LegacyExchangeHash)
+                            return history ? previous : mask;
+                    }
                     if (mask <= 65535 && previous <= 65535) {
                         Configure(image, 65535);
                         string hash = Hash(image);
@@ -562,7 +568,7 @@ partial class Setup : Form {
         status.ForeColor = ok ? Color.FromArgb(32, 92, 70) : Color.FromArgb(148, 52, 32);
     }
 
-    CheckBox[] options = new CheckBox[17];
+    CheckBox[] options = new CheckBox[18];
     CheckBox build = new Setting();
     CheckBox love = new Setting();
     CheckBox personal = new Setting();
