@@ -62,13 +62,18 @@ partial class Setup {
         public string Key="";
         bool over;
         public Setting() {
-            AutoSize=false;Cursor=Cursors.Hand;BackColor=Color.Transparent;
+            AutoSize=false;Cursor=Cursors.Hand;BackColor=Cream;
             SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true);
         }
         protected override void OnMouseEnter(EventArgs e){over=true;Invalidate();base.OnMouseEnter(e);}
         protected override void OnMouseLeave(EventArgs e){over=false;Invalidate();base.OnMouseLeave(e);}
         protected override void OnPaint(PaintEventArgs e) {
+            // ButtonBase can skip background painting. Cover the entire reused
+            // buffer with this row's part of the parchment before drawing text.
             var g=e.Graphics; float scale=Height/34f;
+            g.Clear(BackColor);
+            if(Parent!=null && Parent.BackgroundImage!=null)
+                g.DrawImage(Parent.BackgroundImage,-Left,-Top,Parent.ClientSize.Width,Parent.ClientSize.Height);
             int side=(int)(18*scale),y=(Height-side)/2;
             Color color=Enabled?(over?Russet:Ink):Color.FromArgb(141,126,103);
             var box=new Rectangle(2,y,side,side);
