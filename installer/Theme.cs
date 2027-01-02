@@ -154,7 +154,7 @@ partial class Setup {
         Choice(i,title,x,y);
         var c=(Setting)options[i]; c.Key=key;
         pages[sheet].Add(c); Help(c,hint,x+340,y,sheet);
-        if (sheet==1) c.Height=pages[sheet][pages[sheet].Count-1].Height=31;
+        if (sheet==1 || (sheet==0 && x<100 && y<400)) c.Height=pages[sheet][pages[sheet].Count-1].Height=31;
     }
     void ModuleRow(int sheet,int x,int y,CheckBox c,string id,string title,string hint) {
         Place(c,title,x,y,337,sheet==1?31:34); c.Name=id;
@@ -253,12 +253,13 @@ partial class Setup {
         const int L=51,R=462;
         Group(0,"Inventory & map",L,231);
         Row(0,L,266,0,"Loot all","Take battlefield loot until your backpack fills. Includes items below the visible rows.","F8");
-        Row(0,L,300,5,"Quick item transfer","Hold Ctrl and drag with the left mouse button to transfer items. In inventory, items left on the discard side are lost when you leave.","Ctrl + drag");
-        Row(0,L,334,8,"Quest markers","Cycle through quest givers with F5 and destinations with F6 on the world map. Uses Pendor Enhanced quest IDs.","F5 / F6");
-        Group(0,"Controls",L,399);
-        Row(0,L,435,6,"Show in-game buttons","Show clickable buttons. Garrison transfers and Max Stats need this setting.");
-        Row(0,L,469,7,"Enable hotkeys","Enable F5 to F10 for selected tools. F7 runs Cheat XP followed by Upgrade All when both are enabled.");
-        Row(0,L,503,22,"Sprint on foot","Hold Left or Right Alt while moving forward on foot to sprint smoothly (1.55x to 1.85x with Athletics, no stamina). Works in all single-player modules.","Alt");
+        Row(0,L,298,5,"Quick item transfer","Hold Ctrl and drag with the left mouse button to transfer items. In inventory, items left on the discard side are lost when you leave.","Ctrl + drag");
+        Row(0,L,330,8,"Quest markers","Cycle through quest givers with F5 and destinations with F6 on the world map. Uses Pendor Enhanced quest IDs.","F5 / F6");
+        Row(0,L,362,23,"Sort inventory","Adds a Sort button on every inventory screen (Inventory, Loot, Trade, Chest, Companion) that organizes your backpack: Rare/Valuables, Books, Food (+Morale), Trade Goods, Weapons & Shields, Armor, Horses.");
+        Group(0,"Controls",L,402);
+        Row(0,L,436,6,"Show in-game buttons","Show clickable buttons. Garrison transfers, Max Stats and Sort inventory need this setting.");
+        Row(0,L,470,7,"Enable hotkeys","Enable F5 to F10 for selected tools. F7 runs Cheat XP followed by Upgrade All when both are enabled.");
+        Row(0,L,504,22,"Sprint on foot","Hold Left or Right Alt while moving forward on foot to sprint smoothly (1.55x to 1.85x with Athletics, no stamina). Works in all single-player modules.","Alt");
         Group(0,"Party & garrison",R,231);
         Row(0,R,266,1,"Upgrade all","Buy available promotions with your gold. Where both paths are available, the choice is random. F7 also grants XP if Cheat XP is enabled.");
         Row(0,R,300,2,"Recruit rescued troops","Recruit rescued regular soldiers after a battle up to your party limit.","F9");

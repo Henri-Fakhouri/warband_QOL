@@ -20,7 +20,7 @@ Screenshots show a configured Pendor Enhanced installation. Fresh installations 
 
 | Availability | Features |
 | --- | --- |
-| General single-player tools | Loot All, Ctrl + drag, Upgrade All, Recruit All, Capture All, garrison transfers, Cheat XP, Max Stats, Multi Hit, No horse knockdowns and Always capture lords |
+| General single-player tools | Loot All, Ctrl + drag, Sort inventory, Upgrade All, Recruit All, Capture All, garrison transfers, Sprint on foot, Cheat XP, Max Stats, Multi Hit, No horse knockdowns and Always capture lords |
 | Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
 | Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, lightsaber, favored auto-battle, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
 

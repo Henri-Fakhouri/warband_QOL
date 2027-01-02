@@ -213,9 +213,15 @@ def assemble_source(entry,grid):
     done:
     mov rcx,rbp
     test byte ptr [rbx+0x859f00],32
-    jz vanilla_grid
+    jz check_sort
     mov rdx,rbx
     call 0x85b000
+    check_sort:
+    test byte ptr [rbx+0x859f05],128
+    jz vanilla_grid
+    mov rcx,rbp
+    mov rdx,rbx
+    call 0x868600
     vanilla_grid:
     mov rcx,rbp
     add rsp,40

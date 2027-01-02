@@ -100,10 +100,10 @@ put(loot+0x128,16)
 def inv(**kw):test(key=0,parent=popup,live=True,**kw)
 for m in (0,2,3,4):inv(mode=m,block=True)
 inv(name='menu_camp',block=True)
-assert len(created)==4
+assert len(created)==5  # 4 party buttons + Sort created once across inventory modes
 inv(block=True)
 inv(block=True)
-assert len(created)==5
+assert len(created)==6  # + Loot All
 click(0)
 inv(mouse=1)
 inv(block=True)
@@ -112,7 +112,7 @@ inv(drag=1,block=True)
 inv(block=True)
 reset(0x1363ad)
 inv(block=True)
-assert len(created)==6
+assert len(created)==8  # reset recreated both Loot All and Sort
 print('All native button tests passed')
 
 

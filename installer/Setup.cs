@@ -10,11 +10,12 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "46957e9cc1be85af9d509056da5713415363fc35b6d2030e170bc12265056f27";
+    public const string OutputHash = "9075f621f352396730042d3ba9fccc5f377745a6eeee978dec050bf818fbc1df";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
+    const string Legacy23dHash = "46957e9cc1be85af9d509056da5713415363fc35b6d2030e170bc12265056f27";
     const string Legacy23cHash = "dd83c99006917cbf4153be02480307f1033f21d0801b661272791f5e7e8a3494";
     const string Legacy23bHash = "54efa14d19e0ed6e3b293259edf8da45e2e0ae1de2aa95c65edce445445045fd";
     const string Legacy23aHash = "d41fc8e18224d56a31bcbe1ac0a6482d68bff932cf3f23ddd6d10b27e39c15ea";
@@ -37,13 +38,13 @@ static partial class Package {
     const string Legacy12Hash = "690c5fc1d5c0979ccbf7d3f4e3602fd5713e53743f02e27ef9b95dc77967db5f";
     const string Legacy13Hash = "a27a57fee1d1170c8c7613aafbaf2aa5e362f790a63666c6570e806e909482ac";
     const string LegacyRifleHash = "7701188d4be5936042c13f9db16d712bd671e36608848f961ed237574b9c3265";
-    public const int Exchange = 65536, LordCapture = 131072, AutoBattle = 2097152, Sprint = 4194304, Defaults = 495 | Exchange, All = 8388607, Tools = All & ~192;
+    public const int Exchange = 65536, LordCapture = 131072, AutoBattle = 2097152, Sprint = 4194304, SortInv = 8388608, Defaults = 495 | Exchange | SortInv, All = 16777215, Tools = All & ~192;
     const int MaskOffset = 7571968 + 0xf00, Checksum = 416;
     const long CurrentSize = 7637504, Legacy23Size = 7633408, Legacy22Size = 7629312, Legacy21Size = 7625216, Legacy20Size = 7621120, Legacy18Size = 7604736, Legacy13Size = 7596544, LegacySize = 7588352;
 
     public static bool Valid(int mask) {
         return mask >= 0 && mask <= All && (mask & Package.Tools) != 0 &&
-            ((mask & (512 | Exchange)) == 0 || (mask & 64) != 0) &&
+            ((mask & (512 | Exchange | SortInv)) == 0 || (mask & 64) != 0) &&
             ((mask & 16) == 0 || (mask & 64) != 0 || (mask & 130) == 130) &&
             ((mask & 15) == 0 || (mask & 192) != 0);
     }
@@ -82,8 +83,12 @@ static partial class Package {
                 if (len == CurrentSize) {
                     Configure(image, All);
                     if (Hash(image) == OutputHash) return history ? previous : mask;
-                } else if (len == Legacy23Size) {
-                    Configure(image, All);
+                    if (mask <= 8388607 && previous <= 8388607) {
+                        Configure(image, 8388607);
+                        if (Hash(image) == Legacy23dHash) return history ? previous : mask;
+                    }
+                } else if (len == Legacy23Size && mask <= 8388607 && previous <= 8388607) {
+                    Configure(image, 8388607);
                     string normalized = Hash(image);
                     if (normalized == Legacy23cHash || normalized == Legacy23bHash || normalized == Legacy23aHash) return history ? previous : mask;
                 } else if (len == Legacy22Size && mask <= 4194303 && previous <= 4194303) {
@@ -625,7 +630,7 @@ partial class Setup : Form {
         status.ForeColor = ok ? Color.FromArgb(32, 92, 70) : Color.FromArgb(148, 52, 32);
     }
 
-    CheckBox[] options = new CheckBox[23];
+    CheckBox[] options = new CheckBox[24];
     CheckBox build = new Setting();
     CheckBox love = new Setting();
     CheckBox personal = new Setting();
@@ -684,11 +689,12 @@ partial class Setup : Form {
         c.CheckedChanged += delegate {
             if (loading) return;
             bool combo = options[1].Checked && options[7].Checked;
-            if (c.Checked && (i == 16 || i == 9 || (i == 4 && !combo))) options[6].Checked = true;
+            if (c.Checked && (i == 23 || i == 16 || i == 9 || (i == 4 && !combo))) options[6].Checked = true;
             if (!options[6].Checked) {
                 if (!combo) options[4].Checked = false;
                 options[9].Checked = false;
                 options[16].Checked = false;
+                options[23].Checked = false;
             }
             UpdateChoices();
         };

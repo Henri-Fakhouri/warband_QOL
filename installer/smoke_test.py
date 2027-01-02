@@ -25,8 +25,8 @@ with tempfile.TemporaryDirectory(prefix='Warband QoL ') as tmp:
     initial = sha(src)
     check('--verify')
     check('--install')
-    assert sha(dst) == 'a6c568433e69b0520583ee172cb9ae81354587de6665d43724783bc27f32d723'
-    assert dst.read_bytes()[7571968 + 0xf05] == 1  # Bit 16 Exchange on, Bits 17/18 off by default.
+    assert sha(dst) == '1800ab3bdb8d3d12e1c7432bcc50cf20d01d296c262b42da2147cb6903a25fec'
+    assert dst.read_bytes()[7571968 + 0xf05] == 129  # Bit 16 Exchange + Bit 23 SortInv on; Bits 17..22 off by default.
     check('--install')
     assert set(game.iterdir()) == {src, dst}
     good = dst.read_bytes()
@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix='Warband QoL ') as tmp:
     assert profile.exists() and not dst.exists()
     image = profile.read_bytes()
     assert image[7571968 + 0xf02] == 0  # No quest, equipment, campaign or combat bits.
-    assert image[7571968 + 0xf05] == 1  # Bit 16 Exchange on, Bits 17/18 off by default.
+    assert image[7571968 + 0xf05] == 129  # Bit 16 Exchange + Bit 23 SortInv on; Bits 17..22 off by default.
     check("--install", module="Native")
     assert profile.read_bytes() == image
     check("--install", False, module="Pendor Enhanced")

@@ -33,6 +33,7 @@ def install(pe,data,entry,payload):
  mov [rax+{STATE-RESET+0x148}],rdx
  mov [rax+{STATE-RESET+0x150}],rdx
  mov [rax+{STATE-RESET+0x158}],rdx
+ mov [rax+{STATE-RESET+0x160}],rdx
  mov [rax+{STATE-RESET+64}],rdx
  mov [rax+{STATE-RESET+256}],rdx
  jmp 0x38fc80
@@ -101,7 +102,7 @@ def install(pe,data,entry,payload):
  for name,x,y in buttons:
   assert len(name)<16
   blob+=struct.pack('<16sfff4x',name.encode(),x,y,.04)
- # Bits 0..4 follow buttons, 5 sweep, 6 buttons, 7 keyboard, 8..15 high byte, +4 rifle reload key (DIK_T=20), +5/+6 bits 16..22 and history.
+ # Bits 0..4 follow buttons, 5 sweep, 6 buttons, 7 keyboard, 8..15 high byte, +4 rifle reload key (DIK_T=20), +5/+6 bits 16..23 and history.
  assert len(blob)<=0xf00
- return blob.ljust(0xf00,b'\0')+b'\xff\0\xff\0\x14\x7f\0'
+ return blob.ljust(0xf00,b'\0')+b'\xff\0\xff\0\x14\xff\0'
 
