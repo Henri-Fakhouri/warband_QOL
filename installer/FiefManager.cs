@@ -21,8 +21,7 @@ static partial class Package {
         string dir = PendorDir(folder);
         string original;
         bool repairable;
-        if (Hash(File.ReadAllBytes(Path.Combine(dir, "scripts.txt"))) !=
-            "c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca")
+        if (!CampaignScripts(Path.Combine(dir, "scripts.txt")))
             throw new IOException("Fief Manager requires compatible Pendor Enhanced scripts.txt.");
         if (Hash(File.ReadAllBytes(Path.Combine(dir, "simple_triggers.txt"))) !=
             "2d2b121d6a7124fee940293f60532566843ca7a8b52163f5b8cce69aedd540bb")
@@ -60,7 +59,8 @@ static partial class Package {
         }
 
         byte[] cleanBytes = Bytes.GetBytes(clean);
-        if (Hash(cleanBytes) != StockPresentationsHash) {
+        string cleanHash = Hash(cleanBytes);
+        if (cleanHash != StockPresentationsHash && cleanHash != ReducedReport) {
             if (!enabled && marker < 0) return;
             throw new IOException("Unsupported Pendor Enhanced presentations.txt. Fief Manager cannot be applied safely.");
         }

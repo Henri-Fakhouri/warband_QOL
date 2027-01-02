@@ -511,6 +511,7 @@ static partial class Package {
 
     public static int ModuleState(string folder, out int supported) {
         int state = MenuState(folder, out supported);
+        state |= EconomyState(folder, ref supported);
         string file = DialogFile(folder);
         if (!File.Exists(file)) return state;
         string original; bool repairable;
@@ -518,8 +519,7 @@ static partial class Package {
         if (enabled < 0) return state;
         if (repairable) supported |= 8;
         string scripts = Path.Combine(Path.GetDirectoryName(file), "scripts.txt");
-        if ((enabled & 4) != 0 || (File.Exists(scripts) &&
-            Hash(File.ReadAllBytes(scripts)) == "c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca")) supported |= 4;
+        if ((enabled & 4) != 0 || CampaignScripts(scripts)) supported |= 4;
         return state | enabled;
     }
 
@@ -538,7 +538,12 @@ static partial class Package {
             throw new IOException("Pendor files changed. Reopen setup.");
         bool dialogue = ((from ^ to) & 12) != 0;
         if (dialogue) SetDialogue(folder, from, to);
-        try { if (((from ^ to) & 3) != 0) SetMenus(folder, from & 3, to & 3); }
+        bool menus = ((from ^ to) & 3) != 0;
+        try {
+            if (menus) SetMenus(folder, from & 3, to & 3);
+            try { SetEconomy(folder, from, to); }
+            catch { if (menus) SetMenus(folder, to & 3, from & 3); throw; }
+        }
         catch { if (dialogue) SetDialogue(folder, to, from); throw; }
     }
 
@@ -638,8 +643,10 @@ partial class Setup : Form {
     CheckBox love = new Setting();
     CheckBox personal = new Setting();
     CheckBox steward = new Setting();
+    CheckBox wages = new Setting(), markets = new Setting();
     int menuState;
-    int SelectedMenus() { return (build.Checked ? 1 : 0) | (love.Checked ? 2 : 0) | (personal.Checked ? 4 : 0) | (steward.Checked ? 8 : 0); }
+    int SelectedMenus() { return (build.Checked ? 1 : 0) | (love.Checked ? 2 : 0) | (personal.Checked ? 4 : 0) | (steward.Checked ? 8 : 0) |
+        (wages.Checked ? Package.GarrisonPay : 0) | (markets.Checked ? Package.MarketCash : 0); }
     bool ready, loading, upgrade;
     int current = -1, previous;
     Button play = new Button(), undo = new Button();
@@ -660,9 +667,9 @@ partial class Setup : Form {
         int mask = Mask();
         bool changed = upgrade || SelectedMenus() != menuState;
         int n = options.Take(6).Count(c => c.Checked) + options.Skip(8).Count(c => c.Checked)
-            + new[]{build, love, personal, steward}.Count(c=>c.Checked);
+            + new[]{build, love, personal, steward, wages, markets}.Count(c=>c.Checked);
         int total = options.Where((c,i) => i != 6 && i != 7 && c.Enabled).Count()
-            + new[]{build, love, personal, steward}.Count(c=>c.Enabled);
+            + new[]{build, love, personal, steward, wages, markets}.Count(c=>c.Enabled);
         count.Text = n + " of " + total + " features selected";
         install.Enabled = ready && Package.Valid(mask) && (mask != current || changed);
         play.Enabled = shortcut.Enabled = ready && mask == current && !changed;
@@ -737,7 +744,7 @@ partial class Setup : Form {
         ready = play.Enabled = undo.Enabled = install.Enabled = shortcut.Enabled = remove.Enabled = false;
         menuState = allowed = previous = 0;
         current = -1;
-        CheckBox[] edits = {build,love,personal,steward};
+        CheckBox[] edits = {build,love,personal,steward,wages,markets};
         loading = true;
         foreach (var c in options.Concat(edits)) c.Enabled = c.Checked = false;
         loading = false;
@@ -770,8 +777,8 @@ partial class Setup : Form {
                 hints.SetToolTip(help,tip);
                 hints.SetToolTip(c,tip);
             }
-            warning.Text = Enhanced ? "Pendor edits apply across launchers. Back up your campaign before enabling equipment." :
-                "Equipment and campaign cheats require Pendor Enhanced. Other modules use separate settings.";
+            warning.Text = Enhanced ? "Back up saves. Edits affect all Pendor launchers." :
+                "Pendor-only cheats are disabled for other modules.";
             ready = true;
             SelectMask(current < 0 ? Package.Defaults : current);
         } catch (Exception e) { Report(e.Message, false); }

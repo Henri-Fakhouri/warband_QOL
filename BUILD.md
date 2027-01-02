@@ -114,6 +114,8 @@ The 1,651 original item rows, including itm_items_end at 1650, retain their orde
 
 Camp checks capacity (2167) before each batch of ten troop_add_item operations. The old claim marker is ignored and left intact. The game uses native troop equipment eligibility.
 
+The Pendor module settings in installer/Economy.cs use independent flags 16 (garrison wages) and 32 (merchant cash). They do not consume Tracker bits. Wages change the player subtotal in calculate_player_faction_wage and the budget report from /2 to ×3/20. Market funds modify two existing daily triggers without adding trigger IDs. The installer checks both original and modified file hashes, treating the Fief Manager presentation as a separate suffix.
+
 The installer verifies the Pendor scripts hash before enabling the campaign tools. The prisoner choice mirrors the broker branch of game_get_prisoner_price and uses troop_add_gold after removing regular party stacks backwards. The stock sell_all_prisoners script can also sell center prisoners. The village menu quadruples its local count before calculating the displayed quote and passes that offer to village_recruit_volunteers_recruit only on purchase.
 
 The rifle intercepts getAmmoValues at 0x4ea12 and 0x62cd7 only for the current single-player character wielding the custom rifle. It returns the registered cartridge kind with a virtual reserve and slot -1. The magazine still decrements after a successful shot and refills after a completed reload. Keep the cartridge definition for projectile metadata and save compatibility.

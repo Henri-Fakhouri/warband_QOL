@@ -89,6 +89,7 @@ def compile_setup(game):
             str(ROOT / 'installer' / 'Heraldry.cs'),
             str(ROOT / 'installer' / 'Spartan.cs'),
             str(ROOT / 'installer' / 'Rifle.cs'),
+            str(ROOT / 'installer' / 'Economy.cs'),
             str(ROOT / 'installer' / 'FiefManager.cs'),
             str(ROOT / 'installer' / 'QolMenu.cs'),
             str(ROOT / 'installer' / 'Setup.cs'),

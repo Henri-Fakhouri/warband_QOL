@@ -225,8 +225,7 @@ static partial class Package {
         bool submenu = templarOn || rifleOn || sell || saberOn || maxFiefs || loveOn;
         if (sell || boost) {
             string scripts = Path.Combine(PendorDir(folder), "scripts.txt");
-            Check(File.Exists(scripts) && Hash(File.ReadAllBytes(scripts)) ==
-                "c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca", "campaign scripts");
+            Check(CampaignScripts(scripts), "campaign scripts");
         }
         string file = Menu(folder);
         if (!File.Exists(file)) {

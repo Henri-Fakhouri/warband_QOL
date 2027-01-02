@@ -154,13 +154,13 @@ partial class Setup {
         Choice(i,title,x,y);
         var c=(Setting)options[i]; c.Key=key;
         pages[sheet].Add(c); Help(c,hint,x+340,y,sheet);
-        if (sheet==1 || (sheet==0 && x<100 && y<400)) c.Height=pages[sheet][pages[sheet].Count-1].Height=31;
+        if (sheet==1 || (sheet==0 && x<100 && y<400)) c.Height=pages[sheet][pages[sheet].Count-1].Height=sheet==1 && x>100 ? 28 : 31;
     }
     void ModuleRow(int sheet,int x,int y,CheckBox c,string id,string title,string hint) {
         Place(c,title,x,y,337,sheet==1?31:34); c.Name=id;
         c.CheckedChanged+=delegate{if(!loading)UpdateChoices();};
         pages[sheet].Add(c);Help(c,hint,x+340,y,sheet);
-        if (sheet==1) pages[sheet][pages[sheet].Count-1].Height=31;
+        if (sheet==1) c.Height=pages[sheet][pages[sheet].Count-1].Height=28;
     }
     Button ActionButton(Button button,string title,int x,int y,int w,int h,Color fill) {
         Place(button,title,x,y,w,h);
@@ -280,14 +280,16 @@ partial class Setup {
         Row(1,L,514,19,"No horse knockdowns","Stay on your feet when horses charge into you. You still take damage and can be knocked unconscious. Other troops and weapon hits are unaffected.");
         Group(1,"Campaign cheats",R,231);
         Row(1,R,264,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
-        Row(1,R,295,15,"4x village recruits","Pendor Enhanced. Quadruple the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
-        ModuleRow(1,R,326,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
-        ModuleRow(1,R,357,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99, plus a Camp > Warband QoL button to set all your faction's villages, castles and towns to 99 at once. Saved relations persist.");
-        ModuleRow(1,R,388,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
-        Row(1,R,419,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
-        Row(1,R,450,21,"Favored auto-battle","Improves your auto-battle odds without removing risk: counts your commander (soft-capped) and companion live skills/stats, gives Custom Knighthood Order troops a secret boost and 2x dodge, applies real party Surgery and Tactics, and stops companion 1-hit KOs. Noldor multipliers and AI battles stay unchanged.");
-        Place(warning,"",R+2,488,363,52);
-        warning.BackColor=Color.Transparent;warning.ForeColor=Russet;warning.Font=new Font("Georgia",10,FontStyle.Italic);
+        Row(1,R,292,15,"4x village recruits","Pendor Enhanced. Quadruple the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
+        ModuleRow(1,R,320,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
+        ModuleRow(1,R,348,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99, plus a Camp > Warband QoL button to set all your faction's villages, castles and towns to 99 at once. Saved relations persist.");
+        ModuleRow(1,R,376,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
+        Row(1,R,404,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
+        Row(1,R,432,21,"Favored auto-battle","Improves your auto-battle odds without removing risk: counts your commander (soft-capped) and companion live skills/stats, gives Custom Knighthood Order troops a secret boost and 2x dodge, applies real party Surgery and Tactics, and stops companion 1-hit KOs. Noldor multipliers and AI battles stay unchanged.");
+        ModuleRow(1,R,460,wages,"wages","15% garrison wages","Pendor Enhanced. Your garrisons cost 15% of regular pay instead of 50%. Field armies and spouse rates stay unchanged.");
+        ModuleRow(1,R,488,markets,"markets","3x market funds","Pendor Enhanced. Triples daily cash thresholds and refill ranges for town merchants, Quigfen and the Noldor merchant. Depleted shops reach the new minimum on refresh.");
+        Place(warning,"",R+2,517,363,26);
+        warning.BackColor=Color.Transparent;warning.ForeColor=Russet;warning.Font=new Font("Georgia",9,FontStyle.Italic);
         pages[1].Add(warning);
         ActionButton(undo,"Previous settings",30,555,179,32,Cream);
         ActionButton(new Button(),"Select all",491,555,113,32,Cream).Click+=delegate{SelectMask(Package.All);};
