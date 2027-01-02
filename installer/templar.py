@@ -101,7 +101,7 @@ def compile_recipe(game, dest):
     items = (module/'item_kinds1.txt').read_bytes()
     ini = (module/'module.ini').read_bytes()
     # Allow reproducible builds from a previously registered module.
-    for name in (b'qol_arc_blade', b'warband_qol_rifle', b'qolt_order'):
+    for name in (b'qol_giant_bonk', b'qol_arc_blade', b'warband_qol_rifle', b'qolt_order'):
         ini = ini.replace(b'\r\nload_mod_resource = '+name+b'\r\n',b'')
     original=items
     rows=[l for l in items.splitlines() if l.startswith(b' itm_')]

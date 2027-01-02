@@ -322,7 +322,7 @@ static partial class Package {
             }
             if (saberOn) {
                 subChoices.Append(SaberChoices(Path.GetDirectoryName(file),qolTag));
-                subCount += 2;
+                subCount += 4;
             }
             subChoices.Append(" mno_qol_back  0  Back_to_camp_menu.  1 2060 1 " + campTag + "  . ");
             subCount += 1;

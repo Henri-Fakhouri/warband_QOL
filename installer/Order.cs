@@ -93,7 +93,7 @@ static partial class Package {
         string oldIni = Bytes.GetString(File.ReadAllBytes(ini));
         bool hadRifleIni = oldIni.Contains(RifleResLine);
         bool hadOrderIni = oldIni.Contains(Load);
-        string config = oldIni.Replace(SaberLoad,"").Replace(Load,"")
+        string config = oldIni.Replace(SaberLoad,"").Replace(BonkLoad,"").Replace(Load,"")
                               .Replace("\r\n"+RifleResLine+"\r\n","").TrimEnd('\r','\n');
         Check(Hash(Bytes.GetBytes(config)) == IniHash, "module.ini");
 
@@ -123,7 +123,7 @@ static partial class Package {
             }
         }
         if (!hadOrderIni) {
-            string nextIni = config + Load + (oldIni.Contains(SaberLoad) ? SaberLoad : "") + (hadRifleIni ? "\r\n" + RifleResLine + "\r\n" : "");
+            string nextIni = config + Load + (oldIni.Contains(SaberLoad) ? SaberLoad : "") + (oldIni.Contains(BonkLoad) ? BonkLoad : "") + (hadRifleIni ? "\r\n" + RifleResLine + "\r\n" : "");
             ReplaceModule(ini, Bytes.GetBytes(oldIni), Bytes.GetBytes(nextIni));
         }
         if (hadOrderItems && migrated != oldItems) {

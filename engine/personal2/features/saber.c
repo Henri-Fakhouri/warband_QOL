@@ -14,16 +14,24 @@ static Ptr agent(Ptr m, int i, int type) {
     return I(a,8) && I(a,12)==i && I(a,0x28)==type && I(a,0x30)==1 ? a : 0;
 }
 
-static int wielded(Ptr b, Ptr a) {
+static int matches(Ptr name, const char *key, int n) {
+    if (!P(name,8) || I(name,20) != n) return 0;
+    for (int i=0; i<n; ++i)
+        if (P(name,8)[i] != key[i]) return 0;
+    return 1;
+}
+
+static int wielded(Ptr b, Ptr a, int *damage) {
     int slot = I(a,0xa78);
     if ((unsigned)slot >= 4) return -1;
     int id = I(a,0xa1c + 8*slot);
     if (id < 0 || id >= I(b,0x697e74) || !P(b,0x697e30)) return -1;
     Ptr name = P(b,0x697e30) + (uintptr_t)id*0x770 + 0x90;
-    const char key[] = "itm_qol_lightsaber";
-    if (!P(name,8) || I(name,20) != sizeof(key)-1) return -1;
-    for (int i=0; i<sizeof(key)-1; ++i)
-        if (P(name,8)[i] != key[i]) return -1;
+    const char saberKey[] = "itm_qol_lightsaber";
+    const char bonkKey[] = "itm_qol_giant_bonk";
+    if (matches(name, bonkKey, sizeof(bonkKey)-1)) *damage = 2; /* blunt */
+    else if (matches(name, saberKey, sizeof(saberKey)-1)) *damage = 1; /* pierce */
+    else return -1;
     return id;
 }
 
@@ -34,7 +42,8 @@ int saber(Ptr b, Ptr a, int release) {
     if (!m || !a || I(a,0x2a0)!=2) return 0;
     int self = I(m,0xc0), count = I(m,12);
     if (count < 1 || count > 65536 || agent(m,self,0)!=a) return 0;
-    int item = wielded(b,a);
+    int damage;
+    int item = wielded(b,a,&damage);
     if (item < 0) return 0;
     if (!release) return 1;
     typedef int (*Relation)(Ptr,int,int);
@@ -72,7 +81,7 @@ int saber(Ptr b, Ptr a, int release) {
             *(Vec *)(hit+44)=dir;
             I(hit,0x3c)=type==1 ? 0 : 8;
             F(hit,0x44)=10000.0f;
-            I(hit,0x50)=1; /* piercing */
+            I(hit,0x50)=damage;
             I(hit,0x54)=item;
             I(hit,0x8c)=1;
             ((Strike)(b+0x170c80))(m,self,i,hit);

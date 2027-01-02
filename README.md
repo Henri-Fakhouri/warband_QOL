@@ -22,7 +22,7 @@ Screenshots show a configured Pendor Enhanced installation. Fresh installations 
 | --- | --- |
 | General single-player tools | Loot All, Ctrl + drag, Sort inventory (highest value first within each category, including quality modifiers), Upgrade All, Recruit All, Capture All, garrison transfers, Sprint on foot, Cheat XP, Max Stats, Multi Hit, No horse knockdowns and Always capture lords |
 | Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
-| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, lightsaber, favored auto-battle, prisoner sales, 4x village recruitment, 15% garrison wages, 3x market funds, faster sieges and reading, construction, two relation cheats and steward dialogue repair |
+| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, lightsaber, Giant Bonk, favored auto-battle, prisoner sales, 4x village recruitment, 15% garrison wages, 3x market funds, faster sieges and reading, construction, two relation cheats and steward dialogue repair |
 
 Choose **Game module** first. Greyed-out options are unavailable for that module. Hover over **(?)** for the reason. Switching modules reloads the saved selection, so apply any changes before switching.
 
@@ -110,13 +110,15 @@ The installer generates four DDS textures and a BRF from verified local Pendor r
 
 Select **Cheats → Campaign cheats → Favored auto-battle** to include your fit commander and live companion stats when sending troops into combat. Tactics increases party attack, Surgery reduces deaths, and Ironflesh helps companions withstand multiple hits. Custom Knighthood Order knights and sergeants gain stronger ratings and a 50% chance to dodge a hit. Losses are still possible. Off by default.
 
-### Lightsaber (Pendor Enhanced)
+### Lightsaber and Giant Bonk (Pendor Enhanced)
 
-Select **Cheats → Equipment cheats → Lightsaber** and apply changes. With one free inventory slot, use **Camp → Warband QoL → Give Lightsaber** and equip it. It uses polearm animations on foot and horseback (matching the Templar Banner) with a 240 cm arc-blade pike mesh. Each swing or thrust releases one circular strike when you release the attack. No initial contact or Multi Hit setting is required.
+Select **Cheats → Equipment cheats → Lightsaber + Giant Bonk** and apply changes. With one free inventory slot, use **Camp → Warband QoL → Give Lightsaber** and equip it. It uses polearm animations on foot and horseback (matching the Templar Banner) with a 240 cm arc-blade pike mesh. Each swing or thrust releases one circular strike when you release the attack. No initial contact or Multi Hit setting is required.
 
 The player breaks equipped enemy shields and deals 10,000 raw piercing damage to hostile human agents and enemy mounts within 4.8 metres horizontally and 2 metres vertically. This includes riders and their horses in the same swing. Facing and parries do not matter. The effect can reach through obstacles. Friendly units, your own horse, allied/riderless horses and neutral agents are excluded. Warband still decides death or unconsciousness for heroes and protected troops.
 
-Use **Remove Lightsaber** before disabling if you want to get rid of the item. Turning off the setting hides the Camp actions and stops the circular strike. The item and its resources stay registered to preserve saves.
+For prisoners, use **Camp → Warband QoL → Give Giant Bonk**. This oversized iron-bound oak polehammer uses the same 4.8 m pulse and shield break, with blunt damage on both the pulse and the item’s swing and thrust. A normal enemy knocked out in battle can be taken prisoner after victory, subject to campaign rules and capacity.
+
+Use **Remove Giant Bonk** or **Remove Lightsaber** before disabling if you want to get rid of the item. Turning off the setting hides the Camp actions and stops the circular strike. The item and its resources stay registered to preserve saves.
 
 ### No horse knockdowns
 

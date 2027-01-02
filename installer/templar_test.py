@@ -442,13 +442,36 @@ with tempfile.TemporaryDirectory() as tmp:
     # Legacy rifle installs could leave a single CRLF between the banner and rifle.
     items.write_bytes(items.read_bytes().replace(b'\r\n\r\n itm_personal_hunting_rifle ',b'\r\n itm_personal_hunting_rifle '))
     apply(131071 | saber)
-    assert ids_now() == old_ids+[b'itm_qol_lightsaber']
+    assert ids_now() == old_ids+[b'itm_qol_lightsaber', b'itm_qol_giant_bonk']
     saber_row = next(row for row in items.read_bytes().splitlines() if row.startswith(b' itm_qol_lightsaber '))
     assert saber_row.split()[-4] == b'240'
     flags, caps = saber_row.split()[6], saber_row.split()[7]
     assert int(flags) == 137579728900 and int(flags) & 255 == 4
     assert int(caps) == (8725730477215488 & ~0xff0000000)
+    bonk = next(r.split() for r in items.read_bytes().splitlines() if r.startswith(b' itm_qol_giant_bonk '))
+    assert bonk[6:-2] == saber_row.split()[6:-2] and bonk[-2:] == [b'762', b'762']
+    choices = menu.read_bytes().split(b'menu_warband_qol ')[1].splitlines()
+    assert int(choices[0].split()[-1]) == choices[1].count(b'mno_')
+    tag = str((4 << 56) + len(old_ids) + 1).encode()
+    for action in (b'claim', b'remove'):
+        assert choices[1].count(b'mno_qol_bonk_'+action) == 1
+        assert tag in choices[1].split(b'mno_qol_bonk_'+action)[1].split(b'  . ')[0]
+    assert (mod/'Textures/qol_giant_bonk.dds').read_bytes()[:4] == b'DDS '
+    raw_brf = (mod/'Resource/qol_giant_bonk.brf').read_bytes()
+    mesh = Reader(raw_brf[raw_brf.index(b'mesh')+8:])
+    flags_mesh, material, start, count, *_ = mesh.mesh('qol_giant_bonk')
+    assert material == 'qol_giant_bonk_oak'
+    import struct
+    mesh.seek(start+4)
+    xs,ys,zs = zip(*(struct.unpack('<fff',mesh.read(12)) for _ in range(count)))
+    assert min(ys)<-.69 and 2.39<max(ys)<2.41 and max(xs)-min(xs)>.9
     fixed = items.read_bytes()
+    # Upgrade a pre-Bonk save where the saber is already registered.
+    legacy_items = fixed.split(b' itm_qol_giant_bonk ')[0].replace(
+        b'version 3\r\n%d\r\n'%len(ids_now()), b'version 3\r\n%d\r\n'%(len(ids_now())-1))
+    items.write_bytes(legacy_items)
+    apply(131071 | saber)
+    assert items.read_bytes() == fixed
     for old_pair in (b'137443151875 9223635919670608127', b'137443151875 9223635954298781951'):
         legacy = fixed.replace(saber_row, saber_row.replace(flags + b' ' + caps, old_pair))
         assert legacy != fixed
@@ -467,7 +490,8 @@ with tempfile.TemporaryDirectory() as tmp:
     apply(131071 | saber)
     assert (mod/'module.ini').read_bytes().count(b'load_mod_resource = qol_arc_blade') == 1
     apply(2048)
-    assert b'mno_qol_saber' not in menu.read_bytes() and ids_now() == old_ids+[b'itm_qol_lightsaber']
+    assert b'mno_qol_bonk' not in menu.read_bytes()
+    assert b'mno_qol_saber' not in menu.read_bytes() and ids_now() == old_ids+[b'itm_qol_lightsaber', b'itm_qol_giant_bonk']
     apply(saber)
     assert menu.read_bytes().count(b'mno_qol_saber_claim') == 1
     apply(0)
@@ -478,13 +502,14 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in extra_files:
         shutil.copyfile(source/name,mod/name)
     apply(saber)
-    assert ids_now()[1651:] == [b'itm_qol_lightsaber']
+    assert ids_now()[1651:] == [b'itm_qol_lightsaber', b'itm_qol_giant_bonk']
     apply(saber | 8192)
     first_ids=ids_now()
     apply(saber | 8192 | 2048)
+    assert (mod/'module.ini').read_bytes().count(b'load_mod_resource = qol_giant_bonk') == 1
     assert ids_now()[:len(first_ids)] == first_ids
-    assert ids_now()[1654]==b'itm_qolt_great_helm'
-    assert str(288230376151711744+1654).encode() in menu.read_bytes()
+    assert ids_now()[1655]==b'itm_qolt_great_helm'
+    assert str(288230376151711744+1655).encode() in menu.read_bytes()
     apply(saber | 8192 | 2048)
     compile_recipe(folder,recipe)
     print('PASS: standalone lightsaber, radius, assets, menu, disable, re-enable, save IDs in both equipment orders')

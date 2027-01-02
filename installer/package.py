@@ -7,7 +7,7 @@ ENGINE = ROOT / 'engine' / 'personal2'
 RIFLE_ASSETS = ROOT / 'assets' / 'personal_rifle'
 SPARTAN_WAV = ROOT / 'assets' / 'spartan_kick' / 'Sounds' / 'qol_spartan_kick.wav'
 DIST = ROOT / 'dist'
-EXPECTED_OUT_HASH = 'fb66e7c7f794c71016fd061d9fdfb27c426794027a726b02bb99e36dfc8334d0'
+EXPECTED_OUT_HASH = 'a6f82b98598fb0c8bcbea7959bb31a5719202516cb20fb97442fb76bbc51722d'
 
 
 def delta(original, result):
@@ -58,7 +58,9 @@ def compile_setup(game):
     exe = DIST / 'WarbandQol.exe'
     with tempfile.TemporaryDirectory() as work:
         from saber import make_assets
+        from bonk import make_assets as make_bonk
         make_assets(Path(work))
+        make_bonk(Path(work))
         from templar import compile_recipe
         compile_recipe(game, Path(work) / 'order')
         (Path(work) / 'spartan_kick.wav').write_bytes(SPARTAN_WAV.read_bytes())
@@ -75,6 +77,7 @@ def compile_setup(game):
             '/win32icon:' + str(ROOT / 'installer' / 'Templar.ico'),
             '/resource:' + str(ROOT / 'installer' / 'Templar.ico') + ',templar.ico',
             '/resource:order,order',
+            '/resource:bonk.brf,bonk.brf', '/resource:bonk.dds,bonk.dds',
             '/resource:saber.brf,saber.brf', '/resource:saber.dds,saber.dds',
             '/resource:spartan_kick.wav,spartan_kick.wav',
             '/resource:rifle.assets,rifle.assets',

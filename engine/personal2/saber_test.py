@@ -22,13 +22,14 @@ def agent(i):
 
 put(base+0x697e48,m,8)
 put(base+0x697e30,table,8)
-put(base+0x697e74,1664)
+put(base+0x697e74,1665)
 put(m+12,20)
 put(m+40,m+512,8)
 put(m+512,page,8)
 put(m+520,agent(16),8)
 put(m+192,0)
 item=table+1663*0x770
+damage, weapon = 1, 1663
 key=b"itm_qol_lightsaber"
 put(item+0x98,item+0x200,8)
 put(item+0xa4,len(key))
@@ -76,7 +77,7 @@ def callback(cpu,pc,size,ctx):
         assert struct.unpack_from("<i",hit,8)[0]==0
         assert struct.unpack_from("<i",hit,0x3c)[0]==(0 if r8==13 else 8)
         assert struct.unpack_from("<f",hit,68)[0]>=9999
-        assert struct.unpack_from("<ii",hit,80)==(1,1663)
+        assert struct.unpack_from("<ii",hit,80)==(damage,weapon)
         events.append(("hit",r8))
     else:
         assert addr==0x173070 and (rcx,rdx,r8,r9)==(m,0,table,0)
@@ -116,6 +117,22 @@ for addr,val,n in [(base+0x859f05,15,1),(base+0x6e1978,1,4),(page+0x2a0,1,4),
     assert run(0x4e351)==["clear"]
     assert run(0x4e6be)==["stock"] and u.reg_read(UC_X86_REG_RAX)==6
     u.mem_write(addr,old)
+# Separate item IDs must select distinct damage types on consecutive attacks.
+bonk = item + 0x770
+bonk_key = b"itm_qol_giant_bonk"
+put(bonk+0x98,bonk+0x200,8)
+put(bonk+0xa4,len(bonk_key))
+u.mem_write(bonk+0x200,bonk_key)
+for damage,weapon in [(2,1664), (1,1663), (2,1664), (1,1663)]:
+    put(page+0xa2c,weapon)
+    assert run(0x4e351)==expected
+    assert run(0x4e6be)==[] and u.reg_read(UC_X86_REG_RAX)==0
+put(page+0xa2c,1664)
+put(base+0x859f05,0,1)
+assert run(0x4e351)==["clear"] and run(0x4e6be)==["stock"]
+put(base+0x859f05,16,1)
+put(page+0xa2c,1663)
+print("PASS: Giant Bonk delivers only blunt blows, switching back restores piercing")
 invalidate=True
 assert run(0x4e351)==[e for e in expected if e not in (("hit",2),("hit",4))]
 print("PASS: saber release, rear and side hits, radius, shield break, paged agents, allies, mounts, contact bypass and fallback")
