@@ -53,7 +53,7 @@ $form.StartPosition='Manual'
 $form.Location=[Drawing.Point]::new(-5000,-5000)
 $form.Show()
 $help=$form.Controls | Where-Object {$_.Name -like '*Help'}
-if($help.Count -ne 34 -or ($help | Where-Object {!$_.AccessibleDescription})){throw 'Missing option help'}
+if($help.Count -ne 35 -or ($help | Where-Object {!$_.AccessibleDescription})){throw 'Missing option help'}
 if(!$choices[23].Visible -or !$choices[16].Visible -or !$choices[18].Visible -or !$choices[22].Visible -or $choices[11].Visible -or $choices[17].Visible -or $choices[19].Visible -or $choices[20].Visible -or $choices[21].Visible){throw 'Wrong QoL page'}
 $form.Controls['cheatsTab'].PerformClick()
 if($choices[23].Visible -or $choices[16].Visible -or $choices[18].Visible -or $choices[22].Visible -or !$choices[11].Visible -or !$choices[12].Visible -or !$choices[17].Visible -or !$choices[19].Visible -or !$choices[20].Visible -or !$choices[21].Visible){throw 'Wrong Cheats page'}

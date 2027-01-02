@@ -155,12 +155,14 @@ partial class Setup {
         var c=(Setting)options[i]; c.Key=key;
         pages[sheet].Add(c); Help(c,hint,x+340,y,sheet);
         if (sheet==1 || (sheet==0 && x<100 && y<400)) c.Height=pages[sheet][pages[sheet].Count-1].Height=sheet==1 ? 25 : 31;
+        else if (sheet==0 && x>400) c.Height=pages[sheet][pages[sheet].Count-1].Height=29;
     }
     void ModuleRow(int sheet,int x,int y,CheckBox c,string id,string title,string hint) {
         Place(c,title,x,y,337,sheet==1?31:34); c.Name=id;
         c.CheckedChanged+=delegate{if(!loading)UpdateChoices();};
         pages[sheet].Add(c);Help(c,hint,x+340,y,sheet);
         if (sheet==1) c.Height=pages[sheet][pages[sheet].Count-1].Height=25;
+        else if (sheet==0 && x>400) c.Height=pages[sheet][pages[sheet].Count-1].Height=29;
     }
     Button ActionButton(Button button,string title,int x,int y,int w,int h,Color fill) {
         Place(button,title,x,y,w,h);
@@ -261,14 +263,15 @@ partial class Setup {
         Row(0,L,470,7,"Enable hotkeys","Enable F5 to F10 for selected tools. F7 runs Cheat XP followed by Upgrade All when both are enabled.");
         Row(0,L,504,22,"Sprint on foot","Hold Left or Right Alt while moving forward on foot to sprint smoothly (1.55x to 1.85x with Athletics, no stamina). Works in all single-player modules.","Alt");
         Group(0,"Party & garrison",R,231);
-        Row(0,R,266,1,"Upgrade all","Buy available promotions with your gold. Where both paths are available, the choice is random. F7 also grants XP if Cheat XP is enabled.");
-        Row(0,R,300,2,"Recruit rescued troops","Recruit rescued regular soldiers after a battle up to your party limit.","F9");
-        Row(0,R,334,3,"Capture prisoners","Capture regular prisoners after battle up to your prisoner limit. Heroes remain manual.","F10");
-        Row(0,R,368,16,"Garrison transfers","Adds Give Troops, Give Prisoners, Take Troops and Take Prisoners to two-way exchanges. Each moves all eligible regular units in that group. Heroes stay put.");
-        Group(0,"Pendor Enhanced",R,402);
-        ModuleRow(0,R,436,steward,"steward","Repair steward dialogue","Repair the blocked construction conversation in supported Pendor versions. This affects all launchers of that module.");
-        Row(0,R,470,18,"Fief & build queue manager","Pendor Enhanced. Talk to your Steward to manage all owned fiefs in one screen, pay upfront to queue up to 16 upgrades per fief, reorder or cancel the waiting queue for a 100% refund, and auto-advance builds every 12 hours.");
-        ModuleRow(0,R,504,prisonTower,"prisonTower","Prisoner tower 0% escape","Pendor Enhanced. Lords imprisoned in any town or castle with a Prisoner Tower have a 0% chance to escape during the 48-hour check. Centers without a Prisoner Tower keep normal escape rates.");
+        Row(0,R,263,1,"Upgrade all","Buy available promotions with your gold. Where both paths are available, the choice is random. F7 also grants XP if Cheat XP is enabled.");
+        Row(0,R,293,2,"Recruit rescued troops","Recruit rescued regular soldiers after a battle up to your party limit.","F9");
+        Row(0,R,323,3,"Capture prisoners","Capture regular prisoners after battle up to your prisoner limit. Heroes remain manual.","F10");
+        Row(0,R,353,16,"Garrison transfers","Adds Give Troops, Give Prisoners, Take Troops and Take Prisoners to two-way exchanges. Each moves all eligible regular units in that group. Heroes stay put.");
+        Group(0,"Pendor Enhanced",R,388);
+        ModuleRow(0,R,422,steward,"steward","Repair steward dialogue","Repair the blocked construction conversation in supported Pendor versions. This affects all launchers of that module.");
+        Row(0,R,452,18,"Fief & build queue manager","Pendor Enhanced. Talk to your Steward to manage all owned fiefs in one screen, pay upfront to queue up to 16 upgrades per fief, reorder or cancel the waiting queue for a 100% refund, and auto-advance builds every 12 hours.");
+        ModuleRow(0,R,482,prisonTower,"prisonTower","Prisoner tower 0% escape","Pendor Enhanced. Lords imprisoned in any town or castle with a Prisoner Tower have a 0% chance to escape during the 48-hour check. Centers without a Prisoner Tower keep normal escape rates.");
+        ModuleRow(0,R,512,noTaxIneff,"noTaxIneff","No tax inefficiency","Pendor Enhanced. Completely removes the weekly tax inefficiency penalty regardless of how many fiefs you own.");
         Group(1,"Equipment cheats",L,231);
         Row(1,L,264,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Also unlocks all 10 Templar pieces in the Steward's Custom Knighthood Order wardrobe (cheap & 1-day forge), speeds up companion CKO training to companion-level stats, and grows CKO chapter garrisons daily.");
         Row(1,L,289,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");

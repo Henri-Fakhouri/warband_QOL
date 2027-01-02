@@ -32,7 +32,13 @@ def verify(before, after):
         new = operations(after[name].splitlines()[row], skip)
         subtotal = (17 << 56) + local
         assert old[position] == (2108, subtotal, 2)
-        assert new == old[:position] + [(2107, subtotal, 3), (2108, subtotal, 20)] + old[position+1:]
+        if name == 'presentations.txt':
+            v5 = (17 << 56) + 5
+            assert old[369] == (32, v5, 0)
+            expected = old[:369] + [(32, v5, v5)] + old[370:position] + [(2107, subtotal, 3), (2108, subtotal, 20)] + old[position+1:]
+            assert new == expected
+        else:
+            assert new == old[:position] + [(2107, subtotal, 3), (2108, subtotal, 20)] + old[position+1:]
 
     for row, floors in [(4, [3500]), (8, [4500, 4500, 4500, 6000, 8000])]:
         old = operations(before['triggers.txt'].splitlines()[row], 4)
@@ -70,21 +76,24 @@ $p=[Reflection.Assembly]::LoadFile($env:QA_SETUP).GetType('Package')
 $d=$env:QA_GAME
 $p.GetMethod('SetModule',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@($d,[int]$env:OLD_MASK,[int]$env:NEW_MASK))
 $info=[object[]]@($d,0)
-if($p.GetMethod('ModuleState').Invoke($null,$info) -ne [int]$env:NEW_MASK -or ($info[1] -band 48) -ne 48){throw 'Detection failed'}
+if($p.GetMethod('ModuleState').Invoke($null,$info) -ne [int]$env:NEW_MASK -or ($info[1] -band 1072) -ne 1072){throw 'Detection failed'}
 """
         subprocess.run(['powershell.exe', '-NoProfile', '-Command', code], check=True,
                        env=dict(os.environ, QA_SETUP=str(SETUP), QA_GAME=root,
                                 OLD_MASK=str(previous), NEW_MASK=str(target)), timeout=30)
 
     original = snapshot()
-    change(0, 48)
+    change(0, 1072)
     boosted = snapshot()
     verify(original, boosted)
-    previous = 48
-    for target in (48, 16, 32, 0):
+    previous = 1072
+    for target in (1072, 1024, 1040, 48, 16, 32, 0):
         change(previous, target)
-        for name, data in snapshot().items():
-            bit = 32 if name == 'triggers.txt' else 16
-            assert data == (boosted if target & bit else original)[name]
+        cur = snapshot()
+        assert cur['scripts.txt'] == (boosted if target & 16 else original)['scripts.txt']
+        assert cur['triggers.txt'] == (boosted if target & 32 else original)['triggers.txt']
+        if (target & 1040) in (0, 1040):
+            assert cur['presentations.txt'] == (boosted if target & 1040 else original)['presentations.txt']
         previous = target
-    print('PASS: player wages, budget report, six merchant groups, independent settings and exact restore')
+    assert snapshot() == original
+    print('PASS: player wages, budget report, no tax inefficiency, six merchant groups, independent settings and exact restore')

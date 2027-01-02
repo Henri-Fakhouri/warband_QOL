@@ -22,7 +22,7 @@ Screenshots show a configured Pendor Enhanced installation. Fresh installations 
 | --- | --- |
 | General single-player tools | Loot All, Ctrl + drag, Sort inventory (highest value first within each category, including quality modifiers), Upgrade All, Recruit All, Capture All, garrison transfers, Sprint on foot, Cheat XP, Max Stats, Multi Hit, No horse knockdowns and Always capture lords |
 | Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
-| Pendor Enhanced only | Quest markers, Fief & build queue manager, Prisoner tower 0% escape, Knight Templar equipment, rifle, lightsaber, Giant Bonk, favored auto-battle, prisoner sales, 4x village recruitment, 15% garrison wages, 3x market funds, faster sieges and reading, construction, two relation cheats and steward dialogue repair |
+| Pendor Enhanced only | Quest markers, Fief & build queue manager, Prisoner tower 0% escape, No tax inefficiency, Knight Templar equipment, rifle, lightsaber, Giant Bonk, favored auto-battle, prisoner sales, 4x village recruitment, 15% garrison wages, 3x market funds, faster sieges and reading, construction, two relation cheats and steward dialogue repair |
 
 Choose **Game module** first. Greyed-out options are unavailable for that module. Hover over **(?)** for the reason. Switching modules reloads the saved selection, so apply any changes before switching.
 
@@ -75,6 +75,7 @@ Enable **Cheats → Always capture lords** (off in **Defaults**, on in **Select 
 - **4x siege construction** quarters the time for new ladder and siege tower preparations after Engineering. The estimate and actual timer both round up to a whole hour. Existing siege deadlines stay unchanged.
 - **4x siege tower speed** shortens travel between waypoints while troops push the tower. Applies to attackers on either side, including quick sieges. The tower still needs a crew and the ramp deploys normally.
 - **Prisoner tower 0% escape** sets the 48-hour hero escape chance to 0% for any town or castle that has a Prisoner Tower built (`slot 275 == 1`). Centers without a Prisoner Tower and field parties keep their normal escape rates.
+- **No tax inefficiency** disables the weekly tax inefficiency penalty in the budget report (`prsnt_budget_report`), so owning many fiefs never reduces your rent and tariff income.
 - **4x book reading** raises progress from 7 to 28 per eligible hour, so a fresh book takes 36 eligible hours. Existing progress, requirements and completion rewards are preserved.
 - **15% garrison wages** reduces the player garrison rate from half to 15% of regular troop pay. The budget report uses the same rate. Field armies and spouse rates stay unchanged.
 - **3x market funds** triples town and specialty merchants’ cash thresholds and daily refill ranges. At the next daily refresh, depleted goods merchants reach at least 10,500 denars, armorers, weaponsmiths and horse merchants 13,500, the Noldor merchant 18,000 and Quigfen 24,000. Balances do not compound. Item prices stay unchanged. Disabling restores normal refresh rules and leaves existing money in the save.

@@ -4,12 +4,22 @@ using System.Collections.Generic;
 
 static partial class Package {
     // Independent Pendor module settings. No new Tracker bits or save slots.
-    public const int GarrisonPay = 16, MarketCash = 32;
+    public const int GarrisonPay = 16, MarketCash = 32, NoTaxIneff = 1024;
     const string StockScripts = "c5cc44062f513811bf81bbb5bc68f1ab90044b8d0488c91e01bb9d757e2a88ca";
     const string ReducedScripts = "b0ff8f2fce7289484dff7f65305c3c7b7cf310d58c91bf956ec47cb28a2e8d2e";
     const string ReducedReport = "60a10c12770ab77be6aab1b3be7d7428dabaa96472889f6639728c0df62b42c3";
+    const string NoTaxIneffReport = "41deccbc36e53f6f638bd1a8897f2f9386b5fd679333be33dea46bdc95d15b8e";
+    const string ReducedNoTaxIneffReport = "b9ec54c517e00dda59b1833e55fb8a3a06aadb91b1f1cac44b9314a36fb9fd06";
     const string StockMarkets = "f44996a7d6d0f5cd6cc9fa5e7fa57fb729f57f073db5a6cd7147c98dcb719d33";
     const string RichMarkets = "6abdfd58034bb51cb7402c6a7857fe55800bccd6f3be2a47659b26268e7b7365";
+
+    static int ReportFlags(string digest) {
+        if (digest == StockPresentationsHash) return 0;
+        if (digest == ReducedReport) return GarrisonPay;
+        if (digest == NoTaxIneffReport) return NoTaxIneff;
+        if (digest == ReducedNoTaxIneffReport) return GarrisonPay | NoTaxIneff;
+        return -1;
+    }
 
     static bool CampaignScripts(string file) {
         if (!File.Exists(file)) return false;
@@ -35,15 +45,22 @@ static partial class Package {
             supported |= TowerSpeed;
             state |= flags & TowerSpeed;
         }
-        if (File.Exists(scripts) && File.Exists(report)) {
-            string r = ReportHash(File.ReadAllBytes(report));
-            bool reduced = flags >= 0 && (flags & GarrisonPay) != 0;
-            if (flags >= 0 && !reduced && r == StockPresentationsHash) supported |= GarrisonPay;
-            else if (reduced && r == ReducedReport) {
-                supported |= GarrisonPay;
-                state |= GarrisonPay;
-            } else if (reduced || r == ReducedReport)
-                throw new IOException("Garrison wages and budget report disagree. Restore the matching Pendor backups.");
+        if (File.Exists(report)) {
+            int rFlags = ReportFlags(ReportHash(File.ReadAllBytes(report)));
+            if (rFlags >= 0) {
+                supported |= NoTaxIneff;
+                state |= rFlags & NoTaxIneff;
+            }
+            if (File.Exists(scripts)) {
+                bool reduced = flags >= 0 && (flags & GarrisonPay) != 0;
+                bool reducedReport = rFlags >= 0 && (rFlags & GarrisonPay) != 0;
+                if (flags >= 0 && rFlags >= 0 && !reduced && !reducedReport) supported |= GarrisonPay;
+                else if (reduced && reducedReport) {
+                    supported |= GarrisonPay;
+                    state |= GarrisonPay;
+                } else if (reduced || reducedReport)
+                    throw new IOException("Garrison wages and budget report disagree. Restore the matching Pendor backups.");
+            }
         }
         if (File.Exists(triggers)) {
             string hash = Hash(File.ReadAllBytes(triggers));
@@ -93,10 +110,18 @@ static partial class Package {
         return text;
     }
 
+    static string TaxIneffText(string text, bool enable) {
+        // Skip the tax inefficiency deduction and display block in prsnt_budget_report.
+        const string v1 = "1224979098644774913", v4 = "1224979098644774916", v5 = "1224979098644774917", v56 = "1224979098644774968";
+        const string stock = "4 0 32 2 " + v4 + " " + v1 + " 32 2 " + v5 + " 0 2121 3 " + v56 + " " + v4 + " " + v1 + " ";
+        const string disabled = "4 0 32 2 " + v4 + " " + v1 + " 32 2 " + v5 + " " + v5 + " 2121 3 " + v56 + " " + v4 + " " + v1 + " ";
+        return SwapEconomy(text, stock, disabled, enable);
+    }
+
     static bool MatchesEdit(string name, byte[] bytes, int mask) {
         switch (name) {
             case "scripts.txt": return ScriptFlags(Hash(bytes)) == (mask & (TowerSpeed | GarrisonPay));
-            case "presentations.txt": return ReportHash(bytes) == ((mask & GarrisonPay) != 0 ? ReducedReport : StockPresentationsHash);
+            case "presentations.txt": return ReportFlags(ReportHash(bytes)) == (mask & (GarrisonPay | NoTaxIneff));
             case "triggers.txt": return Hash(bytes) == ((mask & MarketCash) != 0 ? RichMarkets : StockMarkets);
             case "menus.txt": return SiegeHash(bytes) == ((mask & SiegePrep) != 0 ? FastSiege : StockSiege);
             case "simple_triggers.txt": return SimpleTriggerFlags(Hash(bytes)) == (mask & (BookSpeed | PrisonTower));
@@ -116,9 +141,13 @@ static partial class Package {
                         if ((changed & TowerSpeed) != 0) s = TowerText(s, (to & TowerSpeed) != 0);
                         return s;
                     };
-                } else if (name == "presentations.txt" && (changed & GarrisonPay) != 0)
-                    render = s => WageText(s, true, (to & GarrisonPay) != 0);
-                else if (name == "triggers.txt" && (changed & MarketCash) != 0)
+                } else if (name == "presentations.txt" && (changed & (GarrisonPay | NoTaxIneff)) != 0) {
+                    render = delegate(string s) {
+                        if ((changed & GarrisonPay) != 0) s = WageText(s, true, (to & GarrisonPay) != 0);
+                        if ((changed & NoTaxIneff) != 0) s = TaxIneffText(s, (to & NoTaxIneff) != 0);
+                        return s;
+                    };
+                } else if (name == "triggers.txt" && (changed & MarketCash) != 0)
                     render = s => MarketText(s, (to & MarketCash) != 0);
                 else if (name == "menus.txt" && (changed & SiegePrep) != 0)
                     render = s => SiegeText(s, (to & SiegePrep) != 0);

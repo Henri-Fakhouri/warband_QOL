@@ -646,11 +646,11 @@ partial class Setup : Form {
     CheckBox personal = new Setting();
     CheckBox steward = new Setting();
     CheckBox wages = new Setting(), markets = new Setting();
-    CheckBox siege = new Setting(), tower = new Setting(), books = new Setting(), prisonTower = new Setting();
+    CheckBox siege = new Setting(), tower = new Setting(), books = new Setting(), prisonTower = new Setting(), noTaxIneff = new Setting();
     int menuState;
     // Keep in module-bit order for detection, selection and the feature counter.
     CheckBox[] ModuleChoices() {
-        return new[]{build, love, personal, steward, wages, markets, siege, tower, books, prisonTower};
+        return new[]{build, love, personal, steward, wages, markets, siege, tower, books, prisonTower, noTaxIneff};
     }
     int SelectedMenus() {
         int mask = 0;

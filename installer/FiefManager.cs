@@ -60,7 +60,7 @@ static partial class Package {
 
         byte[] cleanBytes = Bytes.GetBytes(clean);
         string cleanHash = Hash(cleanBytes);
-        if (cleanHash != StockPresentationsHash && cleanHash != ReducedReport) {
+        if (ReportFlags(cleanHash) < 0) {
             if (!enabled && marker < 0) return;
             throw new IOException("Unsupported Pendor Enhanced presentations.txt. Fief Manager cannot be applied safely.");
         }
