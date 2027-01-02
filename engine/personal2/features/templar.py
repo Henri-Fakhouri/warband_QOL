@@ -35,7 +35,7 @@ def install(pe, data, start):
         cmp rax,rcx
         je check_name
         ja stock
-        add rax,3*0x770
+        add rax,24*0x770
         cmp rax,rcx
         jb stock
     check_name:
@@ -49,6 +49,12 @@ def install(pe, data, start):
         cmp dword ptr [rax+8],0x6968735f
         jne stock
         cmp dword ptr [rax+12],0x00646c65
+        je 0x141a08
+        cmp dword ptr [rax+12],0x5f646c65
+        jne stock
+        cmp word ptr [rax+16],0x006b
+        je 0x141a08
+        cmp word ptr [rax+16],0x0062
         je 0x141a08
     """)
     return bytes(code)

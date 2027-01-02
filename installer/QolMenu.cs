@@ -313,7 +313,7 @@ static partial class Package {
             }
             if (templarOn) {
                 subChoices.Append(TemplarMenuChoices(Path.GetDirectoryName(file),qolTag));
-                subCount += 2;
+                subCount += 5;
             }
             if (rifleOn) {
                 string rChoices = RifleMenuChoices(Path.GetDirectoryName(file), qolTag);

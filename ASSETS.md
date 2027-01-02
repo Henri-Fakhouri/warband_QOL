@@ -16,7 +16,9 @@ All existing meshes retain local shader, skeleton and texture dependencies, incl
 
 [Floris credits](https://www.moddb.com/mods/floris-mod-pack/features/sources) identify Marcel's Crusader Mail Armour Pack 1.2 and CounterPoint391's Crusader Heraldry 0.1 as OSP. Original archive terms and redistribution scope could not be independently confirmed. [Crusader Deus Vult](https://www.moddb.com/mods/crusader-deus-vult/downloads/crusader-deus-vult) is a separate mod. No files from those downloads are bundled or required.
 
-Keep generated qolt_order.brf, DDS textures and private game backups local. The repository ships a recipe with source hashes and offsets, not copies of the original meshes, textures, game executable or campaign.
+The original qolt_order set is labeled Crusader. The qolk_order (Templar) and qolb_order (TemplarBoss) variants use the same local sources with darkened vertex colors on metal and black cloth with white or gold crosses. Camp > Warband QoL > Apply order colors converts existing order pieces on CKO knights and sergeants and their saved copies. Other gear stays in place.
+
+Keep generated order BRFs, DDS textures and private game backups local. The repository ships a recipe with source hashes and offsets, not copies of the original meshes, textures, game executable or campaign.
 
 # Spartan Kick impact audio provenance
 

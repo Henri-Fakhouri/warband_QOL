@@ -220,13 +220,23 @@ def inspect(expect_rifle=False):
     assert r.name() == 'end' and not r.read()
 
     rows = items.read_bytes().splitlines()
-    expected_item_count = b'1663' if expect_rifle else b'1661'
+    expected_item_count = b'1683' if expect_rifle else b'1681'
     assert rows[1] == expected_item_count, rows[1]
     assert sha(items.read_bytes().split(b' itm_qolt_great_helm ')[0].replace(
         expected_item_count + b'\r\n itm_no_item', b'1651\r\n itm_no_item'
     )) == 'c447d0bbdbac93608466651319df8849c1cde9fef8b45bea2248121f28ca8573'
     tail = [l.decode().split() for l in rows if l.startswith(b' itm_qolt_')]
-    assert len(tail) == 10
+    assert len(tail) == 30
+    for i, (prefix, title) in enumerate(zip(('qolt','qolk','qolb'),('Crusader','Templar','TemplarBoss'))):
+        data=(mod / ('Resource/'+prefix+'_order.brf')).read_bytes()
+        for row,base in zip(tail[i*10:i*10+10],tail):
+            assert row[1]==base[1].replace('Crusader',title)
+            assert row[4]==base[4].replace('qolt',prefix) and row[4].encode() in data
+            assert row[-17:]==base[-17:]
+        assert (mod/'module.ini').read_bytes().count(('load_mod_resource = '+prefix+'_order').encode())==1
+    for key in ('surcoat','shield','warhorse','lance'):
+        colors=[(mod/'Textures'/(prefix+'_'+key+'.dds')).read_bytes() for prefix in ('qolt','qolk','qolb')]
+        assert len(set(colors))==3 and len(set(map(len,colors)))==1
     lance, banner = tail[7], tail[9]
     assert lance[0] == 'itm_qolt_lance' and lance[-2:] == ['406','0']
     assert int(lance[-17]) & (1 << 31) and int(lance[-16]) == 27021597965549824
@@ -239,7 +249,7 @@ def inspect(expect_rifle=False):
         flags = int(fields[-17])
         assert fields[4] in meshes and flags & 4096 and not flags & 65536
         assert fields[-13:] == definition[-1].split() and fields[-12] == '0'
-        assert int(fields[-8]) == (8 if fields[1] == 'Templar_Warhorse' else 30)
+        assert int(fields[-8]) == (8 if fields[1] == 'Crusader_Warhorse' else 30)
         assert all(0 <= int(x) <= 1023 for x in fields[-2:])
     assert (mod / 'module.ini').read_bytes().count(b'load_mod_resource = qolt_order') == 1
 
@@ -255,7 +265,7 @@ def inspect(expect_rifle=False):
     qol_idx = next(i for i, s in enumerate(lines) if s.startswith('menu_warband_qol '))
     qol_tag = 864691128455135232 + 319
     camp_tag = 864691128455135232 + 27
-    expected_sub_opts = 6 if expect_rifle else 3
+    expected_sub_opts = 9 if expect_rifle else 6
     assert lines[qol_idx].endswith(f' {expected_sub_opts}'), lines[qol_idx]
     assert lines[qol_idx + 1].count('mno_') == expected_sub_opts
     assert f'1 2060 1 {qol_tag}' in lines[camp_idx + 1]
@@ -293,7 +303,7 @@ def inspect(expect_rifle=False):
         mf_apply = operations()
         assert next(tokens) == '.'
         check_max_fiefs(mf_cond, mf_apply, qol_tag)
-    for label in ('claim', 'space'):
+    for i,label in enumerate(('claim0','claim1','claim2','space')):
         assert next(tokens) == 'mno_qolt_' + label
         conditions = operations()
         next(tokens)
@@ -301,14 +311,26 @@ def inspect(expect_rifle=False):
         assert next(tokens) == '.'
         assert len(conditions) == 2 and conditions[0] == (2167, [1224979098644774912, player])
         op, args = conditions[1]
-        assert args == [conditions[0][1][0], 10] and op == (30 if label == 'claim' else 2147483678)
-        if label == 'claim':
-            assert actions == [(1530, [player, i, 0]) for i in ids] + [(2060, [qol_tag])]
+        assert args == [conditions[0][1][0], 10] and op == (30 if label.startswith('claim') else 2147483678)
+        if label.startswith('claim'):
+            assert actions == [(1530, [player, x+10*i, 0]) for x in ids] + [(2060, [qol_tag])]
         else:
             assert actions == [(2040, [])]
 
+    assert next(tokens)=='mno_qolt_ranks' and operations()==[]
+    next(tokens)
+    ranks=operations()
+    assert next(tokens)=='.' and ranks[-1]==(2060,[qol_tag])
+    for i,troop in enumerate((347,1166,404,1167)):
+        block=ranks[20*i:20*i+20]
+        assert block[0][1][1]==(5<<56)+troop
+        assert [x[0] for x in block]==[1540,6,1541]+[4,30,2147483678,1542,2105,1543,1544,3]*2+[3]
+        for j in (3,11):
+            start=block[j+1][1][1]
+            assert block[j+2][1][1]==start+10
+            assert start+block[j+4][1][1]==(1661 if i<2 else 1651)
     if expect_rifle:
-        itm_r = 288230376151711744 + 1661
+        itm_r = 288230376151711744 + 1681
         assert next(tokens) == 'mno_qol_rifle_claim'
         r_cond = operations()
         next(tokens)
@@ -413,7 +435,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert b'menu_warband_qol' not in menu.read_bytes()
     assert b'mno_qol_menu' not in menu.read_bytes()
 
-    # Re-enable ALL (131071) -> exact same IDs (1651..1660 Templar, 1661..1662 Rifle) & clean submenu!
+    # Re-enable ALL (131071) -> exact same IDs (1651..1660 Templar, 1681..1682 Rifle) & clean submenu!
     apply(131071)
     inspect(expect_rifle=True)
 

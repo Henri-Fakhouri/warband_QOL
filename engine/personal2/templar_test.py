@@ -23,13 +23,13 @@ def invoke(start,stop,rcx):
     return cpu.reg_read(UC_X86_REG_RIP)-base
 
 write(base+0x697e30,table,8)
-write(base+0x697e74,1664)
+write(base+0x697e74,1685)
 write(troop+0xe8,troop+0x600,8)
-for index in range(1650,1661):
+for index in range(1650,1685):
     ptr=table+index*0x770
     write(ptr+0x98,ptr+0x300,8)
     write(item,index)
-    for name in [b'itm_qolt_shield',b'itm_heater_shield']:
+    for name in [b'itm_qolt_shield',b'itm_qolt_shield_k', b'itm_qolt_shield_b', b'itm_heater_shield', b'itm_qolt_shield_fake']:
         cpu.mem_write(ptr+0x300,name+b'\0')
         for person in [b'trp_player',b'trp_npc1',b'trp_knight']:
             write(troop+0xf4,len(person))
@@ -46,5 +46,5 @@ for index in range(1650,1661):
                 write(0x130008,0xdeadbeef)
                 invoke(0x141ab3,0x141ab9,ptr)
                 assert (cpu.reg_read(UC_X86_REG_RSP)==stack+8)==(
-                    1655<=index<=1658 and mode==0 and name.startswith(b'itm_qolt_'))
+                    1655<=index<=1679 and mode==0 and name in (b'itm_qolt_shield',b'itm_qolt_shield_k',b'itm_qolt_shield_b'))
 print('PASS: player, companion, unrelated item, shield requirement and multiplayer gates')

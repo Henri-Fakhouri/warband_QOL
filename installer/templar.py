@@ -101,7 +101,7 @@ def compile_recipe(game, dest):
     items = (module/'item_kinds1.txt').read_bytes()
     ini = (module/'module.ini').read_bytes()
     # Allow reproducible builds from a previously registered module.
-    for name in (b'qol_giant_bonk', b'qol_arc_blade', b'warband_qol_rifle', b'qolt_order'):
+    for name in (b'qol_giant_bonk', b'qol_arc_blade', b'warband_qol_rifle', b'qolt_order', b'qolk_order', b'qolb_order'):
         ini = ini.replace(b'\r\nload_mod_resource = '+name+b'\r\n',b'')
     original=items
     rows=[l for l in items.splitlines() if l.startswith(b' itm_')]
@@ -157,6 +157,7 @@ def compile_recipe(game, dest):
     if b' itm_qolt_great_helm ' in original:
         tail = ''.join(text).replace('\n','\r\n').encode('ascii')
         banner = next(line for line in tail.splitlines() if line.startswith(b' itm_qolt_banner '))
+        original=original.replace(b' Crusader_',b' Templar_')
         assert tail.rstrip(b'\r\n')+b'\r\n' in original or tail.replace(banner, LEGACY_BANNER).rstrip(b'\r\n')+b'\r\n' in original
     literal(string('rfver ')+u(1)+string('texture')+u(len(ART)))
     for key in ART:
@@ -200,9 +201,15 @@ def compile_recipe(game, dest):
             assert not rig and not frames
             copy(path,start,start+4)
             copy(path,start+4,start+4+12*np,140/131)
-            copy(path,start+4+12*np,end)
-        else:
+            copy(path,start+4+12*np,vert+4)
+        elif art in ART:
             copy(path,start,end)
+        else:
+            copy(path,start,vert+4)
+        if art not in ART:
+            # Vertex colors darken shared metal without modifying the module's materials.
+            recipe.append(f'metal {path} {vert+4} {nv} {41 if flags & 65536 else 28}')
+            copy(path,face,end)
     literal(string('end'))
     dest.write_text('\n'.join(recipe)+'\nitems\n'+''.join(text),encoding='ascii',newline='\n')
     print(len(meshes),'meshes including LODs')
