@@ -7,7 +7,7 @@ ENGINE = ROOT / 'engine' / 'personal2'
 RIFLE_ASSETS = ROOT / 'assets' / 'personal_rifle'
 SPARTAN_WAV = ROOT / 'assets' / 'spartan_kick' / 'Sounds' / 'qol_spartan_kick.wav'
 DIST = ROOT / 'dist'
-EXPECTED_OUT_HASH = 'c5a8cf93d20dc5819140fcb2a3bbcbb665db9008e7d28e97369726b319e50f3e'
+EXPECTED_OUT_HASH = 'fb66e7c7f794c71016fd061d9fdfb27c426794027a726b02bb99e36dfc8334d0'
 
 
 def delta(original, result):

@@ -1,6 +1,6 @@
 /* Sort player backpack (side 0, right panel) via a native Sort button on all inventory screens (Bit 23).
  * Category order: Rare/Valuables -> Books -> Food (+Morale) -> Trade Goods -> Weapons/Ammo/Shields
- * -> Armor (Helm/Body/Boots/Gloves) -> Horses -> Empty slots.
+ * -> Armor -> Horses -> Empty slots. Within a category, highest modified value first.
  * Preserves per-slot trade/session flags (+0x6d8) and stored prices (+0x9d8), then refreshes grid (0x13c620).
  */
 #include <stdint.h>
@@ -21,6 +21,7 @@ typedef uint8_t *Ptr;
 #define G_GAME_RVA           0x697e40u
 #define G_NUM_ITEMS_RVA      0x697e74u
 
+#define FN_ITEM_VALUE        0x13fb90u
 #define FN_UPDATE_INV_GRID   0x13c620u
 #define FN_GET_NUM_SLOTS     0x28c620u
 #define FN_RGLSTR_CTOR       0x371f70u
@@ -33,8 +34,7 @@ typedef struct {
     uint64_t raw;
     uint32_t flags;
     int32_t  price;
-    uint64_t key1; /* tier(8) | sub(8) | unique_inv(1) | inv_primary(23) | inv_val(24) */
-    uint64_t key2; /* item_id(32) | inv_item_flags(32) */
+    uint64_t key; /* category, then descending item value */
 } SortEntry;
 
 static int64_t item_get_slot(const uint8_t *ik, int32_t slot) {
@@ -45,78 +45,30 @@ static int64_t item_get_slot(const uint8_t *ik, int32_t slot) {
     return beg[slot];
 }
 
-static uint32_t clamp_u24(int32_t v) {
-    if (v <= 0) return 0u;
-    if (v >= 0xffffff) return 0xffffffu;
-    return (uint32_t)v;
-}
-
-static void compute_keys(const uint8_t *items, int32_t num_items, uint64_t raw,
-                         uint64_t *out1, uint64_t *out2) {
-    int32_t id = (int32_t)(uint32_t)raw;
-    uint32_t iflags = (uint32_t)(raw >> 32);
-    if (id < 0 || id >= num_items) {
-        *out1 = ~0ULL;
-        *out2 = ~0ULL;
-        return;
-    }
+static uint64_t sort_key(Ptr base, const uint8_t *items, int32_t num_items, uint64_t raw) {
+    int32_t id = (int32_t)raw;
+    if (id < 0 || id >= num_items) return UINT64_MAX;
     const uint8_t *ik = items + (uintptr_t)id * ITEM_SIZE;
     uint64_t props = *(const uint64_t *)(ik + 0x6c0);
     uint32_t type = (uint32_t)(props & 0xffu);
     int32_t val = *(const int32_t *)(ik + 0x6d0);
     int32_t food_bonus = (int32_t)item_get_slot(ik, 1); /* slot_item_food_bonus */
     int is_food = (food_bonus > 0) || ((props & 0x80000ULL) != 0);
-    int is_unique = (props & 0x1000ULL) != 0;
 
-    uint32_t tier = 7u, sub = 0u, primary = 0u, uniq_inv = 1u;
-    if (is_food) {
-        tier = 2u;
-        primary = food_bonus > 0 ? (uint32_t)(food_bonus > 0xffff ? 0xffff : food_bonus) : 0u;
-    } else if (type == 11u) {
-        if (val >= 1500) {
-            tier = 0u; /* Rare / Valuables: Qualis Gem, Diamonds, Gold Bar, Noldor Goods, Treasure */
-        } else {
-            tier = 3u; /* Trade Goods */
-        }
-    } else if (type == 20u || type == 19u) {
-        tier = 1u; /* Books */
-    } else if (type == 17u || type == 18u || (type >= 2u && type <= 10u)) {
-        tier = 4u; /* Weapons, Ammo & Shields */
-        uniq_inv = is_unique ? 0u : 1u;
-        switch (type) {
-            case 17u: sub = 0u; break; /* Musket / Rifle */
-            case 18u: sub = 1u; break; /* Bullets / Ammo */
-            case 2u:  sub = 2u; break; /* 1H */
-            case 3u:  sub = 3u; break; /* 2H */
-            case 4u:  sub = 4u; break; /* Polearm */
-            case 8u:  sub = 5u; break; /* Bow */
-            case 9u:  sub = 6u; break; /* Crossbow */
-            case 10u: sub = 7u; break; /* Thrown */
-            case 5u:  sub = 8u; break; /* Arrows */
-            case 6u:  sub = 9u; break; /* Bolts */
-            case 7u:  sub = 10u; break; /* Shield */
-            default:  sub = 15u; break;
-        }
-    } else if (type >= 12u && type <= 15u) {
-        tier = 5u; /* Armor: Helm(12) -> Body(13) -> Boots(14) -> Gloves(15) */
-        sub = type - 12u;
-        uniq_inv = is_unique ? 0u : 1u;
-    } else if (type == 1u) {
-        tier = 6u; /* Horses */
-        uniq_inv = is_unique ? 0u : 1u;
-    }
+    /* Keep trade goods in their original category regardless of quality. */
+    uint32_t tier = 7u;
+    if (is_food) tier = 2u;
+    else if (type == 11u) tier = val >= 1500 ? 0u : 3u;
+    else if (type == 20u || type == 19u) tier = 1u;
+    else if (type == 17u || type == 18u || (type >= 2u && type <= 10u)) tier = 4u;
+    else if (type >= 12u && type <= 15u) tier = 5u;
+    else if (type == 1u) tier = 6u;
 
-    uint32_t inv_primary = 0x7fffffu - (primary & 0x7fffffu);
-    uint32_t inv_val = 0xffffffu - clamp_u24(val);
-    *out1 = ((uint64_t)tier << 56) | ((uint64_t)sub << 48) |
-            ((uint64_t)uniq_inv << 47) | ((uint64_t)inv_primary << 24) |
-            (uint64_t)inv_val;
-    *out2 = ((uint64_t)(uint32_t)id << 32) | (uint64_t)(0xffffffffu - iflags);
-}
-
-static int entry_less(const SortEntry *a, const SortEntry *b) {
-    if (a->key1 != b->key1) return a->key1 < b->key1;
-    return a->key2 < b->key2;
+    /* WSE2's item value includes the modifier, before trader-specific adjustments.
+       Equal values keep their original order via stable insertion sort. */
+    typedef int32_t (*value_fn)(const uint64_t *);
+    int32_t value = ((value_fn)(base + FN_ITEM_VALUE))(&raw);
+    return ((uint64_t)tier << 32) | (UINT32_MAX - (uint32_t)(value > 0 ? value : 0));
 }
 
 static int poll_sort_button(Ptr w, Ptr base) {
@@ -129,9 +81,9 @@ static int poll_sort_button(Ptr w, Ptr base) {
         for (int i = 0; i < (int)sizeof(label); i++) ((volatile uint8_t *)label)[i] = 0;
         const char txt[5] = { 'S', 'o', 'r', 't', 0 };
         ((void (*)(void *, const char *))(base + FN_RGLSTR_CTOR))(label, txt);
-        /* Place right above Return/Done (0.512, 0.030) in the open bottom-center strip. */
+        /* Center in the gap between the gear panel and armor stats, above the footer. */
         btn = ((Ptr (*)(void *, void *, float, float, float))(base + FN_CREATE_SHORT_BTN))(
-            popup, label, 0.512f, 0.078f, 0.04f);
+            popup, label, 0.515f, 0.222f, 0.04f);
         *slot = btn;
         return 0;
     }
@@ -170,14 +122,14 @@ void inv_sort(Ptr w, Ptr base) {
         buf[i].raw = Q(player, 0x1a0 + (uintptr_t)i * 8u);
         buf[i].flags = U(w, 0x6d8 + (uintptr_t)i * 4u);
         buf[i].price = I(w, 0x9d8 + (uintptr_t)i * 4u);
-        compute_keys(items, num_items, buf[i].raw, &buf[i].key1, &buf[i].key2);
+        buf[i].key = sort_key(base, items, num_items, buf[i].raw);
     }
 
     /* Stable insertion sort (cap <= 96). */
     for (int32_t i = 1; i < cap; i++) {
         SortEntry cur = buf[i];
         int32_t j = i - 1;
-        while (j >= 0 && entry_less(&cur, &buf[j])) {
+        while (j >= 0 && cur.key < buf[j].key) {
             buf[j + 1] = buf[j];
             j--;
         }

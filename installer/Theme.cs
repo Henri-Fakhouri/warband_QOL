@@ -255,7 +255,7 @@ partial class Setup {
         Row(0,L,266,0,"Loot all","Take battlefield loot until your backpack fills. Includes items below the visible rows.","F8");
         Row(0,L,298,5,"Quick item transfer","Hold Ctrl and drag with the left mouse button to transfer items. In inventory, items left on the discard side are lost when you leave.","Ctrl + drag");
         Row(0,L,330,8,"Quest markers","Cycle through quest givers with F5 and destinations with F6 on the world map. Uses Pendor Enhanced quest IDs.","F5 / F6");
-        Row(0,L,362,23,"Sort inventory","Adds a Sort button on every inventory screen (Inventory, Loot, Trade, Chest, Companion) that organizes your backpack: Rare/Valuables, Books, Food (+Morale), Trade Goods, Weapons & Shields, Armor, Horses.");
+        Row(0,L,362,23,"Sort inventory","Sorts your backpack by category, then highest to lowest item value including quality modifiers. Equal values keep their order. Empty slots go last.");
         Group(0,"Controls",L,402);
         Row(0,L,436,6,"Show in-game buttons","Show clickable buttons. Garrison transfers, Max Stats and Sort inventory need this setting.");
         Row(0,L,470,7,"Enable hotkeys","Enable F5 to F10 for selected tools. F7 runs Cheat XP followed by Upgrade All when both are enabled.");
