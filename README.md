@@ -69,7 +69,7 @@ Enable **Cheats → Always capture lords** (off in **Defaults**, on in **Select 
 
 ### Campaign options for Pendor Enhanced
 
-- **Sell prisoners in Camp** adds **Sell all prisoners** under **Camp → Warband QoL** when your party has regular prisoners. The price shown uses Pendor’s level-based ransom broker rate. Clicking sells immediately. Heroes and prisoners held in centers stay put.
+- **Sell prisoners in Camp** adds **Sell all prisoners** under **Camp → Warband QoL** when your party has regular prisoners, and lets you press **F8** directly in the Party screen (when hotkeys are enabled) to sell all regular prisoners in your party immediately. The price uses Pendor’s level-based ransom broker rate. Heroes and prisoners held in centers stay put.
 - **Max Stats (Camp → Warband QoL)** also adds **Max stats for all my villages and fiefs** in Pendor Enhanced, raising the village elder / steward of every village, castle, and town you own to 63 attributes, 10 in all active skills, and 699 proficiencies in one click.
 - **Fief relations to 99 (Camp → Warband QoL)** also adds **Make all my faction's fiefs love you** in Pendor Enhanced, raising relations to 99 across every village, castle, and town belonging to your faction (owned by you, owned by your faction's lords, or unassigned) in one click without lowering any center already at 100.
 - **4x siege construction** quarters the time for new ladder and siege tower preparations after Engineering. The estimate and actual timer both round up to a whole hour. Existing siege deadlines stay unchanged.
@@ -234,6 +234,7 @@ Between frames the handler traces a straight line. At low frame rates a sharp tu
 | Combat | Personal hunting rifle | T | Reload the equipped rifle in Pendor Enhanced. |
 | Party | Upgrade All | Click only | Spends available gold immediately. Randomly chooses between enabled promotion paths for each soldier. |
 | Loot | Loot All | F8 | Moves loot into free backpack slots, including off-screen items. |
+| Party | Sell prisoners | F8 | Sells all regular prisoners in your party at Pendor broker rates (requires **Sell prisoners in Camp** and hotkeys). Heroes stay put. |
 | Battle results | Recruit All | F9 | Recruits rescued regular soldiers up to party capacity. |
 | Two-way garrison exchange | Give Troops / Give Prisoners | Click only | Move all eligible regulars of the chosen type into the garrison. |
 | Two-way garrison exchange | Take Troops / Take Prisoners | Click only | Withdraw eligible regulars until the party or prisoner limit is reached. |

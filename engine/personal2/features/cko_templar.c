@@ -231,14 +231,57 @@ static void chapter_growth_tick(uint8_t *base) {
     }
 }
 
+static uint64_t sell_regular_prisoners(uint8_t *base, uint8_t *game, uint8_t *party) {
+    if (!game || !party) return 0;
+    uint8_t *troops = *(uint8_t **)(game + 0x13e70);
+    int32_t n_troops = *(int32_t *)(game + 0x13e78);
+    if (!troops || n_troops <= 0) return 0;
+    typedef void *(*remove_stack_fn)(void *, void *, int32_t, void *);
+    remove_stack_fn remove_stack = (remove_stack_fn)(base + 0x1f9c10u);
+
+    int64_t total_gold = 0;
+    int32_t idx = *(int32_t *)(party + 0x178);
+    while (--idx >= 0) {
+        uint8_t *stacks = *(uint8_t **)(party + 0x160);
+        if (!stacks) break;
+        uint8_t *st = stacks + (uintptr_t)idx * STACK_SIZE;
+        if ((*(uint32_t *)(st + 8) & 1u) == 0u) continue;
+        int32_t tid = *(int32_t *)(st + 4);
+        if (tid < 0 || tid >= n_troops) continue;
+        uint8_t *trp = troops + (uintptr_t)tid * TROOP_SIZE;
+        if ((*(uint64_t *)(trp + 0x128) & 0x10ULL) != 0ULL) continue;
+        int32_t qty = *(int32_t *)(st + 0);
+        if (qty <= 0) continue;
+        int32_t lvl = *(int32_t *)(trp + 0x198);
+        int32_t p = lvl + 10;
+        int32_t price = (((p * p) / 6) * 85) / 100;
+        total_gold += (int64_t)price * (int64_t)qty;
+        uint8_t removed[STACK_SIZE];
+        remove_stack(party, removed, idx, 0);
+    }
+    if (total_gold <= 0) return 0;
+    int32_t player_id = *(int32_t *)(game + 0x42c);
+    if (player_id >= 0 && player_id < n_troops) {
+        uint8_t *player = troops + (uintptr_t)player_id * TROOP_SIZE;
+        int64_t gold = (int64_t)(*(int32_t *)(player + 0x4a0)) + total_gold;
+        if (gold > 0x7fffffffLL) gold = 0x7fffffffLL;
+        *(int32_t *)(player + 0x4a0) = (int32_t)gold;
+    }
+    return (uint64_t)total_gold;
+}
+
 /* mode 0: mbScript::readStream for prepare_dummy_and_wardrobe_for_upgrade (a1=block)
  * mode 1: pre-exec of prepare_dummy_and_wardrobe_for_upgrade (a1=block) -> always returns 0
  * mode 2: mbSimpleTrigger::readStream (a1=block, a2=trig_idx)
  * mode 3: post-exec of cached CKO simple trigger (a1=block)
+ * mode 4: Party screen F8 sell all regular prisoners (a1=game, a2=party)
  */
 uint64_t cko_templar(uint32_t mode, uint64_t a1, uint64_t a2, uint64_t a3, uint8_t *base) {
     (void)a3;
     if (!base) return 0;
+    if (mode == 4) {
+        return sell_regular_prisoners(base, (uint8_t *)(uintptr_t)a1, (uint8_t *)(uintptr_t)a2);
+    }
     CkoState *st = (CkoState *)(base + CKO_STATE_RVA);
 
     if (mode == 0) {

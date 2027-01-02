@@ -115,12 +115,26 @@ def source(entry):
  movzx eax,byte ptr [rbx+0x859f00]
  and eax,0x12
  cmp eax,0x12
- jne normal
+ jne sell_key
  mov edx,65
  call 0x306f70
  test al,al
- jz normal
+ jz sell_key
  mov byte ptr [rsp+0x48],5
+ jmp begin
+ sell_key:
+ cmp dword ptr [rbx+0x6dca10+0x4f68],0
+ jne normal
+ cmp byte ptr [rbx+0x76c219],0
+ jne normal
+ test byte ptr [rbx+0x859f02],64
+ jz normal
+ lea rcx,[rbx+0x6dbd10]
+ mov edx,66
+ call 0x306f70
+ test al,al
+ jz normal
+ mov byte ptr [rsp+0x48],10
  jmp begin
  battle:
  cmp dword ptr [rsi+8],4
@@ -154,6 +168,8 @@ def source(entry):
  jz finish
  {party('dword ptr [r12+0x418]')}
 
+ cmp byte ptr [rsp+0x48],10
+ je sell_prisoners
  cmp byte ptr [rsp+0x48],6
  jae exchange
  cmp byte ptr [rsp+0x48],4
@@ -210,6 +226,18 @@ def source(entry):
  jne finish
  mov byte ptr [rsp+0x48],1
  jmp reload
+ sell_prisoners:
+ sub rsp,0x30
+ mov [rsp+0x20],rbx
+ mov ecx,4
+ mov rdx,r12
+ mov r8,rdi
+ xor r9d,r9d
+ call 0x869000
+ add rsp,0x30
+ test rax,rax
+ jnz xp_refresh
+ jmp finish
  standard:
  cmp byte ptr [rsp+0x48],1
  jne incoming

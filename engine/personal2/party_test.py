@@ -172,4 +172,32 @@ assert count(a,3)==3 and row(1,7,x=7) in a and g==5,(a,g)
 put(base+0x859f00,255,1)
 print('PASS: F7 one XP pass, next tier on second press, gold limits, hotkey gates and battle transfers')
 
+# Party screen F8 (DIK 66): sell all regular prisoners at Pendor broker rate, preserve heroes and troops.
+put(troops+5*0xa28+0x198,20)  # level 20 -> ((30*30)//6)*85//100 = 127
+put(troops+6*0xa28+0x198,35)  # level 35 -> ((45*45)//6)*85//100 = 286
+put(troops+9*0xa28+0x128,16)  # hero prisoner (tf_hero) -> must stay!
+put(troops+9*0xa28+0x198,50)
+put(base+0x859f02,255,1)
+put(base+0x6dca10+0x4f68,0,4)
+put(base+0x76c219,0,1)
+mix=[row(0),row(1,8),row(5,4,p=1),row(9,1,p=1),row(6,3,p=1)]
+a,b,g=run(66,0,mix,S,money=1000)
+expected_gold=1000 + 4*127 + 3*286
+assert a==[row(0),row(1,8),row(9,1,p=1)] and b==S and g==expected_gold,(a,g,expected_gold)
+# Re-pressing F8 with only hero prisoner left does nothing.
+assert run(66,0,a,S,money=g)==(a,S,g)
+# Mode, modifier, hotkey, Sell feature bit, and multiplayer guards.
+for m in range(1,8):assert run(66,m,mix,S,money=1000)==(mix,S,1000)
+for args in [dict(held=1),dict(ctrl=1)]:assert run(66,0,mix,S,money=1000,**args)==(mix,S,1000)
+put(base+0x859f02,255-64,1)  # Bit 14 (Sell) off
+assert run(66,0,mix,S,money=1000)==(mix,S,1000)
+put(base+0x859f02,255,1)
+put(base+0x859f00,127,1)     # Bit 7 (Hotkeys) off
+assert run(66,0,mix,S,money=1000)==(mix,S,1000)
+put(base+0x859f00,255,1)
+put(base+0x6dca10+0x4f68,1,4) # multiplayer
+assert run(66,0,mix,S,money=1000)==(mix,S,1000)
+put(base+0x6dca10+0x4f68,0,4)
+print('PASS: F8 party-screen sell all regular prisoners, broker pricing, hero preservation, and all guards')
+
 

@@ -286,7 +286,7 @@ partial class Setup {
         Row(1,L,471,19,"No horse knockdowns","Stay on your feet when horses charge into you. You still take damage and can be knocked unconscious. Other troops and weapon hits are unaffected.");
         ModuleRow(1,L,496,tower,"tower","4x siege tower speed","Pendor Enhanced. A staffed siege tower moves four times as fast on the battlefield. Applies to both sides and quick sieges. The tower still needs pushers.");
         Group(1,"Campaign cheats",R,231);
-        Row(1,R,260,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
+        Row(1,R,260,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL, or press F8 in the Party screen (with hotkeys enabled). Heroes and garrison prisoners stay put.","F8");
         Row(1,R,283,15,"4x village recruits","Pendor Enhanced. Quadruple the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
         ModuleRow(1,R,306,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
         ModuleRow(1,R,329,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99, plus a Camp > Warband QoL button to set all your faction's villages, castles and towns to 99 at once. Saved relations persist.");

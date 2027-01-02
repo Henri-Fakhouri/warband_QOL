@@ -13,7 +13,8 @@ static partial class Package {
     const string Legacy24Hash = "9075f621f352396730042d3ba9fccc5f377745a6eeee978dec050bf818fbc1df";
     const string Legacy24bHash = "c5a8cf93d20dc5819140fcb2a3bbcbb665db9008e7d28e97369726b319e50f3e";
     const string Legacy24cHash = "fb66e7c7f794c71016fd061d9fdfb27c426794027a726b02bb99e36dfc8334d0";
-    public const string OutputHash = "a6f82b98598fb0c8bcbea7959bb31a5719202516cb20fb97442fb76bbc51722d";
+    const string Legacy24dHash = "a6f82b98598fb0c8bcbea7959bb31a5719202516cb20fb97442fb76bbc51722d";
+    public const string OutputHash = "2d5ded3e5f14e221636dc6e0b73da201cb6ead10bd3eac15f64b1ca8224f96ad";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
@@ -86,7 +87,7 @@ static partial class Package {
                 if (len == CurrentSize) {
                     Configure(image, All);
                     string normalized = Hash(image);
-                    if (normalized == OutputHash || normalized == Legacy24cHash || normalized == Legacy24bHash || normalized == Legacy24Hash) return history ? previous : mask;
+                    if (normalized == OutputHash || normalized == Legacy24dHash || normalized == Legacy24cHash || normalized == Legacy24bHash || normalized == Legacy24Hash) return history ? previous : mask;
                     if (mask <= 8388607 && previous <= 8388607) {
                         Configure(image, 8388607);
                         if (Hash(image) == Legacy23dHash) return history ? previous : mask;
