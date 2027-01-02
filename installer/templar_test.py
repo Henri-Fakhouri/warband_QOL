@@ -8,7 +8,7 @@ source = game / 'Modules/Pendor Enhanced'
 setup = Path(__file__).resolve().parents[1] / 'dist/WarbandQol.exe'
 
 
-def apply(selection, failure=False):
+def apply(selection, failure=False, upgrade=""):
     code = """
 $ErrorActionPreference='Stop'
 $p=[Reflection.Assembly]::LoadFile($env:QA_SETUP).GetType('Package')
@@ -16,6 +16,10 @@ $d=$env:QA_GAME
 $out=Join-Path $d 'mb_warband_wse2_x64_QoL_Tracker.exe'
 $before=$p.GetMethod('Installed').Invoke($null,[string[]]@($out))
 $m=[int]$env:QA_MASK
+if($env:QA_UPGRADE -ne ''){
+    $upgrade=$p.GetMethod('NeedsQolMenuUpgrade').Invoke($null,@($d,$m,0))
+    if($upgrade -ne ($env:QA_UPGRADE -eq 'yes')){throw 'Wrong village upgrade state'}
+}
 if($m -eq 0){
     $p.GetMethod('Remove').Invoke($null,[string[]]@($d))
     if(Test-Path $out){throw 'remove'}
@@ -28,7 +32,7 @@ if($m -eq 0){
     import os
     result = subprocess.run(
         ['powershell.exe', '-NoProfile', '-Command', code],
-        env=dict(os.environ, QA_SETUP=str(setup), QA_GAME=str(folder), QA_MASK=str(selection)),
+        env=dict(os.environ, QA_SETUP=str(setup), QA_GAME=str(folder), QA_MASK=str(selection), QA_UPGRADE=upgrade),
         capture_output=True, timeout=60,
     )
     assert bool(result.returncode) == failure, result.stderr.decode('utf-8', 'replace')
@@ -280,7 +284,7 @@ def inspect(expect_rifle=False):
         assert sale[-3][1][:2] == [936748722493063628,player]
         assert sale[-1][1] == [qol_tag]
         v = next(i for i,s in enumerate(lines) if s.startswith('menu_recruit_volunteers '))
-        assert lines[v].count('2107 2 1224979098644774913 2 ') == 1
+        assert lines[v].count('2107 2 1224979098644774913 4 ') == 1
         assert '  3 501 3 144115188075856143 93 72057594037927941 1 1 936748722493063621 ' in lines[v+1]
         assert next(tokens) == 'mno_qol_max_fiefs'
         mf_cond = operations()
@@ -349,8 +353,20 @@ with tempfile.TemporaryDirectory() as tmp:
 
     apply(32768)
     assert b'menu_warband_qol' not in menu.read_bytes()
-    assert b'2107 2 1224979098644774913 2 ' in menu.read_bytes()
+    boosted = menu.read_bytes()
+    start = boosted.index(b'menu_recruit_volunteers ')
+    header = boosted[start:].splitlines()[0]
+    multiplier = b'2107 2 1224979098644774913 4 '
+    assert header.count(multiplier) == 1
+    legacy = boosted[:start] + boosted[start:].replace(multiplier, multiplier[:-2] + b'2 ', 1)
+    menu.write_bytes(legacy)
+    apply(32768, upgrade='yes')
+    assert menu.read_bytes() == boosted
+    apply(32768, upgrade='no')
+    assert menu.read_bytes() == boosted
+    menu.write_bytes(legacy)
     apply(16384)
+    assert b'2107 2 1224979098644774913 2 ' not in menu.read_bytes().split(b'menu_recruit_volunteers ')[1].splitlines()[0]
     assert b'mno_qol_sell' in menu.read_bytes()
     apply(1519)
     assert sha(menu.read_bytes()) == orig_menu_hash

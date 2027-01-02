@@ -22,7 +22,7 @@ Screenshots show a configured Pendor Enhanced installation. Fresh installations 
 | --- | --- |
 | General single-player tools | Loot All, Ctrl + drag, Sort inventory (highest value first within each category, including quality modifiers), Upgrade All, Recruit All, Capture All, garrison transfers, Sprint on foot, Cheat XP, Max Stats, Multi Hit, No horse knockdowns and Always capture lords |
 | Modules with matching kick and recovery animations | Spartan Kick. Outside Pendor Enhanced it uses the module’s own impact sounds. |
-| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, lightsaber, favored auto-battle, prisoner sales, double village recruitment, construction, two relation cheats and steward dialogue repair |
+| Pendor Enhanced only | Quest markers, Fief & build queue manager, Knight Templar equipment, rifle, lightsaber, favored auto-battle, prisoner sales, 4x village recruitment, construction, two relation cheats and steward dialogue repair |
 
 Choose **Game module** first. Greyed-out options are unavailable for that module. Hover over **(?)** for the reason. Switching modules reloads the saved selection, so apply any changes before switching.
 
@@ -72,7 +72,7 @@ Enable **Cheats → Always capture lords** (off in **Defaults**, on in **Select 
 - **Sell prisoners in Camp** adds **Sell all prisoners** under **Camp → Warband QoL** when your party has regular prisoners. The price shown uses Pendor’s level-based ransom broker rate. Clicking sells immediately. Heroes and prisoners held in centers stay put.
 - **Max Stats (Camp → Warband QoL)** also adds **Max stats for all my villages and fiefs** in Pendor Enhanced, raising the village elder / steward of every village, castle, and town you own to 63 attributes, 10 in all active skills, and 699 proficiencies in one click.
 - **Fief relations to 99 (Camp → Warband QoL)** also adds **Make all my faction's fiefs love you** in Pendor Enhanced, raising relations to 99 across every village, castle, and town belonging to your faction (owned by you, owned by your faction's lords, or unassigned) in one click without lowering any center already at 100.
-- **Double village volunteers** doubles each existing offer before applying the normal party capacity and 20 denars per recruit limits. Zero stays zero. Returning to the menu does not multiply the offer again. AI recruitment and troop quality stay unchanged.
+- **4x village recruits** multiplies each existing offer by four before applying the normal party capacity and 20 denars per recruit limits. Zero stays zero. Returning to the menu does not multiply the offer again. AI recruitment and troop quality stay unchanged.
 
 Both options are off in Defaults. Their menu edits apply to all launchers of the same Pendor installation.
 

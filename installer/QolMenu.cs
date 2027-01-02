@@ -10,6 +10,10 @@ static partial class Package {
     public const int MaxStats = 512, Sell = 16384, Volunteers = 32768;
     const string VillageHash = "e8a80cf828e6c23f13aa3b729135b7a568b57e9ad8e0eb1700d61ad6190ec93f";
 
+    const string VillageRead = "521 3 1224979098644774913 144115188075856143 93 ";
+    const string VillageLegacy = VillageRead + "2107 2 1224979098644774913 2 ";
+    const string VillageBoost = VillageRead + "2107 2 1224979098644774913 4 ";
+
     // Max attributes (63), all 24 active skills (10), and all 7 proficiencies (699)
     // for the elder/steward of every player-owned village, castle, and town.
     static string MaxFiefOps(bool apply, long menu) {
@@ -148,6 +152,8 @@ static partial class Package {
         string file = Menu(folder);
         if (!File.Exists(file)) return false;
         string text = File.ReadAllText(file, Bytes);
+        if ((mask & Volunteers) != 0 && !text.Split('\n').Any(line =>
+            line.StartsWith("menu_recruit_volunteers ", StringComparison.Ordinal) && line.Contains(VillageBoost))) return true;
         if ((mask & MaxStats) != 0 && !text.Contains(" mno_qol_max_fiefs ")) return true;
         if ((menuState & 2) != 0 && !text.Contains(" mno_qol_love_faction ")) return true;
         return false;
@@ -192,20 +198,18 @@ static partial class Package {
     // Only double the player offer. Never write the village pool on preview or cancel.
     static bool VillageOffer(List<string> lines, bool enabled) {
         int i = lines.FindIndex(l => l.StartsWith("menu_recruit_volunteers ", StringComparison.Ordinal));
-        const string read = "521 3 1224979098644774913 144115188075856143 93 ";
-        const string twice = read + "2107 2 1224979098644774913 2 ";
         const string buy = "  2 1 1 936748722493063621 ";
         const string expanded = "  3 501 3 144115188075856143 93 72057594037927941 1 1 936748722493063621 ";
         if (i < 0 || i+1 >= lines.Count) {
             if (enabled) throw new IOException("Missing village recruitment menu.");
             return false;
         }
-        bool active = lines[i].Contains(twice) || lines[i+1].Contains(expanded);
+        bool active = lines[i].Contains(VillageLegacy) || lines[i].Contains(VillageBoost) || lines[i+1].Contains(expanded);
         if (!enabled && !active) return false;
-        string header = lines[i].Replace(twice, read).Replace(" none 32 ", " none 31 ");
+        string header = lines[i].Replace(VillageLegacy, VillageRead).Replace(VillageBoost, VillageRead).Replace(" none 32 ", " none 31 ");
         string choices = lines[i+1].Replace(expanded, buy);
         Check(Hash(Bytes.GetBytes(header + "\n" + choices)) == VillageHash && choices.Contains(buy), "village offer");
-        lines[i] = enabled ? header.Replace(read, twice).Replace(" none 31 ", " none 32 ") : header;
+        lines[i] = enabled ? header.Replace(VillageRead, VillageBoost).Replace(" none 31 ", " none 32 ") : header;
         lines[i+1] = enabled ? choices.Replace(buy, expanded) : choices;
         return true;
     }
