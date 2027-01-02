@@ -121,7 +121,7 @@ The player breaks equipped enemy shields and deals 10,000 raw piercing damage to
 
 For prisoners, use **Camp → Warband QoL → Give Giant Bonk**. This oversized iron-bound oak polehammer uses the same 4.8 m pulse and shield break, with blunt damage on both the pulse and the item’s swing and thrust. A normal enemy knocked out in battle can be taken prisoner after victory, subject to campaign rules and capacity.
 
-Use **Remove Giant Bonk** or **Remove Lightsaber** before disabling if you want to get rid of the item. Turning off the setting hides the Camp actions and stops the circular strike. The item and its resources stay registered to preserve saves.
+Discard unwanted items from your inventory as usual. Turning off the setting hides the Camp actions and stops the circular strike. The item and its resources stay registered to preserve saves.
 
 ### No horse knockdowns
 
@@ -265,8 +265,8 @@ Enable **Personal Hunting Rifle** in setup (off by default) and click **Install*
 - **Combat cheat (player-only, single-player only)**: Valid hostile combatants die in one hit through the native damage pipeline (preserving hit location, death animations, ragdolls, blood, kill attribution, XP, firearm proficiency and quest progression). Hostile shields shatter immediately with native effects and the same shot lethally strikes the bearer; terrain and scene obstacles continue to block shots normally.
 
 **Safe removal and save compatibility:**
-1. Before disabling or uninstalling the rifle, open **Camp → Warband QoL...** and select **Safely Remove Personal Hunting Rifle** to strip the rifle and cartridges from your inventory and equipment, then save your game.
-2. Unchecking the rifle or clicking **Uninstall** uses **save-compatible removal by default**: it removes the custom assets, camp menu entries and resource registration, and replaces the two appended `item_kinds1.txt` entries with inert `invalid_item` placeholders so existing item counts and indices never shift.
+1. Before disabling or uninstalling the rifle, discard the rifle and any cartridges from your inventory/equipment and save your game.
+2. Unchecking the rifle or clicking **Uninstall** uses **save-compatible removal by default**: it removes the custom assets, camp menu entry and resource registration, and replaces the two appended `item_kinds1.txt` entries with inert `invalid_item` placeholders so existing item counts and indices never shift.
 
 **Known limitations and manual in-game validation:**
 - Automated offline tests verify the compiled x64 machine code (Unicorn emulation of firing, 6-round magazine accounting, partial/empty reload, interruption, HUD updates, multiplayer/player-only/hostile damage guards), BRF byte layout, module patcher, and installer UI. Visual alignment (hand positioning, 1st/3rd-person/mounted framing, casing trajectory, muzzle flash, smoke, audio sync and live Pendor combat) must be confirmed in-game by loading an existing Pendor Enhanced save, acquiring the rifle from Camp, firing/reloading mounted and dismounted, testing against ordinary and heavily armoured Pendor troops and shielded enemies, and verifying save-compatible removal.

@@ -276,7 +276,7 @@ partial class Setup {
         ModuleRow(0,R,512,noTaxIneff,"noTaxIneff","No tax inefficiency","Pendor Enhanced. Completely removes the weekly tax inefficiency penalty regardless of how many fiefs you own.");
         Group(1,"Equipment cheats",L,231);
         Row(1,L,264,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Also unlocks all 10 Templar pieces in the Steward's Custom Knighthood Order wardrobe (cheap & 1-day forge), speeds up companion CKO training to companion-level stats, and grows CKO chapter garrisons daily.");
-        Row(1,L,289,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");
+        Row(1,L,289,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Discard from inventory if you want to remove it.");
         Row(1,L,314,20,"Lightsaber + Giant Bonk","Pendor Enhanced. Claim either in Camp > Warband QoL. Release a swing or thrust to break shields and hit enemies and their mounts within 4.8 metres. The lightsaber pierces and Giant Bonk knocks enemies out. Allies and your horse are safe.");
         Group(1,"Gameplay cheats",L,339);
         Row(1,L,371,10,"Multi Hit","Your melee swings can hit multiple enemies. Thrusts and AI attacks keep their normal behaviour.");

@@ -112,7 +112,6 @@ static partial class Package {
         long item = 288230376151711744L + idx;
         const string player = "360287970189639680", local = "1224979098644774912";
         return " mno_qol_"+key+"_claim  2 2167 2 "+local+" "+player+" 30 2 "+local+" 1  Give_"+title+"  2 1530 3 "+player+" "+item+
-               " 0 2060 1 "+back+"  .  mno_qol_"+key+"_remove  2 1073741974 1 "+item+" 151 2 "+player+" "+item+
-               "  Remove_"+title+"  2 1531 2 "+player+" "+item+" 2060 1 "+back+"  . ";
+               " 0 2060 1 "+back+"  . ";
     }
 }

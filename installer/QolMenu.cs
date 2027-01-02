@@ -156,6 +156,7 @@ static partial class Package {
             line.StartsWith("menu_recruit_volunteers ", StringComparison.Ordinal) && line.Contains(VillageBoost))) return true;
         if ((mask & MaxStats) != 0 && !text.Contains(" mno_qol_max_fiefs ")) return true;
         if ((menuState & 2) != 0 && !text.Contains(" mno_qol_love_faction ")) return true;
+        if (text.Contains(" mno_qol_rifle_remove ") || text.Contains(" mno_qol_saber_remove ") || text.Contains(" mno_qol_bonk_remove ")) return true;
         return false;
     }
 
@@ -318,11 +319,11 @@ static partial class Package {
                 string rChoices = RifleMenuChoices(Path.GetDirectoryName(file), qolTag);
                 if (rChoices.Length == 0) throw new IOException("Personal Hunting Rifle items not registered.");
                 subChoices.Append(rChoices);
-                subCount += 2;
+                subCount += 1;
             }
             if (saberOn) {
                 subChoices.Append(SaberChoices(Path.GetDirectoryName(file),qolTag));
-                subCount += 4;
+                subCount += 2;
             }
             subChoices.Append(" mno_qol_back  0  Back_to_camp_menu.  1 2060 1 " + campTag + "  . ");
             subCount += 1;

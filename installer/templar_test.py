@@ -255,7 +255,7 @@ def inspect(expect_rifle=False):
     qol_idx = next(i for i, s in enumerate(lines) if s.startswith('menu_warband_qol '))
     qol_tag = 864691128455135232 + 319
     camp_tag = 864691128455135232 + 27
-    expected_sub_opts = 7 if expect_rifle else 3
+    expected_sub_opts = 6 if expect_rifle else 3
     assert lines[qol_idx].endswith(f' {expected_sub_opts}'), lines[qol_idx]
     assert lines[qol_idx + 1].count('mno_') == expected_sub_opts
     assert f'1 2060 1 {qol_tag}' in lines[camp_idx + 1]
@@ -316,12 +316,7 @@ def inspect(expect_rifle=False):
         assert next(tokens) == '.'
         assert r_cond[-1] == (30, [1224979098644774912, 1])
         assert r_act == [(1530, [player, itm_r, 0]), (2060, [qol_tag])]
-        assert next(tokens) == 'mno_qol_rifle_remove'
-        operations()
-        next(tokens)
-        rm_act = operations()
-        assert next(tokens) == '.'
-        assert rm_act[-1] == (2060, [qol_tag])
+        assert 'mno_qol_rifle_remove' not in lines[qol_idx + 1]
 
     assert next(tokens) == 'mno_qol_back'
     assert operations() == []
@@ -453,9 +448,9 @@ with tempfile.TemporaryDirectory() as tmp:
     choices = menu.read_bytes().split(b'menu_warband_qol ')[1].splitlines()
     assert int(choices[0].split()[-1]) == choices[1].count(b'mno_')
     tag = str((4 << 56) + len(old_ids) + 1).encode()
-    for action in (b'claim', b'remove'):
-        assert choices[1].count(b'mno_qol_bonk_'+action) == 1
-        assert tag in choices[1].split(b'mno_qol_bonk_'+action)[1].split(b'  . ')[0]
+    assert choices[1].count(b'mno_qol_bonk_claim') == 1
+    assert b'mno_qol_bonk_remove' not in choices[1]
+    assert tag in choices[1].split(b'mno_qol_bonk_claim')[1].split(b'  . ')[0]
     assert (mod/'Textures/qol_giant_bonk.dds').read_bytes()[:4] == b'DDS '
     raw_brf = (mod/'Resource/qol_giant_bonk.brf').read_bytes()
     mesh = Reader(raw_brf[raw_brf.index(b'mesh')+8:])
@@ -479,7 +474,7 @@ with tempfile.TemporaryDirectory() as tmp:
         apply(131071 | saber)
         assert items.read_bytes() == fixed
     assert menu.read_bytes().count(b'mno_qol_saber_claim') == 1
-    assert b'mno_qol_saber_remove' in menu.read_bytes()
+    assert b'mno_qol_saber_remove' not in menu.read_bytes()
     assert str(288230376151711744+len(old_ids)).encode() in menu.read_bytes()
     assert (mod/'Textures/qol_arc_blade.dds').read_bytes()[:4]==b'DDS '
     mesh = Reader((mod/'Resource/qol_arc_blade.brf').read_bytes())

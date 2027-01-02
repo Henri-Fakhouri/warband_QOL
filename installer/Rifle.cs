@@ -250,16 +250,10 @@ static partial class Package {
         FindRifleItemIndices(modDir, out rifleIdx, out ammoIdx);
         if (rifleIdx < 0 || ammoIdx < 0) return "";
         long itmR = 288230376151711744L | (uint)rifleIdx;
-        long itmA = 288230376151711744L | (uint)ammoIdx;
         const string trp = "360287970189639680", loc = "1224979098644774912";
-        string claim = " mno_qol_rifle_claim  4 2147483798 1 " + itmR + " 2147483799 2 " + trp + " " + itmR +
+        return " mno_qol_rifle_claim  4 2147483798 1 " + itmR + " 2147483799 2 " + trp + " " + itmR +
             " 2167 2 " + loc + " " + trp + " 30 2 " + loc + " 1  Acquire_Personal_Hunting_Rifle  2 " +
             "1530 3 " + trp + " " + itmR + " 0 2060 1 " + qolMenuTag + "  . ";
-        string rem = " mno_qol_rifle_remove  4 1073741974 1 " + itmR + " 1073741975 2 " + trp + " " + itmR +
-            " 1073741974 1 " + itmA + " 151 2 " + trp + " " + itmA + "  Safely_Remove_Personal_Hunting_Rifle  5 " +
-            "1531 2 " + trp + " " + itmR + " 1531 2 " + trp + " " + itmR +
-            " 1531 2 " + trp + " " + itmA + " 1531 2 " + trp + " " + itmA + " 2060 1 " + qolMenuTag + "  . ";
-        return claim + rem;
     }
 
     static void SetRifle(string folder, bool enable, bool saveCompatible = true) {
