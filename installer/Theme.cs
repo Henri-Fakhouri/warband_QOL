@@ -154,14 +154,16 @@ partial class Setup {
         Choice(i,title,x,y);
         var c=(Setting)options[i]; c.Key=key;
         pages[sheet].Add(c); Help(c,hint,x+340,y,sheet);
-        if (sheet==1 || (sheet==0 && x<100 && y<400)) c.Height=pages[sheet][pages[sheet].Count-1].Height=sheet==1 ? 25 : 31;
+        if (sheet==1 && x>400) c.Height=pages[sheet][pages[sheet].Count-1].Height=23;
+        else if (sheet==1 || (sheet==0 && x<100 && y<400)) c.Height=pages[sheet][pages[sheet].Count-1].Height=sheet==1 ? 25 : 31;
         else if (sheet==0 && x>400) c.Height=pages[sheet][pages[sheet].Count-1].Height=29;
     }
     void ModuleRow(int sheet,int x,int y,CheckBox c,string id,string title,string hint) {
         Place(c,title,x,y,337,sheet==1?31:34); c.Name=id;
         c.CheckedChanged+=delegate{if(!loading)UpdateChoices();};
         pages[sheet].Add(c);Help(c,hint,x+340,y,sheet);
-        if (sheet==1) c.Height=pages[sheet][pages[sheet].Count-1].Height=25;
+        if (sheet==1 && x>400) c.Height=pages[sheet][pages[sheet].Count-1].Height=23;
+        else if (sheet==1) c.Height=pages[sheet][pages[sheet].Count-1].Height=25;
         else if (sheet==0 && x>400) c.Height=pages[sheet][pages[sheet].Count-1].Height=29;
     }
     Button ActionButton(Button button,string title,int x,int y,int w,int h,Color fill) {
@@ -284,16 +286,17 @@ partial class Setup {
         Row(1,L,471,19,"No horse knockdowns","Stay on your feet when horses charge into you. You still take damage and can be knocked unconscious. Other troops and weapon hits are unaffected.");
         ModuleRow(1,L,496,tower,"tower","4x siege tower speed","Pendor Enhanced. A staffed siege tower moves four times as fast on the battlefield. Applies to both sides and quick sieges. The tower still needs pushers.");
         Group(1,"Campaign cheats",R,231);
-        Row(1,R,264,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
-        Row(1,R,289,15,"4x village recruits","Pendor Enhanced. Quadruple the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
-        ModuleRow(1,R,314,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
-        ModuleRow(1,R,339,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99, plus a Camp > Warband QoL button to set all your faction's villages, castles and towns to 99 at once. Saved relations persist.");
-        ModuleRow(1,R,364,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
-        Row(1,R,389,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
-        Row(1,R,414,21,"Favored auto-battle","Improves your auto-battle odds without removing risk: counts your commander (soft-capped) and companion live skills/stats, gives Custom Knighthood Order troops a secret boost and 2x dodge, applies real party Surgery and Tactics, and stops companion 1-hit KOs. Noldor multipliers and AI battles stay unchanged.");
-        ModuleRow(1,R,439,wages,"wages","15% garrison wages","Pendor Enhanced. Your garrisons cost 15% of regular pay instead of 50%. Field armies and spouse rates stay unchanged.");
-        ModuleRow(1,R,464,markets,"markets","3x market funds","Pendor Enhanced. Triples daily cash thresholds and refill ranges for town merchants, Quigfen and the Noldor merchant. Depleted shops reach the new minimum on refresh.");
-        ModuleRow(1,R,489,siege,"siege","4x siege construction","Pendor Enhanced. New ladder and siege tower preparation takes a quarter of the normal time after Engineering, rounded up to whole hours.");
+        Row(1,R,260,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
+        Row(1,R,283,15,"4x village recruits","Pendor Enhanced. Quadruple the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
+        ModuleRow(1,R,306,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
+        ModuleRow(1,R,329,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99, plus a Camp > Warband QoL button to set all your faction's villages, castles and towns to 99 at once. Saved relations persist.");
+        ModuleRow(1,R,352,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
+        Row(1,R,375,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
+        Row(1,R,398,21,"Favored auto-battle","Improves your auto-battle odds without removing risk: counts your commander (soft-capped) and companion live skills/stats, gives Custom Knighthood Order troops a secret boost and 2x dodge, applies real party Surgery and Tactics, and stops companion 1-hit KOs. Noldor multipliers and AI battles stay unchanged.");
+        ModuleRow(1,R,421,wages,"wages","15% garrison wages","Pendor Enhanced. Your garrisons cost 15% of regular pay instead of 50%. Field armies and spouse rates stay unchanged.");
+        ModuleRow(1,R,444,markets,"markets","3x market funds","Pendor Enhanced. Triples daily cash thresholds and refill ranges for town merchants, Quigfen and the Noldor merchant. Depleted shops reach the new minimum on refresh.");
+        ModuleRow(1,R,467,siege,"siege","4x siege construction","Pendor Enhanced. New ladder and siege tower preparation takes a quarter of the normal time after Engineering, rounded up to whole hours.");
+        ModuleRow(1,R,490,recruitTemplars,"recruitTemplars","Recruit Templars (Steward)","Pendor Enhanced. Adds a 'Recruit Templars' option when talking to your Steward that adds 25 Custom Knighthood Order Knights and 25 Sergeants directly to your party.");
         ModuleRow(1,L,521,books,"books","4x book reading","Pendor Enhanced. Gain 28 instead of 7 progress per eligible hour. Keeps the usual Intelligence requirement and rewards.");
         Place(warning,"",R+2,517,363,26);
         warning.BackColor=Color.Transparent;warning.ForeColor=Russet;warning.Font=new Font("Georgia",9,FontStyle.Italic);

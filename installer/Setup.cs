@@ -477,6 +477,18 @@ static partial class Package {
         return String.Join("\n", lines);
     }
 
+    public const int RecruitTemplars = 2048;
+    const int DialogueMask = 4 | 8 | RecruitTemplars;
+    const string RecruitTemplarsLine = "dlga_steward_menu:qol_recruit_templars 69631 993 1 541 3 144115188075856143 7 360287970189639680 Recruit_Templars 998 2 1610 3 648518346341351424 360287970189640027 25 1610 3 648518346341351424 360287970189640084 25 NO_VOICEOVER\r\n";
+
+    static string WithRecruitTemplars(string text) {
+        var lines = text.Split('\n');
+        int count = int.Parse(lines[1].TrimEnd('\r'));
+        lines[1] = (count + 1) + "\r";
+        lines[count + 2] = RecruitTemplarsLine + lines[count + 2];
+        return String.Join("\n", lines);
+    }
+
     const string BrokenLine = "dlga_villages_up2:close_window 4095 1876 ";
     const string FixedLine = "dlga_villages_up2:close_window 4095  1885 ";
     const string BrokenHash = "779794f347ca5ad51f45ce7b735d0599912e88e55322022b3600fe5b35f0afbf";
@@ -484,7 +496,9 @@ static partial class Package {
 
     static string RenderDialogue(string original, int state) {
         if ((state & 8) != 0) original = original.Replace("\r\n4303\r\n", "\r\n4308\r\n").Replace(BrokenLine, FixedLine);
-        return (state & 4) == 0 ? original : WithDialogue(original, original.StartsWith("dialogsfile version 2\r\n4308\r\n", StringComparison.Ordinal) ? 4308 : 4303);
+        if ((state & 4) != 0) original = WithDialogue(original, original.StartsWith("dialogsfile version 2\r\n4308\r\n", StringComparison.Ordinal) ? 4308 : 4303);
+        if ((state & RecruitTemplars) != 0) original = WithRecruitTemplars(original);
+        return original;
     }
 
     static int Dialogue(byte[] bytes, out string original, out bool repairable) {
@@ -496,10 +510,12 @@ static partial class Package {
         if (!int.TryParse(lines[1], out count)) return -1;
         int baseCount = count - (lines.Length - 4311);
         if (baseCount != 4308 && baseCount != 4303) return -1;
+        string[] added = lines.Skip(baseCount + 2).Take(count - baseCount).ToArray();
         string[] clean = lines.Take(baseCount + 2).Concat(lines.Skip(count + 2)).ToArray();
         clean[1] = baseCount + "\r";
         original = String.Join("\n", clean);
-        int state = count == baseCount ? 0 : 4;
+        int state = (added.Any(l => l.StartsWith("dlga_qol_like_", StringComparison.Ordinal)) ? 4 : 0) |
+                    (added.Any(l => l.StartsWith("dlga_steward_menu:qol_recruit_templars ", StringComparison.Ordinal)) ? RecruitTemplars : 0);
         if (original.Contains(FixedLine)) {
             original = original.Replace("\r\n4308\r\n", "\r\n4303\r\n").Replace(FixedLine, BrokenLine);
             state |= 8;
@@ -519,6 +535,7 @@ static partial class Package {
         string original; bool repairable;
         int enabled = Dialogue(File.ReadAllBytes(file), out original, out repairable);
         if (enabled < 0) return state;
+        supported |= RecruitTemplars;
         if (repairable) supported |= 8;
         string scripts = Path.Combine(Path.GetDirectoryName(file), "scripts.txt");
         if ((enabled & 4) != 0 || CampaignScripts(scripts)) supported |= 4;
@@ -528,9 +545,9 @@ static partial class Package {
     static void SetDialogue(string folder, int from, int to) {
         string file = DialogFile(folder), original; bool repairable;
         byte[] before = File.ReadAllBytes(file);
-        if (Dialogue(before, out original, out repairable) != (from & 12)) throw new IOException("Dialogue changed. Reopen setup.");
+        if (Dialogue(before, out original, out repairable) != (from & DialogueMask)) throw new IOException("Dialogue changed. Reopen setup.");
         byte[] after = Bytes.GetBytes(RenderDialogue(original, to));
-        if (Dialogue(after, out original, out repairable) != (to & 12)) throw new IOException("Dialogue verification failed.");
+        if (Dialogue(after, out original, out repairable) != (to & DialogueMask)) throw new IOException("Dialogue verification failed.");
         ReplaceModule(file, before, after);
     }
 
@@ -538,7 +555,7 @@ static partial class Package {
         int supported;
         if (ModuleState(folder, out supported) != from || (to & ~supported) != 0)
             throw new IOException("Pendor files changed. Reopen setup.");
-        bool dialogue = ((from ^ to) & 12) != 0;
+        bool dialogue = ((from ^ to) & DialogueMask) != 0;
         if (dialogue) SetDialogue(folder, from, to);
         bool menus = ((from ^ to) & 3) != 0;
         try {
@@ -646,11 +663,11 @@ partial class Setup : Form {
     CheckBox personal = new Setting();
     CheckBox steward = new Setting();
     CheckBox wages = new Setting(), markets = new Setting();
-    CheckBox siege = new Setting(), tower = new Setting(), books = new Setting(), prisonTower = new Setting(), noTaxIneff = new Setting();
+    CheckBox siege = new Setting(), tower = new Setting(), books = new Setting(), prisonTower = new Setting(), noTaxIneff = new Setting(), recruitTemplars = new Setting();
     int menuState;
     // Keep in module-bit order for detection, selection and the feature counter.
     CheckBox[] ModuleChoices() {
-        return new[]{build, love, personal, steward, wages, markets, siege, tower, books, prisonTower, noTaxIneff};
+        return new[]{build, love, personal, steward, wages, markets, siege, tower, books, prisonTower, noTaxIneff, recruitTemplars};
     }
     int SelectedMenus() {
         int mask = 0;
