@@ -14,7 +14,7 @@ static partial class Package {
     static bool CampaignScripts(string file) {
         if (!File.Exists(file)) return false;
         string hash = Hash(File.ReadAllBytes(file));
-        return hash == StockScripts || hash == ReducedScripts;
+        return ScriptFlags(hash) >= 0;
     }
 
     // Hash only the original presentations when the optional Fief Manager is present.
@@ -30,13 +30,19 @@ static partial class Package {
         string dir = PendorDir(folder), scripts = Path.Combine(dir, "scripts.txt");
         string report = PresentationsFile(folder), triggers = Path.Combine(dir, "triggers.txt");
         int state = 0;
+        int flags = File.Exists(scripts) ? ScriptFlags(Hash(File.ReadAllBytes(scripts))) : -1;
+        if (flags >= 0) {
+            supported |= TowerSpeed;
+            state |= flags & TowerSpeed;
+        }
         if (File.Exists(scripts) && File.Exists(report)) {
-            string s = Hash(File.ReadAllBytes(scripts)), r = ReportHash(File.ReadAllBytes(report));
-            if (s == StockScripts && r == StockPresentationsHash) supported |= GarrisonPay;
-            else if (s == ReducedScripts && r == ReducedReport) {
+            string r = ReportHash(File.ReadAllBytes(report));
+            bool reduced = flags >= 0 && (flags & GarrisonPay) != 0;
+            if (flags >= 0 && !reduced && r == StockPresentationsHash) supported |= GarrisonPay;
+            else if (reduced && r == ReducedReport) {
                 supported |= GarrisonPay;
                 state |= GarrisonPay;
-            } else if (s == ReducedScripts || r == ReducedReport)
+            } else if (reduced || r == ReducedReport)
                 throw new IOException("Garrison wages and budget report disagree. Restore the matching Pendor backups.");
         }
         if (File.Exists(triggers)) {
@@ -87,24 +93,43 @@ static partial class Package {
         return text;
     }
 
-    static void SetEconomy(string folder, int from, int to) {
+    static bool MatchesEdit(string name, byte[] bytes, int mask) {
+        switch (name) {
+            case "scripts.txt": return ScriptFlags(Hash(bytes)) == (mask & (TowerSpeed | GarrisonPay));
+            case "presentations.txt": return ReportHash(bytes) == ((mask & GarrisonPay) != 0 ? ReducedReport : StockPresentationsHash);
+            case "triggers.txt": return Hash(bytes) == ((mask & MarketCash) != 0 ? RichMarkets : StockMarkets);
+            case "menus.txt": return SiegeHash(bytes) == ((mask & SiegePrep) != 0 ? FastSiege : StockSiege);
+            case "simple_triggers.txt": return Hash(bytes) == ((mask & BookSpeed) != 0 ? FastReading : StockReading);
+            default: throw new ArgumentException(name);
+        }
+    }
+
+    static void SetCampaignFiles(string folder, int from, int to) {
         var rollback = new Stack<Action>();
+        int changed = from ^ to;
         try {
-            foreach (string name in new[]{"scripts.txt","presentations.txt","triggers.txt"}) {
-                bool report = name == "presentations.txt", market = name == "triggers.txt";
-                int bit = market ? MarketCash : GarrisonPay;
-                if (((from ^ to) & bit) == 0) continue;
-                bool enable = (to & bit) != 0;
+            foreach (string name in new[]{"scripts.txt","presentations.txt","triggers.txt","menus.txt","simple_triggers.txt"}) {
+                Func<string,string> render;
+                if (name == "scripts.txt" && (changed & (TowerSpeed | GarrisonPay)) != 0) {
+                    render = delegate(string s) {
+                        if ((changed & GarrisonPay) != 0) s = WageText(s, false, (to & GarrisonPay) != 0);
+                        if ((changed & TowerSpeed) != 0) s = TowerText(s, (to & TowerSpeed) != 0);
+                        return s;
+                    };
+                } else if (name == "presentations.txt" && (changed & GarrisonPay) != 0)
+                    render = s => WageText(s, true, (to & GarrisonPay) != 0);
+                else if (name == "triggers.txt" && (changed & MarketCash) != 0)
+                    render = s => MarketText(s, (to & MarketCash) != 0);
+                else if (name == "menus.txt" && (changed & SiegePrep) != 0)
+                    render = s => SiegeText(s, (to & SiegePrep) != 0);
+                else if (name == "simple_triggers.txt" && (changed & BookSpeed) != 0)
+                    render = s => ReadingText(s, (to & BookSpeed) != 0);
+                else continue;
                 string file = Path.Combine(PendorDir(folder), name);
                 byte[] before = File.ReadAllBytes(file);
-                string stock = market ? StockMarkets : report ? StockPresentationsHash : StockScripts;
-                string patched = market ? RichMarkets : report ? ReducedReport : ReducedScripts;
-                if ((report ? ReportHash(before) : Hash(before)) != (enable ? stock : patched))
-                    throw new IOException("Unexpected Pendor file: " + name);
-                string text = Bytes.GetString(before);
-                byte[] after = Bytes.GetBytes(market ? MarketText(text, enable) : WageText(text, report, enable));
-                if ((report ? ReportHash(after) : Hash(after)) != (enable ? patched : stock))
-                    throw new IOException("Economy verification failed for " + name);
+                if (!MatchesEdit(name, before, from)) throw new IOException("Unexpected Pendor file: " + name);
+                byte[] after = Bytes.GetBytes(render(Bytes.GetString(before)));
+                if (!MatchesEdit(name, after, to)) throw new IOException("Campaign verification failed for " + name);
                 ReplaceModule(file, before, after);
                 rollback.Push(delegate { ReplaceModule(file, after, before); });
             }

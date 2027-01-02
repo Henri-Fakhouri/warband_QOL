@@ -114,6 +114,8 @@ The 1,651 original item rows, including itm_items_end at 1650, retain their orde
 
 Camp checks capacity (2167) before each batch of ten troop_add_item operations. The old claim marker is ignored and left intact. The game uses native troop equipment eligibility.
 
+The Pendor speed options in installer/Speed.cs use module flags 64 (ladder and tower preparation), 128 (tower movement) and 256 (book reading). The installer verifies the four siege menu lines separately from other menu patches. It recognizes both wage variants of scripts.txt with and without faster tower travel, and both reading variants of simple_triggers.txt for Fief Manager. Run `python installer/speed_test.py "<game folder>"` with clean Pendor Enhanced files to check the packaged edits and restoration in a temporary module.
+
 The Pendor module settings in installer/Economy.cs use independent flags 16 (garrison wages) and 32 (merchant cash). They do not consume Tracker bits. Wages change the player subtotal in calculate_player_faction_wage and the budget report from /2 to ×3/20. Market funds modify two existing daily triggers without adding trigger IDs. The installer checks both original and modified file hashes, treating the Fief Manager presentation as a separate suffix.
 
 The installer verifies the Pendor scripts hash before enabling the campaign tools. The prisoner choice mirrors the broker branch of game_get_prisoner_price and uses troop_add_gold after removing regular party stacks backwards. The stock sell_all_prisoners script can also sell center prisoners. The village menu quadruples its local count before calculating the displayed quote and passes that offer to village_recruit_volunteers_recruit only on purchase.

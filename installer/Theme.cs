@@ -154,13 +154,13 @@ partial class Setup {
         Choice(i,title,x,y);
         var c=(Setting)options[i]; c.Key=key;
         pages[sheet].Add(c); Help(c,hint,x+340,y,sheet);
-        if (sheet==1 || (sheet==0 && x<100 && y<400)) c.Height=pages[sheet][pages[sheet].Count-1].Height=sheet==1 && x>100 ? 28 : 31;
+        if (sheet==1 || (sheet==0 && x<100 && y<400)) c.Height=pages[sheet][pages[sheet].Count-1].Height=sheet==1 ? 25 : 31;
     }
     void ModuleRow(int sheet,int x,int y,CheckBox c,string id,string title,string hint) {
         Place(c,title,x,y,337,sheet==1?31:34); c.Name=id;
         c.CheckedChanged+=delegate{if(!loading)UpdateChoices();};
         pages[sheet].Add(c);Help(c,hint,x+340,y,sheet);
-        if (sheet==1) c.Height=pages[sheet][pages[sheet].Count-1].Height=28;
+        if (sheet==1) c.Height=pages[sheet][pages[sheet].Count-1].Height=25;
     }
     Button ActionButton(Button button,string title,int x,int y,int w,int h,Color fill) {
         Place(button,title,x,y,w,h);
@@ -270,24 +270,27 @@ partial class Setup {
         Row(0,R,486,18,"Fief & build queue manager","Pendor Enhanced. Talk to your Steward to manage all owned fiefs in one screen, pay upfront to queue up to 16 upgrades per fief, reorder or cancel the waiting queue for a 100% refund, and auto-advance builds every 12 hours.");
         Group(1,"Equipment cheats",L,231);
         Row(1,L,264,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Also unlocks all 10 Templar pieces in the Steward's Custom Knighthood Order wardrobe (cheap & 1-day forge), speeds up companion CKO training to companion-level stats, and grows CKO chapter garrisons daily.");
-        Row(1,L,295,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");
-        Row(1,L,326,20,"Lightsaber","Pendor Enhanced. Get it in Camp > Warband QoL. Polearm swings and thrusts on foot or horseback; release an attack to break shields and hit every enemy and enemy mount within 4.8 metres, including behind you. Allies and your horse are safe.");
-        Group(1,"Gameplay cheats",L,358);
-        Row(1,L,390,10,"Multi Hit","Your melee swings can hit multiple enemies. Thrusts and AI attacks keep their normal behaviour.");
-        Row(1,L,421,12,"Spartan Kick","Strength-scaled knockback, shield breaking and crowd control with your normal kick key on foot.");
-        Row(1,L,452,4,"Cheat XP","Give regular soldiers enough XP for a promotion. With Upgrade All and hotkeys enabled, F7 also buys promotions.","F7 combo");
-        Row(1,L,483,9,"Max Stats","Raise the viewed NPC hero to 63 attributes, capped skills and 699 proficiencies. In Pendor Enhanced, also adds a Camp > Warband QoL button to max all your village elders and fief stewards at once. Changes persist when saved.");
-        Row(1,L,514,19,"No horse knockdowns","Stay on your feet when horses charge into you. You still take damage and can be knocked unconscious. Other troops and weapon hits are unaffected.");
+        Row(1,L,289,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");
+        Row(1,L,314,20,"Lightsaber","Pendor Enhanced. Get it in Camp > Warband QoL. Polearm swings and thrusts on foot or horseback; release an attack to break shields and hit every enemy and enemy mount within 4.8 metres, including behind you. Allies and your horse are safe.");
+        Group(1,"Gameplay cheats",L,339);
+        Row(1,L,371,10,"Multi Hit","Your melee swings can hit multiple enemies. Thrusts and AI attacks keep their normal behaviour.");
+        Row(1,L,396,12,"Spartan Kick","Strength-scaled knockback, shield breaking and crowd control with your normal kick key on foot.");
+        Row(1,L,421,4,"Cheat XP","Give regular soldiers enough XP for a promotion. With Upgrade All and hotkeys enabled, F7 also buys promotions.","F7 combo");
+        Row(1,L,446,9,"Max Stats","Raise the viewed NPC hero to 63 attributes, capped skills and 699 proficiencies. In Pendor Enhanced, also adds a Camp > Warband QoL button to max all your village elders and fief stewards at once. Changes persist when saved.");
+        Row(1,L,471,19,"No horse knockdowns","Stay on your feet when horses charge into you. You still take damage and can be knocked unconscious. Other troops and weapon hits are unaffected.");
+        ModuleRow(1,L,496,tower,"tower","4x siege tower speed","Pendor Enhanced. A staffed siege tower moves four times as fast on the battlefield. Applies to both sides and quick sieges. The tower still needs pushers.");
         Group(1,"Campaign cheats",R,231);
         Row(1,R,264,14,"Sell prisoners in Camp","Pendor Enhanced. Sell regular prisoners in your party at broker rates from Camp > Warband QoL. Heroes and garrison prisoners stay put.");
-        Row(1,R,292,15,"4x village recruits","Pendor Enhanced. Quadruple the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
-        ModuleRow(1,R,320,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
-        ModuleRow(1,R,348,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99, plus a Camp > Warband QoL button to set all your faction's villages, castles and towns to 99 at once. Saved relations persist.");
-        ModuleRow(1,R,376,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
-        Row(1,R,404,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
-        Row(1,R,432,21,"Favored auto-battle","Improves your auto-battle odds without removing risk: counts your commander (soft-capped) and companion live skills/stats, gives Custom Knighthood Order troops a secret boost and 2x dodge, applies real party Surgery and Tactics, and stops companion 1-hit KOs. Noldor multipliers and AI battles stay unchanged.");
-        ModuleRow(1,R,460,wages,"wages","15% garrison wages","Pendor Enhanced. Your garrisons cost 15% of regular pay instead of 50%. Field armies and spouse rates stay unchanged.");
-        ModuleRow(1,R,488,markets,"markets","3x market funds","Pendor Enhanced. Triples daily cash thresholds and refill ranges for town merchants, Quigfen and the Noldor merchant. Depleted shops reach the new minimum on refresh.");
+        Row(1,R,289,15,"4x village recruits","Pendor Enhanced. Quadruple the village volunteer offer before applying gold and party limits. A zero roll stays zero.");
+        ModuleRow(1,R,314,build,"oneDay","One-day construction","Pendor Enhanced. Shorten new construction and repair projects to one day.");
+        ModuleRow(1,R,339,love,"love","Fief relations to 99","Pendor Enhanced. Add an option in village and town menus to set relations to 99, plus a Camp > Warband QoL button to set all your faction's villages, castles and towns to 99 at once. Saved relations persist.");
+        ModuleRow(1,R,364,personal,"personal","Character relations to 99","Pendor Enhanced. Add a dialogue choice to set relations with an individual hero to 99. Saved relations persist.");
+        Row(1,R,389,17,"Always capture lords","Always capture defeated capturable lords and unique spawns after battle, and prevent them from escaping your party or owned castles and towns. Uncapturable quest and mercenary leaders are unaffected.");
+        Row(1,R,414,21,"Favored auto-battle","Improves your auto-battle odds without removing risk: counts your commander (soft-capped) and companion live skills/stats, gives Custom Knighthood Order troops a secret boost and 2x dodge, applies real party Surgery and Tactics, and stops companion 1-hit KOs. Noldor multipliers and AI battles stay unchanged.");
+        ModuleRow(1,R,439,wages,"wages","15% garrison wages","Pendor Enhanced. Your garrisons cost 15% of regular pay instead of 50%. Field armies and spouse rates stay unchanged.");
+        ModuleRow(1,R,464,markets,"markets","3x market funds","Pendor Enhanced. Triples daily cash thresholds and refill ranges for town merchants, Quigfen and the Noldor merchant. Depleted shops reach the new minimum on refresh.");
+        ModuleRow(1,R,489,siege,"siege","4x siege construction","Pendor Enhanced. New ladder and siege tower preparation takes a quarter of the normal time after Engineering, rounded up to whole hours.");
+        ModuleRow(1,L,521,books,"books","4x book reading","Pendor Enhanced. Gain 28 instead of 7 progress per eligible hour. Keeps the usual Intelligence requirement and rewards.");
         Place(warning,"",R+2,517,363,26);
         warning.BackColor=Color.Transparent;warning.ForeColor=Russet;warning.Font=new Font("Georgia",9,FontStyle.Italic);
         pages[1].Add(warning);

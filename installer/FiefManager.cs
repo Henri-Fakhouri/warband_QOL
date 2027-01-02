@@ -23,8 +23,8 @@ static partial class Package {
         bool repairable;
         if (!CampaignScripts(Path.Combine(dir, "scripts.txt")))
             throw new IOException("Fief Manager requires compatible Pendor Enhanced scripts.txt.");
-        if (Hash(File.ReadAllBytes(Path.Combine(dir, "simple_triggers.txt"))) !=
-            "2d2b121d6a7124fee940293f60532566843ca7a8b52163f5b8cce69aedd540bb")
+        string triggerHash = Hash(File.ReadAllBytes(Path.Combine(dir, "simple_triggers.txt")));
+        if (triggerHash != StockReading && triggerHash != FastReading)
             throw new IOException("Unsupported Fief Manager construction triggers in simple_triggers.txt.");
         if (Construction(folder) < 0 ||
             Dialogue(File.ReadAllBytes(DialogFile(folder)), out original, out repairable) < 0)

@@ -90,6 +90,7 @@ def compile_setup(game):
             str(ROOT / 'installer' / 'Spartan.cs'),
             str(ROOT / 'installer' / 'Rifle.cs'),
             str(ROOT / 'installer' / 'Economy.cs'),
+            str(ROOT / 'installer' / 'Speed.cs'),
             str(ROOT / 'installer' / 'FiefManager.cs'),
             str(ROOT / 'installer' / 'QolMenu.cs'),
             str(ROOT / 'installer' / 'Setup.cs'),

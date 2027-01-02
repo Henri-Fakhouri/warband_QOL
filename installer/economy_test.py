@@ -70,7 +70,7 @@ $p=[Reflection.Assembly]::LoadFile($env:QA_SETUP).GetType('Package')
 $d=$env:QA_GAME
 $p.GetMethod('SetModule',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@($d,[int]$env:OLD_MASK,[int]$env:NEW_MASK))
 $info=[object[]]@($d,0)
-if($p.GetMethod('ModuleState').Invoke($null,$info) -ne [int]$env:NEW_MASK -or $info[1] -ne 48){throw 'Detection failed'}
+if($p.GetMethod('ModuleState').Invoke($null,$info) -ne [int]$env:NEW_MASK -or ($info[1] -band 48) -ne 48){throw 'Detection failed'}
 """
         subprocess.run(['powershell.exe', '-NoProfile', '-Command', code], check=True,
                        env=dict(os.environ, QA_SETUP=str(SETUP), QA_GAME=root,
