@@ -99,7 +99,7 @@ static partial class Package {
             case "presentations.txt": return ReportHash(bytes) == ((mask & GarrisonPay) != 0 ? ReducedReport : StockPresentationsHash);
             case "triggers.txt": return Hash(bytes) == ((mask & MarketCash) != 0 ? RichMarkets : StockMarkets);
             case "menus.txt": return SiegeHash(bytes) == ((mask & SiegePrep) != 0 ? FastSiege : StockSiege);
-            case "simple_triggers.txt": return Hash(bytes) == ((mask & BookSpeed) != 0 ? FastReading : StockReading);
+            case "simple_triggers.txt": return SimpleTriggerFlags(Hash(bytes)) == (mask & (BookSpeed | PrisonTower));
             default: throw new ArgumentException(name);
         }
     }
@@ -122,9 +122,13 @@ static partial class Package {
                     render = s => MarketText(s, (to & MarketCash) != 0);
                 else if (name == "menus.txt" && (changed & SiegePrep) != 0)
                     render = s => SiegeText(s, (to & SiegePrep) != 0);
-                else if (name == "simple_triggers.txt" && (changed & BookSpeed) != 0)
-                    render = s => ReadingText(s, (to & BookSpeed) != 0);
-                else continue;
+                else if (name == "simple_triggers.txt" && (changed & (BookSpeed | PrisonTower)) != 0) {
+                    render = delegate(string s) {
+                        if ((changed & BookSpeed) != 0) s = ReadingText(s, (to & BookSpeed) != 0);
+                        if ((changed & PrisonTower) != 0) s = PrisonTowerText(s, (to & PrisonTower) != 0);
+                        return s;
+                    };
+                } else continue;
                 string file = Path.Combine(PendorDir(folder), name);
                 byte[] before = File.ReadAllBytes(file);
                 if (!MatchesEdit(name, before, from)) throw new IOException("Unexpected Pendor file: " + name);

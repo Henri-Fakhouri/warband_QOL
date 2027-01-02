@@ -56,6 +56,9 @@ def verify(original, fast):
     old, new = (ops(data, 'simple_triggers.txt', 89, 1) for data in (original, fast))
     assert old[9] == (2105, local+2, 7)
     assert new == old[:9] + [(2105, local+2, 28), (2110, local+2, 1000)] + old[10:]
+    old_esc, new_esc = (ops(data, 'simple_triggers.txt', 57, 1) for data in (original, fast))
+    assert old_esc[14] == (2108, local+1, 2) and old_esc[20] == (2133, local+1, 5)
+    assert new_esc == old_esc[:14] + [(2133, local+1, 0)] + old_esc[15:20] + [(2133, local+1, 0)] + old_esc[21:]
 
 
 with tempfile.TemporaryDirectory() as root:
@@ -81,17 +84,19 @@ if($p.GetMethod('ModuleState').Invoke($null,$info) -ne [int]$env:NEW_MASK){throw
                                 OLD_MASK=str(previous), NEW_MASK=str(target)), timeout=30)
 
     original = snapshot()
-    change(0, 448)
+    change(0, 960)
     fast = snapshot()
     verify(original, fast)
-    previous = 448
-    for target in (448, 64, 256, 128, 144, 16, 464, 0):
+    previous = 960
+    for target in (960, 512, 768, 256, 64, 128, 144, 16, 464, 976, 0):
         change(previous, target)
         current = snapshot()
-        for file, bit in [('menus.txt', 64), ('simple_triggers.txt', 256), ('scripts.txt', 128)]:
+        for file, bit in [('menus.txt', 64), ('scripts.txt', 128)]:
             if file == 'scripts.txt' and target & 16:
                 continue
             assert current[file] == (fast if target & bit else original)[file]
+        if (target & 768) in (0, 768):
+            assert current['simple_triggers.txt'] == (fast if target & 768 else original)['simple_triggers.txt']
         previous = target
     assert snapshot() == original
-    print('PASS: siege estimates and timers for Engineering 0-14, staffed travel, reading, wage combinations and exact restore')
+    print('PASS: siege estimates and timers for Engineering 0-14, staffed travel, reading, prisoner tower 0% escape, wage combinations and exact restore')

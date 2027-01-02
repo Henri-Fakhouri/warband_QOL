@@ -265,9 +265,10 @@ partial class Setup {
         Row(0,R,300,2,"Recruit rescued troops","Recruit rescued regular soldiers after a battle up to your party limit.","F9");
         Row(0,R,334,3,"Capture prisoners","Capture regular prisoners after battle up to your prisoner limit. Heroes remain manual.","F10");
         Row(0,R,368,16,"Garrison transfers","Adds Give Troops, Give Prisoners, Take Troops and Take Prisoners to two-way exchanges. Each moves all eligible regular units in that group. Heroes stay put.");
-        Group(0,"Pendor Enhanced",R,416);
-        ModuleRow(0,R,452,steward,"steward","Repair steward dialogue","Repair the blocked construction conversation in supported Pendor versions. This affects all launchers of that module.");
-        Row(0,R,486,18,"Fief & build queue manager","Pendor Enhanced. Talk to your Steward to manage all owned fiefs in one screen, pay upfront to queue up to 16 upgrades per fief, reorder or cancel the waiting queue for a 100% refund, and auto-advance builds every 12 hours.");
+        Group(0,"Pendor Enhanced",R,402);
+        ModuleRow(0,R,436,steward,"steward","Repair steward dialogue","Repair the blocked construction conversation in supported Pendor versions. This affects all launchers of that module.");
+        Row(0,R,470,18,"Fief & build queue manager","Pendor Enhanced. Talk to your Steward to manage all owned fiefs in one screen, pay upfront to queue up to 16 upgrades per fief, reorder or cancel the waiting queue for a 100% refund, and auto-advance builds every 12 hours.");
+        ModuleRow(0,R,504,prisonTower,"prisonTower","Prisoner tower 0% escape","Pendor Enhanced. Lords imprisoned in any town or castle with a Prisoner Tower have a 0% chance to escape during the 48-hour check. Centers without a Prisoner Tower keep normal escape rates.");
         Group(1,"Equipment cheats",L,231);
         Row(1,L,264,11,"Knight Templar equipment","Pendor Enhanced. Claim repeatable sets in Camp > Warband QoL with 10 free slots. Also unlocks all 10 Templar pieces in the Steward's Custom Knighthood Order wardrobe (cheap & 1-day forge), speeds up companion CKO training to companion-level stats, and grows CKO chapter garrisons daily.");
         Row(1,L,289,13,"Personal hunting rifle","Pendor Enhanced. Claim in Camp > Warband QoL. Six shots, infinite reserve and T to reload. Remove the rifle in Camp before disabling.");

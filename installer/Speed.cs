@@ -2,19 +2,29 @@ using System;
 using System.IO;
 
 static partial class Package {
-    public const int SiegePrep = 64, TowerSpeed = 128, BookSpeed = 256;
+    public const int SiegePrep = 64, TowerSpeed = 128, BookSpeed = 256, PrisonTower = 512;
     const string StockSiege = "4c30a3e48fae822733159d79c5e32093a1fdecb97d4de16babec780db1d42da8";
     const string FastSiege = "303aa8bf708b39d5baf36017b98abd7114c0aa963967d714a3c43da3539dec17";
     const string FastTower = "48b556b0064372eed254efdeecfce8874d856fbb6b49eba2970133ca74ee29a5";
     const string FastTowerReduced = "7fa6f18450d864d221c6945a714100dd10845626cbd36a4937415dab5d846332";
     const string StockReading = "2d2b121d6a7124fee940293f60532566843ca7a8b52163f5b8cce69aedd540bb";
     const string FastReading = "94ac2ae145faf598d9b0a3c09176196bc83cbc4745f6f817c1f159b3b94ac1c7";
+    const string NoTowerEscape = "ca068c6f10991710b1ea2b94e9378ca6c7a84fc38b2b87c7b1a571ffb9a9009a";
+    const string FastReadingNoTowerEscape = "41562a0f7891dd533d21fa150a975c3c2bbd6886d166b4a26fc523f915a9e18a";
 
     static int ScriptFlags(string digest) {
         if (digest == StockScripts) return 0;
         if (digest == ReducedScripts) return GarrisonPay;
         if (digest == FastTower) return TowerSpeed;
         if (digest == FastTowerReduced) return TowerSpeed | GarrisonPay;
+        return -1;
+    }
+
+    static int SimpleTriggerFlags(string digest) {
+        if (digest == StockReading) return 0;
+        if (digest == FastReading) return BookSpeed;
+        if (digest == NoTowerEscape) return PrisonTower;
+        if (digest == FastReadingNoTowerEscape) return BookSpeed | PrisonTower;
         return -1;
     }
 
@@ -39,9 +49,11 @@ static partial class Package {
             if (hash == FastSiege) state |= SiegePrep;
         }
         if (File.Exists(path)) {
-            string hash = Hash(File.ReadAllBytes(path));
-            if (hash == StockReading || hash == FastReading) supported |= BookSpeed;
-            if (hash == FastReading) state |= BookSpeed;
+            int flags = SimpleTriggerFlags(Hash(File.ReadAllBytes(path)));
+            if (flags >= 0) {
+                supported |= BookSpeed | PrisonTower;
+                state |= flags;
+            }
         }
         return state;
     }
@@ -81,5 +93,14 @@ static partial class Package {
         const string save = "507 3 144115188075856161 2 1224979098644774914 ";
         text = SwapEconomy(text, start+"70"+guard, start+"71"+guard, enable);
         return SwapEconomy(text, progress+"7 "+save, progress+"28 2110 2 1224979098644774914 1000 "+save, enable);
+    }
+
+    static string PrisonTowerText(string text, bool enable) {
+        // Set escape chance (:v1) to 0 whenever a town or castle has a Prisoner Tower (slot 275 == 1).
+        const string playerBase = "2121 3 1224979098644774913 200 1224979098644774912 4 0 541 3 1224979098644774914 275 1 ";
+        const string aiBase = "5 0 2133 2 1224979098644774913 30 4 0 541 3 1224979098644774914 275 1 ";
+        const string zero = "2133 2 1224979098644774913 0 3 0";
+        text = SwapEconomy(text, playerBase + "2108 2 1224979098644774913 2 3 0", playerBase + zero, enable);
+        return SwapEconomy(text, aiBase + "2133 2 1224979098644774913 5 3 0", aiBase + zero, enable);
     }
 }
