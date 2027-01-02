@@ -27,7 +27,6 @@ GAME = HEAP + 0x1000
 WIN = HEAP + 0x20000
 POPUP = HEAP + 0x24000
 BTN = HEAP + 0x25000
-BTN_VTBL = HEAP + 0x26000
 ITEMS = HEAP + 0x30000      # 64 * 0x770
 TROOPS = HEAP + 0x60000     # 4 * 0xa28
 SLOTS_MEM = HEAP + 0x70000
@@ -85,28 +84,27 @@ FN_UPDATE_INV_GRID  = 0x13c620
 FN_GET_NUM_SLOTS    = 0x28c620
 FN_RGLSTR_CTOR      = 0x371f70
 FN_CREATE_SHORT_BTN = 0x388920
-FN_POLL_BTN         = HEAP + 0x27000
 FN_ORIG_CLEAR       = 0x38fc80
 
 for addr in (base + FN_UPDATE_INV_GRID, base + FN_GET_NUM_SLOTS, base + FN_RGLSTR_CTOR,
-             base + FN_CREATE_SHORT_BTN, base + FN_ORIG_CLEAR, FN_POLL_BTN):
+             base + FN_CREATE_SHORT_BTN, base + FN_ORIG_CLEAR):
     u.mem_write(addr, b'\xc3')
 
-w64(BTN + 0, BTN_VTBL)
-w64(BTN_VTBL + 0xb8, FN_POLL_BTN)
+# Use WSE2's actual checkState. A mock returning 0 in all of EAX masks ABI errors.
+vt = base + 0x5d4280
+poll = r64(vt + 0xb8) - pe.OPTIONAL_HEADER.ImageBase + base
+assert poll == base + 0x383540
+w64(vt + 0xb8, poll)
+w64(BTN, vt)
 
 created = []
 refreshed = []
-btn_clicked = False
 
 def on_stub(cpu, addr, size, _):
     rva = addr - base
     rcx = cpu.reg_read(UC_X86_REG_RCX)
     rdx = cpu.reg_read(UC_X86_REG_RDX)
-    if addr == FN_POLL_BTN:
-        assert rcx == BTN and rdx == 0x10000
-        cpu.reg_write(UC_X86_REG_RAX, 1 if btn_clicked else 0)
-    elif rva == FN_RGLSTR_CTOR:
+    if rva == FN_RGLSTR_CTOR:
         s = bytes(cpu.mem_read(rdx, 5)).split(b'\0')[0]
         assert s == b'Sort', s
     elif rva == FN_CREATE_SHORT_BTN:
@@ -120,14 +118,14 @@ def on_stub(cpu, addr, size, _):
         refreshed.append((rcx, rdx))
 
 for addr in (base + FN_UPDATE_INV_GRID, base + FN_GET_NUM_SLOTS, base + FN_RGLSTR_CTOR,
-             base + FN_CREATE_SHORT_BTN, FN_POLL_BTN):
+             base + FN_CREATE_SHORT_BTN):
     u.hook_add(UC_HOOK_CODE, on_stub, begin=addr, end=addr)
 
 RET_SENTINEL = base + 0x10
 u.mem_write(RET_SENTINEL, b'\x90')
 
 def call_sort():
-    rsp = STACK + 0x80000
+    rsp = STACK + 0x80000 - 8
     w64(rsp, RET_SENTINEL)
     u.reg_write(UC_X86_REG_RSP, rsp)
     u.reg_write(UC_X86_REG_RCX, WIN)
@@ -161,15 +159,25 @@ assert created == [(POPUP, 0.512, 0.078)]
 assert r64(base + 0x85a160) == BTN
 assert refreshed == []
 
-# 2. Clicking Sort while mid-drag (w+0xea0 != 0) does nothing
-btn_clicked = True
-w32(WIN + 0xea0, 1)
+def click_sort():
+    w32(BTN + 0xd8, 0x10000)
+    call_sort()
+
+def backpack():
+    return bytes(u.mem_read(TROOPS + 0x1a0, 30 * 8))
+
+before = backpack()
 call_sort()
+assert not refreshed and backpack() == before, 'Idle frame sorted inventory'
+
+# 2. Clicking Sort while mid-drag (w+0xea0 != 0) does nothing
+w32(WIN + 0xea0, 1)
+click_sort()
 assert refreshed == []
 w32(WIN + 0xea0, 0)
 
 # 3. Clicking Sort in Trade mode sorts all 23 items in exact tier order + compacts 7 empty slots + keeps trade flags/prices paired!
-call_sort()
+click_sort()
 assert refreshed == [(WIN, 0)]
 result_ids = [r32(TROOPS + 0x1a0 + i * 8) for i in range(30)]
 expected_ids = list(range(1, 24)) + [-1] * 7
@@ -182,8 +190,17 @@ for i, iid in enumerate(expected_ids):
     assert fl == (1 if iid in (3, 12, 19) else 0), (i, iid, fl)
     assert pr == (iid * 100 if iid > 0 else 0), (i, iid, pr)
 
+# The click is consumed once. A manual rearrangement must survive idle frames.
+assert not (r32(BTN + 0xd8) & 0x10000)
+first = r64(TROOPS + 0x1a0)
+w64(TROOPS + 0x1a0, r64(TROOPS + 0x1a8))
+w64(TROOPS + 0x1a8, first)
+manual = backpack()
+call_sort()
+assert refreshed == [(WIN, 0)] and backpack() == manual
+
 # 4. Native RESET (0x859d40) clears cached Sort button pointer at 0x85a160!
-rsp = STACK + 0x80000
+rsp = STACK + 0x80000 - 8
 w64(rsp, RET_SENTINEL)
 u.reg_write(UC_X86_REG_RSP, rsp)
 u.emu_start(base + 0x859d40, RET_SENTINEL, count=50000)
@@ -194,16 +211,16 @@ refreshed.clear()
 for mode in range(5):
     w32(WIN + 8, mode)
     w64(base + 0x85a160, BTN)
-    call_sort()
+    click_sort()
 assert len(refreshed) == 5
 
 refreshed.clear()
 w8(base + 0x859f05, 0x7f)  # Bit 23 OFF
-call_sort()
+click_sort()
 assert refreshed == []
 w8(base + 0x859f05, 0xff)
 w8(base + 0x859f00, 0xbf)  # Bit 6 buttons OFF
-call_sort()
+click_sort()
 assert refreshed == []
 
 print('PASS: inv_sort_test (ASLR 0x180000000, Sort button (0.512, 0.078), RESET clear, all 7 tiers + unique priority, trade flags/prices preserved, all 5 modes, drag & toggle guards)')

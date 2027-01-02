@@ -135,7 +135,8 @@ static int poll_sort_button(Ptr w, Ptr base) {
         *slot = btn;
         return 0;
     }
-    typedef int (*poll_fn)(void *, uint32_t);
+    // WSE2 checkState returns bool in AL. The upper bytes of EAX can be nonzero on idle frames.
+    typedef _Bool (*poll_fn)(void *, uint32_t);
     Ptr vtbl = P(btn, 0);
     if (!vtbl) return 0;
     return ((poll_fn)P(vtbl, 0xb8))(btn, 0x10000u) != 0;

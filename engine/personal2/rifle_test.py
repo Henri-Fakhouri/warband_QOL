@@ -412,7 +412,7 @@ def test_unicorn_native():
 
 
 def test_module_patcher():
-    src_mod = Path(r'C:\Games\Mount and Blade - Warband\Modules\Pendor Enhanced')
+    src_mod = Path.cwd() / 'Modules' / 'Pendor Enhanced'
     if not src_mod.exists():
         print('SKIP: Pendor Enhanced not found for module patcher test')
         return
@@ -424,6 +424,19 @@ def test_module_patcher():
 
         if rifle_module.detect_rifle_module_state(mod) != 'absent':
             rifle_module.uninstall_rifle_module(mod, save_compatible=False)
+        # A later item (e.g. the saber) prevents tail removal. Build a clean
+        # append fixture only in this temporary copy, never in the game module.
+        items = mod / 'item_kinds1.txt'
+        def blocks():
+            return rifle_module._split_item_blocks(items.read_text(encoding='latin1').splitlines())[2]
+
+        def fixture(rows):
+            header = items.read_text(encoding='latin1').splitlines()[0]
+            lines = [header, str(len(rows))] + [line for row in rows for line in row]
+            items.write_text('\n'.join(lines) + '\n', encoding='latin1')
+
+        ids = (rifle_module.ITEM_RIFLE, rifle_module.ITEM_AMMO)
+        fixture([row for row in blocks() if row[0].split()[0] not in ids])
         orig_items = int((mod / 'item_kinds1.txt').read_text(encoding='latin1').splitlines()[1].strip())
         assert rifle_module.detect_rifle_module_state(mod) == 'absent'
 
@@ -453,6 +466,17 @@ def test_module_patcher():
         assert rifle_module.detect_rifle_module_state(mod) == 'absent'
         final_count = int((mod / 'item_kinds1.txt').read_text(encoding='latin1').splitlines()[1].strip())
         assert final_count == orig_items
+
+        # A later item must retain its ID even if full removal was requested.
+        rifle_module.install_rifle_module(mod, ASSETS_DIR)
+        rows = blocks()
+        later = rows[0].copy()
+        later[0] = later[0].replace(later[0].split()[0], 'itm_test_after_rifle', 1)
+        fixture(rows + [later])
+        rifle_module.uninstall_rifle_module(mod, save_compatible=False)
+        assert blocks()[orig_items + 2] == later
+        rifle_module.install_rifle_module(mod, ASSETS_DIR)
+        assert blocks()[orig_items + 2] == later
 
     print('PASS: Pendor module patcher tests (install, idempotency, save-compatible stubs, re-enable, full uninstall)')
 

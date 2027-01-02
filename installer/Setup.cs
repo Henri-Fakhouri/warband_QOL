@@ -10,7 +10,8 @@ static partial class Package {
     public const string Stock = "mb_warband_wse2_x64.exe";
     public const string Output = "mb_warband_wse2_x64_QoL_Tracker.exe";
     public const string InputHash = "4cb88059839688ceac4f2b36c50825062d9b0ea148569510e5b1cca626b36a49";
-    public const string OutputHash = "9075f621f352396730042d3ba9fccc5f377745a6eeee978dec050bf818fbc1df";
+    const string Legacy24Hash = "9075f621f352396730042d3ba9fccc5f377745a6eeee978dec050bf818fbc1df";
+    public const string OutputHash = "c5a8cf93d20dc5819140fcb2a3bbcbb665db9008e7d28e97369726b319e50f3e";
     static string Hash(byte[] bytes) {
         using (var h = SHA256.Create())
             return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
@@ -82,7 +83,8 @@ static partial class Package {
             if ((previous == 0 || Valid(previous)) && Valid(mask) && saved == BitConverter.ToUInt32(image, Checksum)) {
                 if (len == CurrentSize) {
                     Configure(image, All);
-                    if (Hash(image) == OutputHash) return history ? previous : mask;
+                    string normalized = Hash(image);
+                    if (normalized == OutputHash || normalized == Legacy24Hash) return history ? previous : mask;
                     if (mask <= 8388607 && previous <= 8388607) {
                         Configure(image, 8388607);
                         if (Hash(image) == Legacy23dHash) return history ? previous : mask;
